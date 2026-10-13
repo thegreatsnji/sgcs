@@ -127,6 +127,8 @@ DEFAULT_ROLE_PERMISSIONS = {
         "billing.print",
         "dashboard.view",
         "notifications.view",
+        "users.view",
+        "users.activate",
     ],
     UserRole.MEDICO: [
         "patients.view", "patients.edit",
@@ -237,6 +239,8 @@ class Command(BaseCommand):
                 module_actions.extend(NOTIFICATIONS_EXTRA_ACTIONS)
             if module == SystemModule.STOCK:
                 module_actions.extend(STOCK_EXTRA_ACTIONS)
+            if module == SystemModule.USERS:
+                module_actions.append(PermissionAction.ACTIVATE)
             for action in module_actions:
                 codename = f"{module}.{action}"
                 permission, _ = ModulePermission.objects.get_or_create(

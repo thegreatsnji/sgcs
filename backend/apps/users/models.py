@@ -12,6 +12,7 @@ class PermissionAction(models.TextChoices):
     EXPORT = "export", "Exportar"
     PRINT = "print", "Imprimir"
     ADMIN = "admin", "Administrar"
+    ACTIVATE = "activate", "Ativar/Desactivar"
     CONFIRM = "confirm", "Confirmar"
     START = "start", "Iniciar"
     FINISH = "finish", "Concluir"

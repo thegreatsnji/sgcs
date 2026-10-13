@@ -62,8 +62,8 @@ class UserViewSet(viewsets.ModelViewSet):
             "update": "users.edit",
             "partial_update": "users.edit",
             "destroy": "users.delete",
-            "activate": "users.edit",
-            "deactivate": "users.edit",
+            "activate": "users.activate",
+            "deactivate": "users.activate",
             "export": "users.export",
         }
         codename = permission_map.get(self.action, "users.view")
@@ -77,8 +77,8 @@ class UserViewSet(viewsets.ModelViewSet):
             "update": "users.edit",
             "partial_update": "users.edit",
             "destroy": "users.delete",
-            "activate": "users.edit",
-            "deactivate": "users.edit",
+            "activate": "users.activate",
+            "deactivate": "users.activate",
             "export": "users.export",
         }
         return permission_map.get(self.action, "users.view")
@@ -159,7 +159,10 @@ class UserViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"])
     def activate(self, request, pk=None):
         instance = self.get_object()
-        UserService.activate_user(request.user, instance, request)
+        try:
+            UserService.activate_user(request.user, instance, request)
+        except ValueError as exc:
+            return error_response(str(exc), status=403)
         return success_response(message="Utilizador ativado com sucesso.")
 
     @extend_schema(request=None, responses={200: dict})
@@ -169,7 +172,8 @@ class UserViewSet(viewsets.ModelViewSet):
         try:
             UserService.deactivate_user(request.user, instance, request)
         except ValueError as exc:
-            return error_response(str(exc), status=400)
+            status_code = 403 if "Sem permissão" in str(exc) else 400
+            return error_response(str(exc), status=status_code)
         return success_response(message="Utilizador desativado com sucesso.")
 
     @extend_schema(request=None, responses={200: dict})

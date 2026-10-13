@@ -165,6 +165,10 @@ export const router = createBrowserRouter([
             ],
           },
           {
+            element: <PermissionRoute permission="users.view" fallback="/" />,
+            children: [{ path: "staff/accounts", element: <UsersListPage /> }],
+          },
+          {
             element: <PermissionRoute permission="appointments.view" fallback="/" />,
             children: [
               { path: "appointments", element: <AppointmentsDashboardPage /> },

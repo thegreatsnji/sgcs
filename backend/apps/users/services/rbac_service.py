@@ -4,6 +4,15 @@ from apps.authentication.models import UserRole
 from apps.users.models import ModulePermission, Role, UserGroup
 
 
+# Perfis que receção não pode activar/desactivar (só admin completo).
+ROLES_PROTECTED_FROM_RECEPTION_TOGGLE = frozenset(
+    {
+        UserRole.ADMINISTRADOR,
+        UserRole.DIRECTOR,
+    }
+)
+
+
 class RBACService:
     @staticmethod
     def get_user_permissions(user) -> set[str]:
@@ -42,3 +51,16 @@ class RBACService:
             return True
         actor_permissions = RBACService.get_user_permissions(actor)
         return "users.admin" in actor_permissions and target_role != UserRole.ADMINISTRADOR
+
+    @staticmethod
+    def can_toggle_user_active(actor, target) -> bool:
+        """Activar/desactivar: admin total; receção só equipa operacional (não admin/director)."""
+        if not actor or not target:
+            return False
+        if actor.pk == target.pk:
+            return False
+        if actor.is_superuser or actor.role == UserRole.ADMINISTRADOR:
+            return True
+        if not RBACService.user_has_permission(actor, "users.activate"):
+            return False
+        return target.role not in RBACService.ROLES_PROTECTED_FROM_RECEPTION_TOGGLE

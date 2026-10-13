@@ -7,9 +7,18 @@ import { Avatar, Badge, Button, Card, Input, Modal, Skeleton, Table } from "@/de
 import { ASSIGNABLE_ROLES, ROLE_LABELS } from "@/constants/roles";
 import { usersService } from "@/services/users";
 import type { ManagedUser } from "@/types/user-management";
+import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions";
 import { formatDisplayDateTime } from "@/utils/date";
 
+const ROLES_RECEPTION_CANNOT_TOGGLE = new Set(["ADMINISTRADOR", "DIRECTOR"]);
+
 export function UsersListPage() {
+  const { user: currentUser } = useAuth();
+  const { hasPermission } = usePermissions();
+  const canCreate = hasPermission("users.create");
+  const canEdit = hasPermission("users.edit");
+  const canActivate = hasPermission("users.activate");
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("");
@@ -46,11 +55,17 @@ export function UsersListPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Gestão de Utilizadores</h1>
-          <p className="mt-1 text-slate-500">Criar, editar e administrar contas da clínica.</p>
+          <p className="mt-1 text-slate-500">
+            {canCreate
+              ? "Criar, editar e administrar contas da clínica."
+              : "Activar ou desactivar contas da equipa (médicos, enfermagem, laboratório, receção)."}
+          </p>
         </div>
-        <Link to="/admin/users/new">
-          <Button size="lg">+ Criar Utilizador</Button>
-        </Link>
+        {canCreate ? (
+          <Link to="/admin/users/new">
+            <Button size="lg">+ Criar Utilizador</Button>
+          </Link>
+        ) : null}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -159,27 +174,39 @@ export function UsersListPage() {
               {
                 key: "actions",
                 header: "Acções",
-                render: (row) => (
-                  <div className="flex flex-wrap gap-2">
-                    <Link to={`/admin/users/${row.id}/edit`}>
-                      <Button size="sm" variant="secondary">
-                        Editar
-                      </Button>
-                    </Link>
-                    <Button size="sm" variant="ghost" onClick={() => setHistoryUser(row)}>
-                      Histórico
-                    </Button>
-                    {row.is_active ? (
-                      <Button size="sm" variant="ghost" onClick={() => deactivateMutation.mutate(row.id)}>
-                        Desactivar
-                      </Button>
-                    ) : (
-                      <Button size="sm" variant="ghost" onClick={() => activateMutation.mutate(row.id)}>
-                        Activar
-                      </Button>
-                    )}
-                  </div>
-                ),
+                render: (row) => {
+                  const canToggleRow =
+                    canActivate &&
+                    row.id !== currentUser?.id &&
+                    (canEdit || !ROLES_RECEPTION_CANNOT_TOGGLE.has(row.role));
+                  return (
+                    <div className="flex flex-wrap gap-2">
+                      {canEdit ? (
+                        <Link to={`/admin/users/${row.id}/edit`}>
+                          <Button size="sm" variant="secondary">
+                            Editar
+                          </Button>
+                        </Link>
+                      ) : null}
+                      {canEdit ? (
+                        <Button size="sm" variant="ghost" onClick={() => setHistoryUser(row)}>
+                          Histórico
+                        </Button>
+                      ) : null}
+                      {canToggleRow ? (
+                        row.is_active ? (
+                          <Button size="sm" variant="ghost" onClick={() => deactivateMutation.mutate(row.id)}>
+                            Desactivar
+                          </Button>
+                        ) : (
+                          <Button size="sm" variant="ghost" onClick={() => activateMutation.mutate(row.id)}>
+                            Activar
+                          </Button>
+                        )
+                      ) : null}
+                    </div>
+                  );
+                },
               },
             ]}
           />

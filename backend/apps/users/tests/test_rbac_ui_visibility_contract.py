@@ -18,7 +18,9 @@ FORBIDDEN_FOR_RECEPTION = (
     "appointments.diagnosis",
     "doctors.prescription",
     "settings.edit",
-    "users.view",
+    "users.edit",
+    "users.create",
+    "users.admin",
 )
 
 
@@ -41,6 +43,8 @@ class TestReceptionRbacVisibilityContract:
             "billing.create",
             "billing.payment",
             "billing.receipt",
+            "users.view",
+            "users.activate",
         ):
             assert codename in perms, f"Receção deve ter {codename}"
         assert "billing.quote" not in perms

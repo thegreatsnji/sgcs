@@ -30,6 +30,7 @@ export const UI_COPY = {
     fastReception: "Atendimento rápido",
     pharmacyUrgent: "Stock de Urgência",
     queue: "Fila de atendimento",
+    staffAccounts: "Contas da equipa",
     referrals: "Encaminhamentos",
     templates: "Modelos",
     preferences: "Preferências",

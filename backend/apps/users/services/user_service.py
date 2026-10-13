@@ -8,6 +8,7 @@ from apps.audit_logs.models import AuditAction
 from apps.audit_logs.services import AuditService
 from apps.authentication.models import UserRole
 from apps.users.models import UserSession
+from apps.users.services.rbac_service import RBACService
 
 User = get_user_model()
 
@@ -33,6 +34,8 @@ class UserService:
 
     @staticmethod
     def validate_can_deactivate(actor, target) -> None:
+        if not RBACService.can_toggle_user_active(actor, target):
+            raise ValueError("Sem permissão para desactivar este utilizador.")
         if actor.pk == target.pk:
             raise ValueError("Não pode desativar o próprio utilizador.")
         if (
@@ -41,6 +44,11 @@ class UserService:
             and UserService.get_active_admin_count() <= 1
         ):
             raise ValueError("Não é possível desativar o último administrador.")
+
+    @staticmethod
+    def validate_can_activate(actor, target) -> None:
+        if not RBACService.can_toggle_user_active(actor, target):
+            raise ValueError("Sem permissão para activar este utilizador.")
 
     @staticmethod
     @transaction.atomic
@@ -63,6 +71,7 @@ class UserService:
 
     @staticmethod
     def activate_user(actor, user, request=None) -> User:
+        UserService.validate_can_activate(actor, user)
         user.is_active = True
         user.deleted_at = None
         user.save(update_fields=["is_active", "deleted_at"])

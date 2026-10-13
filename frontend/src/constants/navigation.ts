@@ -113,6 +113,9 @@ export function buildSidebarConfig(
           : []),
         { to: "/patients", label: nav.patients, icon: icons.patients },
         { to: "/appointments", label: nav.appointmentsSchedule, icon: icons.calendar },
+        ...(hasPermission("users.view")
+          ? [{ to: "/staff/accounts", label: nav.staffAccounts, icon: icons.settings }]
+          : []),
       ],
     };
   }
