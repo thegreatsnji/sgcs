@@ -3,12 +3,13 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { KpiCard } from "@/components/ui/KpiCard";
-import { Avatar, Badge, Button, Card, Input, Modal, Skeleton, Table } from "@/design-system";
+import { Avatar, Badge, Button, Card, Input, Modal, Skeleton, Table, useToast } from "@/design-system";
 import { ASSIGNABLE_ROLES, ROLE_LABELS } from "@/constants/roles";
 import { usersService } from "@/services/users";
 import type { ManagedUser } from "@/types/user-management";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
+import { getApiErrorMessage } from "@/utils/api-error";
 import { formatDisplayDateTime } from "@/utils/date";
 
 const ROLES_RECEPTION_CANNOT_TOGGLE = new Set(["ADMINISTRADOR", "DIRECTOR"]);
@@ -19,12 +20,19 @@ export function UsersListPage() {
   const canCreate = hasPermission("users.create");
   const canEdit = hasPermission("users.edit");
   const canActivate = hasPermission("users.activate");
+  const canDelete = hasPermission("users.delete");
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("");
   const [status, setStatus] = useState<"" | "active" | "inactive">("");
   const [page, setPage] = useState(1);
   const [historyUser, setHistoryUser] = useState<ManagedUser | null>(null);
+  const [deleteUser, setDeleteUser] = useState<ManagedUser | null>(null);
+  const [resetUser, setResetUser] = useState<ManagedUser | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [newPasswordConfirm, setNewPasswordConfirm] = useState("");
+  const [resetError, setResetError] = useState<string | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["users", page, search, role, status],
@@ -39,13 +47,64 @@ export function UsersListPage() {
 
   const deactivateMutation = useMutation({
     mutationFn: usersService.deactivate,
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["users"] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["users"] });
+      showToast("Conta desactivada.", "success");
+    },
+    onError: (e) => showToast(getApiErrorMessage(e), "error"),
   });
 
   const activateMutation = useMutation({
     mutationFn: usersService.activate,
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["users"] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["users"] });
+      showToast("Conta activada.", "success");
+    },
+    onError: (e) => showToast(getApiErrorMessage(e), "error"),
   });
+
+  const deleteMutation = useMutation({
+    mutationFn: usersService.remove,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["users"] });
+      showToast(`Utilizador ${deleteUser?.full_name ?? ""} eliminado.`, "success");
+      setDeleteUser(null);
+    },
+    onError: (e) => showToast(getApiErrorMessage(e, "Não foi possível eliminar o utilizador."), "error"),
+  });
+
+  const resetMutation = useMutation({
+    mutationFn: () =>
+      usersService.resetPassword(resetUser!.id, {
+        new_password: newPassword,
+        new_password_confirm: newPasswordConfirm,
+      }),
+    onSuccess: () => {
+      showToast(`Palavra-passe de ${resetUser?.full_name ?? ""} reposta.`, "success");
+      closeReset();
+    },
+    onError: (e) => setResetError(getApiErrorMessage(e, "Não foi possível repor a palavra-passe.")),
+  });
+
+  function closeReset() {
+    setResetUser(null);
+    setNewPassword("");
+    setNewPasswordConfirm("");
+    setResetError(null);
+  }
+
+  function submitReset() {
+    if (newPassword.length < 8) {
+      setResetError("Mínimo de 8 caracteres.");
+      return;
+    }
+    if (newPassword !== newPasswordConfirm) {
+      setResetError("As palavras-passe não coincidem.");
+      return;
+    }
+    setResetError(null);
+    resetMutation.mutate();
+  }
 
   const users = data?.results ?? [];
   const activeCount = users.filter((u) => u.is_active).length;
@@ -193,6 +252,11 @@ export function UsersListPage() {
                           Histórico
                         </Button>
                       ) : null}
+                      {canEdit && row.id !== currentUser?.id ? (
+                        <Button size="sm" variant="ghost" onClick={() => setResetUser(row)}>
+                          Repor palavra-passe
+                        </Button>
+                      ) : null}
                       {canToggleRow ? (
                         row.is_active ? (
                           <Button size="sm" variant="ghost" onClick={() => deactivateMutation.mutate(row.id)}>
@@ -203,6 +267,16 @@ export function UsersListPage() {
                             Activar
                           </Button>
                         )
+                      ) : null}
+                      {canDelete && row.id !== currentUser?.id ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="text-red-600 hover:text-red-700"
+                          onClick={() => setDeleteUser(row)}
+                        >
+                          Eliminar
+                        </Button>
                       ) : null}
                     </div>
                   );
@@ -249,10 +323,67 @@ export function UsersListPage() {
               <dd>{formatDisplayDateTime(historyUser.date_joined)}</dd>
             </div>
             <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">
-              Para repor a palavra-passe, crie uma nova conta ou contacte o administrador do sistema. A edição de palavra-passe está disponível apenas na criação de utilizador.
+              Se a pessoa esqueceu a palavra-passe, use «Repor palavra-passe» na lista de utilizadores.
             </p>
           </dl>
         )}
+      </Modal>
+
+      <Modal
+        open={Boolean(deleteUser)}
+        onClose={() => setDeleteUser(null)}
+        title="Eliminar utilizador"
+        description={
+          deleteUser
+            ? `Eliminar a conta de ${deleteUser.full_name} (${deleteUser.email})? A pessoa deixa de poder entrar e a conta desaparece da lista. O histórico (consultas, recibos, auditoria) é mantido.`
+            : undefined
+        }
+        cancelLabel="Cancelar"
+        confirmLabel={deleteMutation.isPending ? "A eliminar…" : "Eliminar"}
+        onConfirm={() => {
+          if (deleteUser && !deleteMutation.isPending) deleteMutation.mutate(deleteUser.id);
+        }}
+      />
+
+      <Modal
+        open={Boolean(resetUser)}
+        onClose={closeReset}
+        title="Repor palavra-passe"
+        description={
+          resetUser
+            ? `Nova palavra-passe para ${resetUser.full_name}. Entregue-a à pessoa e peça para a alterar em Meu perfil.`
+            : undefined
+        }
+        cancelLabel="Cancelar"
+        confirmLabel={resetMutation.isPending ? "A guardar…" : "Guardar"}
+        onConfirm={() => {
+          if (!resetMutation.isPending) submitReset();
+        }}
+      >
+        <div className="space-y-3">
+          <Input
+            label="Nova palavra-passe"
+            type="password"
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+          />
+          <Input
+            label="Confirmar nova palavra-passe"
+            type="password"
+            autoComplete="new-password"
+            value={newPasswordConfirm}
+            onChange={(e) => setNewPasswordConfirm(e.target.value)}
+          />
+          <p className="text-xs text-slate-500">
+            Mínimo 8 caracteres. Não use só números, nem o nome ou e-mail da pessoa, nem uma palavra-passe comum.
+          </p>
+          {resetError ? (
+            <p role="alert" className="text-sm font-medium text-red-600">
+              {resetError}
+            </p>
+          ) : null}
+        </div>
       </Modal>
     </div>
   );

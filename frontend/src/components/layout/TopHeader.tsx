@@ -84,7 +84,7 @@ function TopHeaderComponent({ onMenuClick }: TopHeaderProps) {
                     className="absolute right-0 z-50 mt-2 w-56 rounded-2xl border border-border bg-surface-elevated py-2 shadow-xl"
                   >
                     <Link
-                      to="/admin/profile"
+                      to="/profile"
                       className="flex items-center gap-2 px-4 py-2.5 text-sm text-text hover:bg-surface-muted"
                       onClick={() => setProfileOpen(false)}
                     >

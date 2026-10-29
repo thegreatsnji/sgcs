@@ -25,5 +25,6 @@ export const ASSIGNABLE_ROLES: UserRole[] = [
   "DIRECTOR",
   "RECECIONISTA",
   "MEDICO",
+  "ENFERMEIRO",
   "LABORATORIO",
 ];

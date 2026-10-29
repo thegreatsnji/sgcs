@@ -212,7 +212,22 @@ class PasswordChangeSerializer(serializers.Serializer):
         try:
             validate_password_change(user, attrs["old_password"], attrs["new_password"])
         except Exception as exc:
-            raise serializers.ValidationError(str(exc)) from exc
+            raise serializers.ValidationError(getattr(exc, "messages", None) or str(exc)) from exc
+        return attrs
+
+
+class AdminPasswordResetSerializer(serializers.Serializer):
+    """Administrador define nova palavra-passe para quem a esqueceu."""
+
+    new_password = serializers.CharField(write_only=True, min_length=8)
+    new_password_confirm = serializers.CharField(write_only=True, min_length=8)
+
+    def validate(self, attrs):
+        if attrs["new_password"] != attrs["new_password_confirm"]:
+            raise serializers.ValidationError(
+                {"new_password_confirm": "As palavras-passe não coincidem."}
+            )
+        validate_password(attrs["new_password"], user=self.context.get("target"))
         return attrs
 
 

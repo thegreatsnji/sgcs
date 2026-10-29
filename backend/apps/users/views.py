@@ -15,6 +15,7 @@ from apps.users.models import ModulePermission, Role, UserGroup, UserSession
 from apps.users.permissions import HasModulePermission
 from apps.users.serializers import (
     ModulePermissionSerializer,
+    AdminPasswordResetSerializer,
     PasswordChangeSerializer,
     ProfileUpdateSerializer,
     RoleSerializer,
@@ -43,7 +44,8 @@ class UserViewSet(viewsets.ModelViewSet):
     ordering = ["first_name"]
 
     def get_queryset(self):
-        return User.objects.all().order_by("first_name", "last_name")
+        # Eliminados não aparecem nem podem ser reactivados por engano (ex.: pela receção).
+        return User.objects.filter(deleted_at__isnull=True).order_by("first_name", "last_name")
 
     def get_serializer_class(self):
         if self.action == "create":
@@ -64,6 +66,7 @@ class UserViewSet(viewsets.ModelViewSet):
             "destroy": "users.delete",
             "activate": "users.activate",
             "deactivate": "users.activate",
+            "reset_password": "users.edit",
             "export": "users.export",
         }
         codename = permission_map.get(self.action, "users.view")
@@ -79,6 +82,7 @@ class UserViewSet(viewsets.ModelViewSet):
             "destroy": "users.delete",
             "activate": "users.activate",
             "deactivate": "users.activate",
+            "reset_password": "users.edit",
             "export": "users.export",
         }
         return permission_map.get(self.action, "users.view")
@@ -175,6 +179,35 @@ class UserViewSet(viewsets.ModelViewSet):
             status_code = 403 if "Sem permissão" in str(exc) else 400
             return error_response(str(exc), status=status_code)
         return success_response(message="Utilizador desativado com sucesso.")
+
+    @extend_schema(request=AdminPasswordResetSerializer, responses={200: dict})
+    @action(detail=True, methods=["post"], url_path="reset-password")
+    def reset_password(self, request, pk=None):
+        instance = self.get_object()
+        if instance.pk == request.user.pk:
+            return error_response(
+                "Para a sua própria conta use Meu perfil → Alterar Palavra-passe.", status=400
+            )
+        if not RBACService.can_manage_role(request.user, instance.role):
+            return error_response("Sem permissão para repor a palavra-passe deste utilizador.", status=403)
+        serializer = AdminPasswordResetSerializer(data=request.data, context={"target": instance})
+        serializer.is_valid(raise_exception=True)
+        instance.set_password(serializer.validated_data["new_password"])
+        instance.save(update_fields=["password"])
+        # A pessoa volta a entrar com a nova palavra-passe.
+        UserSession.objects.filter(user=instance, is_active=True).update(
+            is_active=False,
+            logged_out_at=timezone.now(),
+        )
+        AuditService.log(
+            action=AuditAction.PASSWORD_CHANGE,
+            user=request.user,
+            request=request,
+            description=f"Palavra-passe de {instance.email} reposta pelo administrador.",
+            resource_type="user",
+            resource_id=instance.pk,
+        )
+        return success_response(message="Palavra-passe reposta com sucesso.")
 
     @extend_schema(request=None, responses={200: dict})
     @action(detail=False, methods=["get"])

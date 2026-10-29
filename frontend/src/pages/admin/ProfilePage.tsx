@@ -10,10 +10,13 @@ import { Spinner } from "@/components/ui/Spinner";
 import { Table } from "@/components/tables/Table";
 import { ROLE_LABELS } from "@/constants/roles";
 import { passwordFormSchema, profileFormSchema } from "@/schemas/userSchema";
+import { useToast } from "@/design-system";
 import { usersService, type AccessHistoryItem, type UserSession } from "@/services/users";
+import { getApiErrorMessage, getApiFieldErrors } from "@/utils/api-error";
 
 export function ProfilePage() {
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
 
   const { data: profile, isLoading } = useQuery({
     queryKey: ["profile"],
@@ -60,7 +63,17 @@ export function ProfilePage() {
 
   const changePassword = useMutation({
     mutationFn: usersService.changePassword,
-    onSuccess: () => passwordForm.reset(),
+    onSuccess: () => {
+      passwordForm.reset();
+      showToast("Palavra-passe alterada. Use a nova no próximo início de sessão.", "success");
+    },
+    onError: (error) => {
+      const fieldErrors = getApiFieldErrors(error);
+      for (const key of ["old_password", "new_password", "new_password_confirm"] as const) {
+        if (fieldErrors[key]) passwordForm.setError(key, { type: "server", message: fieldErrors[key] });
+      }
+      showToast(getApiErrorMessage(error, "Não foi possível alterar a palavra-passe."), "error");
+    },
   });
 
   if (isLoading || !profile) {
@@ -115,9 +128,30 @@ export function ProfilePage() {
           onSubmit={passwordForm.handleSubmit((data) => changePassword.mutate(data))}
           className="grid gap-4 md:grid-cols-3"
         >
-          <Input label="Atual" type="password" {...passwordForm.register("old_password")} />
-          <Input label="Nova" type="password" {...passwordForm.register("new_password")} />
-          <Input label="Confirmar" type="password" {...passwordForm.register("new_password_confirm")} />
+          <p className="text-sm text-slate-600 md:col-span-3">
+            Mínimo 8 caracteres. Não use só números, nem o seu nome ou e-mail, nem uma palavra-passe comum.
+          </p>
+          <Input
+            label="Palavra-passe actual"
+            type="password"
+            autoComplete="current-password"
+            error={passwordForm.formState.errors.old_password?.message}
+            {...passwordForm.register("old_password")}
+          />
+          <Input
+            label="Nova palavra-passe"
+            type="password"
+            autoComplete="new-password"
+            error={passwordForm.formState.errors.new_password?.message}
+            {...passwordForm.register("new_password")}
+          />
+          <Input
+            label="Confirmar nova palavra-passe"
+            type="password"
+            autoComplete="new-password"
+            error={passwordForm.formState.errors.new_password_confirm?.message}
+            {...passwordForm.register("new_password_confirm")}
+          />
           <div className="md:col-span-3">
             <Button type="submit" isLoading={changePassword.isPending}>
               Alterar Palavra-passe

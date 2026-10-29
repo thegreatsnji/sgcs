@@ -168,6 +168,8 @@ export const router = createBrowserRouter([
             element: <PermissionRoute permission="users.view" fallback="/" />,
             children: [{ path: "staff/accounts", element: <UsersListPage /> }],
           },
+          // Perfil e palavra-passe: qualquer utilizador autenticado (não só administrador).
+          { path: "profile", element: <ProfilePage /> },
           {
             element: <PermissionRoute permission="appointments.view" fallback="/" />,
             children: [

@@ -31,6 +31,11 @@ export const usersService = {
     return data;
   },
 
+  resetPassword: async (id: number, payload: { new_password: string; new_password_confirm: string }) => {
+    const { data } = await api.post<ApiEnvelope<null>>(`/users/accounts/${id}/reset-password/`, payload);
+    return data;
+  },
+
   activate: async (id: number) => {
     const { data } = await api.post<ApiEnvelope<null>>(`/users/accounts/${id}/activate/`);
     return data;
