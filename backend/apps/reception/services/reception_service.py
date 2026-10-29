@@ -122,6 +122,7 @@ class ReceptionService:
         symptoms: str = "",
         notes: str = "",
         unusual_vitals_confirmed: bool = False,
+        doctor_id: int | None = None,
         request=None,
     ) -> ReceptionCheckIn:
         ReceptionService._ensure_receptionist(user)
@@ -191,6 +192,18 @@ class ReceptionService:
                 "unusual_vitals_confirmed": unusual_vitals_confirmed,
             },
         )
+
+        # Médico escolhido na triagem: encaminha já (o utente aguarda na fila desse médico).
+        if doctor_id:
+            ReceptionService.assign_to_doctor(
+                check_in_id=check_in.pk,
+                user=user,
+                doctor_id=doctor_id,
+                reason="Encaminhamento na triagem.",
+                require_available=False,
+                request=request,
+            )
+            check_in.refresh_from_db()
         return check_in
 
     @staticmethod
@@ -387,6 +400,20 @@ class ReceptionService:
                     "available": ReceptionService.is_doctor_available_for_assignment(apt.doctor_id),
                 }
 
+        assigned = (
+            ReceptionService.get_assigned_doctor(resolved_check_in_id)
+            if resolved_check_in_id
+            else None
+        )
+        assigned_doctor = None
+        if assigned:
+            doctor, can_reassign = assigned
+            assigned_doctor = {
+                "id": doctor.pk,
+                "full_name": doctor.get_full_name(),
+                "can_reassign": can_reassign,
+            }
+
         # Dica opcional apenas (marcação / habitual) — nunca usado para auto-assign no backend.
         suggested_doctor_id = None
         if scheduled_doctor and scheduled_doctor["available"]:
@@ -395,11 +422,41 @@ class ReceptionService:
             suggested_doctor_id = preferred_doctor["id"]
 
         return {
+            "assigned_doctor": assigned_doctor,
             "preferred_doctor": preferred_doctor,
             "scheduled_doctor": scheduled_doctor,
             "suggested_doctor_id": suggested_doctor_id,
             "doctors": doctors,
         }
+
+    @staticmethod
+    def get_assigned_doctor(check_in_id: int):
+        """Médico a quem a receção encaminhou o check-in: (médico, pode_reatribuir) ou None."""
+        from apps.appointments.constants import ACTIVE_APPOINTMENT_STATUSES, AppointmentStatus
+        from apps.appointments.models import Appointment
+
+        referral = (
+            Referral.objects.filter(
+                check_in_id=check_in_id,
+                to_department=ReferralDepartment.DOCTOR,
+                assigned_doctor__isnull=False,
+            )
+            .select_related("assigned_doctor")
+            .order_by("-pk")
+            .first()
+        )
+        if not referral:
+            return None
+        appointment_status = (
+            Appointment.objects.filter(
+                check_in_id=check_in_id,
+                status__in=ACTIVE_APPOINTMENT_STATUSES,
+            )
+            .order_by("-pk")
+            .values_list("status", flat=True)
+            .first()
+        )
+        return referral.assigned_doctor, appointment_status != AppointmentStatus.EM_CONSULTA
 
     @staticmethod
     def _resolve_queue_doctor_context(entry: WaitingQueue):
@@ -432,6 +489,7 @@ class ReceptionService:
         user,
         reason: str = "",
         doctor_id: int | None = None,
+        require_available: bool = True,
         request=None,
     ) -> Referral:
         if queue_id:
@@ -454,7 +512,7 @@ class ReceptionService:
         doctor = User.objects.filter(pk=doctor_id, role=UserRole.MEDICO, is_active=True).first()
         if not doctor:
             raise ValueError("Médico inválido ou inactivo.")
-        if not ReceptionService.is_doctor_available_for_assignment(doctor_id):
+        if require_available and not ReceptionService.is_doctor_available_for_assignment(doctor_id):
             raise ValueError(
                 "Este médico não está disponível neste momento. Seleccione outro médico."
             )

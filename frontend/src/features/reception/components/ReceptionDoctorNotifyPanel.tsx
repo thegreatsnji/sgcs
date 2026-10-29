@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
 import { Button, Card, useToast } from "@/design-system";
@@ -41,7 +41,11 @@ export function ReceptionDoctorNotifyPanel({
   onSkip,
 }: ReceptionDoctorNotifyPanelProps) {
   const { showToast } = useToast();
+  const queryClient = useQueryClient();
   const [doctorId, setDoctorId] = useState<number | null>(null);
+  /** Já encaminhado (ex.: médico escolhido na triagem) e a receção quer mudar. */
+  const [changing, setChanging] = useState(false);
+  const isReassign = reassign || changing;
 
   const { data: doctorOptions, isLoading: doctorsLoading } = useQuery({
     queryKey: ["doctor-assignment-options", patientId, queueEntryId, checkInId],
@@ -77,9 +81,12 @@ export function ReceptionDoctorNotifyPanel({
     onSuccess: (result) => {
       const doctorLabel = result.consulta?.doctor_name ?? "médico";
       showToast(
-        reassign ? `Médico alterado para ${doctorLabel}.` : `Utente encaminhado para ${doctorLabel}.`,
+        isReassign ? `Médico alterado para ${doctorLabel}.` : `Utente encaminhado para ${doctorLabel}.`,
         "success",
       );
+      setChanging(false);
+      void queryClient.invalidateQueries({ queryKey: ["doctor-assignment-options"] });
+      void queryClient.invalidateQueries({ queryKey: ["reception-queue"] });
       onNotified?.();
     },
     onError: (e) => showToast(getApiErrorMessage(e), "error"),
@@ -121,11 +128,40 @@ export function ReceptionDoctorNotifyPanel({
 
   const preferred = doctorOptions?.preferred_doctor;
   const scheduled = doctorOptions?.scheduled_doctor;
+  const assigned = doctorOptions?.assigned_doctor;
   const availableCount = sortedDoctors.filter((d) => d.available).length;
+
+  if (assigned && !reassign && !changing) {
+    return (
+      <Card title="4. Médico" description={`${patientName} já foi encaminhado na triagem.`}>
+        <p className="text-sm text-text-muted">
+          Médico: <strong className="text-text">{assigned.full_name}</strong>
+          <span className="text-emerald-700 dark:text-emerald-400"> · utente na fila do médico</span>
+        </p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => callMutation.mutate()}
+            disabled={callMutation.isPending}
+          >
+            {callMutation.isPending ? "A chamar…" : "Chamar utente"}
+          </Button>
+          {assigned.can_reassign ? (
+            <Button type="button" variant="outline" onClick={() => setChanging(true)}>
+              Alterar médico
+            </Button>
+          ) : (
+            <p className="text-xs text-text-muted">A consulta já começou. O médico não pode ser alterado.</p>
+          )}
+        </div>
+      </Card>
+    );
+  }
 
   return (
     <Card
-      title={reassign ? "4. Alterar médico" : "4. Encaminhar para médico"}
+      title={isReassign ? "4. Alterar médico" : "4. Encaminhar para médico"}
       description={
         paidFirst
           ? `${patientName} já pagou. Escolha o médico disponível que vai atender.`
@@ -244,7 +280,12 @@ export function ReceptionDoctorNotifyPanel({
       )}
 
       <div className="mt-6 flex flex-wrap gap-3">
-        {!reassign ? (
+        {changing ? (
+          <Button type="button" variant="ghost" onClick={() => setChanging(false)}>
+            Cancelar
+          </Button>
+        ) : null}
+        {!isReassign ? (
           <Button
             type="button"
             variant="secondary"
@@ -262,7 +303,7 @@ export function ReceptionDoctorNotifyPanel({
         >
           {assignMutation.isPending
             ? "A confirmar…"
-            : reassign
+            : isReassign
               ? "Confirmar alteração"
               : "Encaminhar para médico"}
         </Button>

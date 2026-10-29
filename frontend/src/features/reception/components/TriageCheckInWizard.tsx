@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useForm, type Resolver } from "react-hook-form";
 import { Link } from "react-router-dom";
 
@@ -129,6 +129,10 @@ export function TriageCheckInWizard({
   );
   const [confirmUnusualOpen, setConfirmUnusualOpen] = useState(false);
   const [pendingPayload, setPendingPayload] = useState<CheckInPayload | null>(null);
+  /** Receção escolhe o médico na triagem; enfermagem não encaminha. */
+  const choosesDoctor = !isNurse;
+  const [doctorId, setDoctorId] = useState<number | null>(null);
+  const [doctorError, setDoctorError] = useState<string | null>(null);
 
   const registerForm = useForm<QuickPatientFormData>({
     resolver: zodResolver(quickPatientSchema),
@@ -168,6 +172,27 @@ export function TriageCheckInWizard({
     enabled: step === "triage" && selectedPatient != null,
   });
 
+  const { data: doctorOptions, isLoading: doctorsLoading } = useQuery({
+    queryKey: ["doctor-assignment-options", selectedPatient?.id, "triage"],
+    queryFn: () => receptionService.getDoctorAssignmentOptions(selectedPatient!.id),
+    enabled: choosesDoctor && step === "triage" && selectedPatient != null,
+  });
+
+  const doctors = useMemo(
+    () =>
+      [...(doctorOptions?.doctors ?? [])].sort((a, b) => {
+        if (a.available !== b.available) return a.available ? -1 : 1;
+        if (a.waiting_count !== b.waiting_count) return a.waiting_count - b.waiting_count;
+        return a.full_name.localeCompare(b.full_name, "pt");
+      }),
+    [doctorOptions?.doctors],
+  );
+
+  useEffect(() => {
+    const suggested = doctorOptions?.suggested_doctor_id;
+    if (suggested) setDoctorId((current) => current ?? suggested);
+  }, [doctorOptions?.suggested_doctor_id]);
+
   const patientBirthDate = patientDetail?.birth_date ?? selectedPatient?.birth_date ?? null;
   const computedPatientAge = resolveAgeFromBirthDate(patientBirthDate);
 
@@ -200,8 +225,15 @@ export function TriageCheckInWizard({
     onSuccess: (result) => {
       setConfirmUnusualOpen(false);
       setPendingPayload(null);
-      showToast("Triagem concluída. Paciente adicionado à fila.", "success");
+      const doctorName = result.queue_entry.assigned_doctor?.full_name;
+      showToast(
+        doctorName
+          ? `Triagem concluída. Utente encaminhado para ${doctorName}.`
+          : "Triagem concluída. Paciente adicionado à fila.",
+        "success",
+      );
       void queryClient.invalidateQueries({ queryKey: ["reception-queue"] });
+      void queryClient.invalidateQueries({ queryKey: ["doctor-assignment-options"] });
       void queryClient.invalidateQueries({ queryKey: ["reception-dashboard"] });
       void queryClient.invalidateQueries({ queryKey: ["reception-history"] });
       void queryClient.invalidateQueries({ queryKey: ["patients-search"] });
@@ -251,6 +283,8 @@ export function TriageCheckInWizard({
     setSelectedPatient(null);
     setConfirmUnusualOpen(false);
     setPendingPayload(null);
+    setDoctorId(null);
+    setDoctorError(null);
     registerForm.reset();
     triageForm.reset({
       triage_color: "GREEN",
@@ -264,6 +298,8 @@ export function TriageCheckInWizard({
   };
 
   const handlePatientSelect = (patient: PatientListItem | null) => {
+    setDoctorId(null);
+    setDoctorError(null);
     if (!patient) {
       setSelectedPatient(null);
       return;
@@ -312,6 +348,11 @@ export function TriageCheckInWizard({
       showToast("Registe a data de nascimento na ficha do utente para calcular a idade.", "error");
       return;
     }
+    if (choosesDoctor && !doctorId) {
+      setDoctorError("Seleccione o médico que vai atender o utente.");
+      showToast("Seleccione o médico que vai atender o utente.", "error");
+      return;
+    }
     const payload: CheckInPayload = {
       patient_id: selectedPatient.id,
       triage_color: values.triage_color,
@@ -327,6 +368,7 @@ export function TriageCheckInWizard({
       symptoms: values.symptoms.trim(),
       visit_purpose: values.visit_purpose,
       notes: values.notes?.trim(),
+      doctor_id: choosesDoctor && doctorId ? doctorId : undefined,
     };
     const warnings = getVitalWarnings({
       temperature: values.temperature,
@@ -362,6 +404,7 @@ export function TriageCheckInWizard({
       : "—";
   const nurseName = user?.role === "ENFERMEIRO" ? user.full_name : "—";
   const doctorName = user?.role === "MEDICO" ? user.full_name : "—";
+  const selectedDoctor = doctors.find((d) => d.id === doctorId) ?? null;
   const ageCategory = getPatientAgeCategory(computedPatientAge);
   const vitalWarnings = getVitalWarnings({
     temperature: triageForm.watch("temperature"),
@@ -733,16 +776,71 @@ export function TriageCheckInWizard({
 
               <Input label="Notas adicionais" hint="Opcional" {...triageForm.register("notes")} />
 
-              <FormSection title="Profissionais">
+              <FormSection
+                title="Profissionais"
+                description={
+                  choosesDoctor
+                    ? "Escolha o médico que vai atender. Ao concluir, o utente entra na fila desse médico."
+                    : undefined
+                }
+              >
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="rounded-xl border border-border bg-surface px-4 py-3">
                     <p className="text-xs font-medium text-text-muted">Enfermeiro/a</p>
                     <p className="mt-1 text-sm font-medium text-text">{nurseName}</p>
                   </div>
-                  <div className="rounded-xl border border-border bg-surface px-4 py-3">
-                    <p className="text-xs font-medium text-text-muted">Médico/a</p>
-                    <p className="mt-1 text-sm font-medium text-text">{doctorName}</p>
-                  </div>
+                  {choosesDoctor ? (
+                    <div className="space-y-1">
+                      <label htmlFor="triage_doctor_id" className="block text-sm font-medium text-text">
+                        Médico/a <span className="text-red-600">*</span>
+                      </label>
+                      <select
+                        id="triage_doctor_id"
+                        className={selectClassName()}
+                        value={doctorId ?? ""}
+                        disabled={doctorsLoading || doctors.length === 0}
+                        aria-invalid={doctorError ? true : undefined}
+                        onChange={(e) => {
+                          setDoctorId(Number(e.target.value) || null);
+                          setDoctorError(null);
+                        }}
+                      >
+                        <option value="">
+                          {doctorsLoading
+                            ? "A carregar médicos…"
+                            : doctors.length === 0
+                              ? "Sem médicos activos"
+                              : "Seleccione o médico"}
+                        </option>
+                        {doctors.map((doc) => (
+                          <option key={doc.id} value={doc.id}>
+                            {doc.full_name}
+                            {doc.is_preferred ? " (habitual)" : ""}
+                            {" — "}
+                            {doc.available
+                              ? doc.waiting_count > 0
+                                ? `${doc.waiting_count} em espera`
+                                : "disponível"
+                              : "em consulta agora"}
+                          </option>
+                        ))}
+                      </select>
+                      {doctorError ? (
+                        <p role="alert" className="text-xs font-medium text-red-600">
+                          {doctorError}
+                        </p>
+                      ) : selectedDoctor && !selectedDoctor.available ? (
+                        <p className="text-xs text-amber-700 dark:text-amber-300">
+                          Este médico está em consulta. O utente aguarda na fila dele.
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-border bg-surface px-4 py-3">
+                      <p className="text-xs font-medium text-text-muted">Médico/a</p>
+                      <p className="mt-1 text-sm font-medium text-text">{doctorName}</p>
+                    </div>
+                  )}
                 </div>
                 {user?.full_name && user.role === "RECECIONISTA" && (
                   <p className="text-xs text-text-muted">
@@ -756,7 +854,11 @@ export function TriageCheckInWizard({
                   Voltar
                 </Button>
                 <Button type="submit" disabled={checkInMutation.isPending} className="min-w-[220px]">
-                  {checkInMutation.isPending ? "A processar..." : "Concluir triagem"}
+                  {checkInMutation.isPending
+                    ? "A processar..."
+                    : choosesDoctor
+                      ? "Concluir triagem e encaminhar"
+                      : "Concluir triagem"}
                 </Button>
               </div>
             </form>
@@ -769,7 +871,7 @@ export function TriageCheckInWizard({
         title="Valores fora do habitual"
         description="Existem valores fora do habitual. Confirma que as medições foram verificadas?"
         cancelLabel="Voltar e verificar"
-        confirmLabel="Confirmar e concluir triagem"
+        confirmLabel={choosesDoctor ? "Confirmar e encaminhar" : "Confirmar e concluir triagem"}
         onClose={() => {
           setConfirmUnusualOpen(false);
           setPendingPayload(null);

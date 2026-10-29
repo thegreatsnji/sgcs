@@ -94,6 +94,8 @@ export interface CheckInPayload {
   symptoms?: string;
   notes?: string;
   unusual_vitals_confirmed?: boolean;
+  /** Médico escolhido na triagem — o utente é encaminhado de imediato. */
+  doctor_id?: number;
 }
 
 export interface CheckInResponse {
@@ -118,6 +120,8 @@ export interface DoctorAssignmentOption {
 }
 
 export interface DoctorAssignmentOptions {
+  /** Médico a quem este check-in já foi encaminhado (ex.: escolhido na triagem). */
+  assigned_doctor?: { id: number; full_name: string; can_reassign: boolean } | null;
   preferred_doctor: { id: number; full_name: string; available: boolean } | null;
   scheduled_doctor?: { id: number; full_name: string; available: boolean } | null;
   suggested_doctor_id: number | null;

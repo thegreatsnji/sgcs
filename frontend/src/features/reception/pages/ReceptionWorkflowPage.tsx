@@ -181,8 +181,8 @@ export function ReceptionWorkflowPage() {
           <p className="text-xs font-semibold tracking-widest text-emerald-700 uppercase">Receção</p>
           <h1 className="text-2xl font-bold tracking-tight text-text sm:text-3xl">Atendimento do utente</h1>
           <p className="mt-1 text-sm text-text-muted">
-            Triagem → <strong className="font-semibold text-text">pagamento e recibo</strong> → só depois encaminhar
-            para o médico.
+            Triagem (com escolha do médico) → <strong className="font-semibold text-text">pagamento e recibo</strong>{" "}
+            → confirmar o médico.
           </p>
         </div>
         <Link

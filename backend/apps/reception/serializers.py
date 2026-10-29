@@ -39,6 +39,8 @@ class CheckInCreateSerializer(serializers.Serializer):
     )
     symptoms = serializers.CharField(required=False, allow_blank=True, default="")
     notes = serializers.CharField(required=False, allow_blank=True, default="")
+    unusual_vitals_confirmed = serializers.BooleanField(required=False, default=False)
+    doctor_id = serializers.IntegerField(required=False, allow_null=True)
 
     def validate(self, attrs):
         triage_color = attrs.get("triage_color")
@@ -76,6 +78,8 @@ class CheckInCreateSerializer(serializers.Serializer):
                 visit_purpose=validated_data.get("visit_purpose", VisitPurpose.CONSULTA),
                 symptoms=validated_data.get("symptoms", ""),
                 notes=validated_data.get("notes", ""),
+                unusual_vitals_confirmed=validated_data.get("unusual_vitals_confirmed", False),
+                doctor_id=validated_data.get("doctor_id"),
                 request=request,
             )
         except ValueError as exc:
@@ -90,6 +94,8 @@ class WaitingQueueSerializer(serializers.ModelSerializer):
     check_in_time = serializers.DateTimeField(source="check_in.check_in_time", read_only=True)
     receptionist = UserSummarySerializer(source="check_in.receptionist", read_only=True)
     check_in_id = serializers.IntegerField(source="check_in.id", read_only=True)
+    assigned_doctor = serializers.SerializerMethodField()
+    can_reassign_doctor = serializers.SerializerMethodField()
 
     class Meta:
         model = WaitingQueue
@@ -105,10 +111,26 @@ class WaitingQueueSerializer(serializers.ModelSerializer):
             "symptoms",
             "check_in_time",
             "receptionist",
+            "assigned_doctor",
+            "can_reassign_doctor",
             "created_at",
             "updated_at",
         )
         read_only_fields = fields
+
+    def _assigned(self, obj):
+        cache = self.context.setdefault("_assigned_doctor_cache", {})
+        if obj.check_in_id not in cache:
+            cache[obj.check_in_id] = ReceptionService.get_assigned_doctor(obj.check_in_id)
+        return cache[obj.check_in_id]
+
+    def get_assigned_doctor(self, obj):
+        assigned = self._assigned(obj)
+        return UserSummarySerializer(assigned[0]).data if assigned else None
+
+    def get_can_reassign_doctor(self, obj):
+        assigned = self._assigned(obj)
+        return assigned[1] if assigned else True
 
 
 class WaitingQueueUpdateSerializer(serializers.ModelSerializer):

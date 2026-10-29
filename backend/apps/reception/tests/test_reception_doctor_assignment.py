@@ -212,6 +212,130 @@ class TestExplicitAssign:
         assert Appointment.objects.filter(patient=patient).count() == 1
 
 
+def _triage_payload(patient, **extra):
+    return {
+        "patient_id": patient.pk,
+        "triage_color": "GREEN",
+        "age_at_check_in": 36,
+        "weight": "70.0",
+        "temperature": "36.8",
+        "blood_pressure": "120/80",
+        "symptoms": "Cefaleia",
+        **extra,
+    }
+
+
+@pytest.mark.django_db
+class TestDoctorChosenAtTriage:
+    def test_check_in_with_doctor_sends_to_doctor_queue(
+        self, api_client, receptionist_user, doctor_a, doctor_b, patient
+    ):
+        api_client.force_authenticate(user=receptionist_user)
+        response = api_client.post(
+            "/api/v1/reception/check-in/",
+            _triage_payload(patient, doctor_id=doctor_a.pk),
+            format="json",
+        )
+        assert response.status_code == 201, response.data
+        queue_entry = response.data["data"]["queue_entry"]
+        assert queue_entry["status"] == QueueStatus.IN_SERVICE
+        assert queue_entry["assigned_doctor"]["id"] == doctor_a.pk
+
+        appointment = Appointment.objects.get(patient=patient)
+        assert appointment.doctor_id == doctor_a.pk
+        assert appointment.status == AppointmentStatus.EM_ESPERA
+
+        api_client.force_authenticate(user=doctor_a)
+        ids_a = {
+            row["id"]
+            for row in api_client.get("/api/v1/appointments/queue/").data["data"]["results"]
+        }
+        assert appointment.pk in ids_a
+        api_client.force_authenticate(user=doctor_b)
+        ids_b = {
+            row["id"]
+            for row in api_client.get("/api/v1/appointments/queue/").data["data"]["results"]
+        }
+        assert appointment.pk not in ids_b
+
+    def test_check_in_without_doctor_stays_waiting(self, api_client, receptionist_user, patient):
+        api_client.force_authenticate(user=receptionist_user)
+        response = api_client.post(
+            "/api/v1/reception/check-in/", _triage_payload(patient), format="json"
+        )
+        assert response.status_code == 201, response.data
+        assert response.data["data"]["queue_entry"]["status"] == QueueStatus.WAITING
+        assert response.data["data"]["queue_entry"]["assigned_doctor"] is None
+        assert Appointment.objects.filter(patient=patient).count() == 0
+
+    def test_invalid_doctor_rolls_back_check_in(
+        self, api_client, receptionist_user, nurse_user, patient
+    ):
+        api_client.force_authenticate(user=receptionist_user)
+        response = api_client.post(
+            "/api/v1/reception/check-in/",
+            _triage_payload(patient, doctor_id=nurse_user.pk),
+            format="json",
+        )
+        assert response.status_code == 400
+        assert not WaitingQueue.objects.filter(patient=patient).exists()
+
+    def test_busy_doctor_can_be_chosen_at_triage(
+        self, receptionist_user, doctor_a, patient
+    ):
+        other = PatientService.create(
+            {
+                "first_name": "Outro",
+                "last_name": "Ocupado",
+                "birth_date": date(1985, 2, 2),
+                "gender": "M",
+                "phone": "+245955700300",
+                "document_number": "ASSIGN-003",
+                "document_type": "BI",
+            },
+            user=receptionist_user,
+            emergency_contacts=[
+                {
+                    "name": "C",
+                    "phone": "+245955700301",
+                    "relationship": "CONJUGE",
+                    "is_primary": True,
+                }
+            ],
+        )
+        busy = AppointmentService.criar_consulta(
+            patient_id=other.pk,
+            user=receptionist_user,
+            doctor_id=doctor_a.pk,
+        )
+        busy.status = AppointmentStatus.EM_CONSULTA
+        busy.consultation_date = timezone.localdate()
+        busy.save(update_fields=["status", "consultation_date"])
+
+        check_in = ReceptionService.check_in(
+            patient.pk, receptionist_user, doctor_id=doctor_a.pk
+        )
+        appointment = Appointment.objects.get(patient=patient)
+        assert appointment.doctor_id == doctor_a.pk
+        assert appointment.status == AppointmentStatus.EM_ESPERA
+        assert check_in.queue_entry.status == QueueStatus.IN_SERVICE
+
+    def test_options_report_assigned_doctor(
+        self, api_client, receptionist_user, doctor_a, patient
+    ):
+        check_in = ReceptionService.check_in(
+            patient.pk, receptionist_user, doctor_id=doctor_a.pk
+        )
+        api_client.force_authenticate(user=receptionist_user)
+        response = api_client.get(
+            "/api/v1/reception/doctor-assignment-options/",
+            {"patient_id": patient.pk, "check_in_id": check_in.pk},
+        )
+        assigned = response.data["data"]["assigned_doctor"]
+        assert assigned["id"] == doctor_a.pk
+        assert assigned["can_reassign"] is True
+
+
 @pytest.mark.django_db
 class TestReassignmentAndSchedule:
     def test_reassign_before_start(self, receptionist_user, doctor_a, doctor_b, patient):
