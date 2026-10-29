@@ -63,4 +63,4 @@ class RBACService:
             return True
         if not RBACService.user_has_permission(actor, "users.activate"):
             return False
-        return target.role not in RBACService.ROLES_PROTECTED_FROM_RECEPTION_TOGGLE
+        return target.role not in ROLES_PROTECTED_FROM_RECEPTION_TOGGLE

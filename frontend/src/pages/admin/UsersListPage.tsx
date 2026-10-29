@@ -7,7 +7,7 @@ import { Avatar, Badge, Button, Card, Input, Modal, Skeleton, Table } from "@/de
 import { ASSIGNABLE_ROLES, ROLE_LABELS } from "@/constants/roles";
 import { usersService } from "@/services/users";
 import type { ManagedUser } from "@/types/user-management";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { formatDisplayDateTime } from "@/utils/date";
 
