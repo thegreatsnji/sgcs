@@ -81,6 +81,49 @@ class TestRBAC:
         doctor.refresh_from_db()
         assert doctor.is_active is True
 
+    def test_deactivated_doctor_cannot_login_or_use_session(
+        self, api_client, receptionist_user, seed_rbac, db
+    ):
+        doctor = User.objects.create_user(
+            email="med.off@test.gw",
+            password="Med@12345",
+            first_name="Med",
+            last_name="Off",
+            role=UserRole.MEDICO,
+        )
+        login = api_client.post(
+            "/api/v1/auth/login/",
+            {"email": doctor.email, "password": "Med@12345"},
+            format="json",
+        )
+        assert login.status_code == status.HTTP_200_OK
+        access = login.data["access"]
+
+        api_client.force_authenticate(user=receptionist_user)
+        response = api_client.post(f"/api/v1/users/accounts/{doctor.pk}/deactivate/")
+        assert response.status_code == status.HTTP_200_OK
+        api_client.force_authenticate(user=None)
+
+        api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
+        assert api_client.get("/api/v1/auth/me/").status_code == status.HTTP_401_UNAUTHORIZED
+        api_client.credentials()
+
+        blocked = api_client.post(
+            "/api/v1/auth/login/",
+            {"email": doctor.email, "password": "Med@12345"},
+            format="json",
+        )
+        assert blocked.status_code == status.HTTP_401_UNAUTHORIZED
+        assert "desactivada" in blocked.data["detail"]
+
+        wrong = api_client.post(
+            "/api/v1/auth/login/",
+            {"email": doctor.email, "password": "errada"},
+            format="json",
+        )
+        assert wrong.status_code == status.HTTP_401_UNAUTHORIZED
+        assert "desactivada" not in wrong.data["detail"]
+
     def test_receptionist_cannot_activate_director(
         self, api_client, receptionist_user, seed_rbac, db
     ):

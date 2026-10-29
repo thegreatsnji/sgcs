@@ -1,6 +1,6 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 
-import { clearStoredAuth, getStoredAuth, setStoredAuth } from "@/utils/auth-storage";
+import { clearStoredAuth, endSession, getStoredAuth, setStoredAuth } from "@/utils/auth-storage";
 
 /** Em dev: proxy Vite. Em prod: VITE_API_URL vazio = mesmo domínio (Nginx /api). */
 function resolveApiOrigin(): string {
@@ -50,6 +50,10 @@ api.interceptors.response.use(
     if (error.response?.status !== 401 || originalRequest._retry) {
       return Promise.reject(error);
     }
+    // 401 no login = credenciais/conta; deixar o ecrã de login mostrar a mensagem do servidor.
+    if (originalRequest.url?.includes("/auth/login/")) {
+      return Promise.reject(error);
+    }
 
     const auth = getStoredAuth();
     if (!auth?.refresh) {
@@ -89,7 +93,7 @@ api.interceptors.response.use(
       originalRequest.headers.Authorization = `Bearer ${data.access}`;
       return api(originalRequest);
     } catch (refreshError) {
-      clearStoredAuth();
+      endSession();
       processQueue(null);
       return Promise.reject(refreshError);
     } finally {

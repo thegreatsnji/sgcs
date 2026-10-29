@@ -6,6 +6,7 @@ import { isAxiosError } from "axios";
 
 import { IconEye, IconEyeOff, IconKey, IconLogin, IconUser } from "@/components/icons";
 import { useAuth } from "@/contexts/AuthContext";
+import { takeSessionNotice } from "@/utils/auth-storage";
 import { loginSchema, type LoginFormData } from "@/utils/validation";
 import { getRoleDashboardPath } from "@/utils/roleRouting";
 
@@ -47,7 +48,7 @@ function RememberToggle({
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(() => takeSessionNotice());
   const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -73,7 +74,7 @@ export function LoginPage() {
         const detail = error.response?.data?.detail;
         if (typeof detail === "string") {
           setErrorMessage(
-            detail === "No active account found with the given credentials."
+            detail.startsWith("No active account found")
               ? "Email ou palavra-passe incorrectos."
               : detail,
           );

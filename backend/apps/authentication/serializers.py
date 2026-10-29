@@ -36,6 +36,13 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
         except AuthenticationFailed:
             if email:
                 LoginGuardService.record_failure(email)
+            # Palavra-passe certa mas conta desactivada pela receção: dizer porquê.
+            inactive = User.objects.filter(email__iexact=email, is_active=False).first()
+            if inactive and inactive.check_password(attrs.get("password", "")):
+                raise AuthenticationFailed(
+                    "A sua conta está desactivada. Peça à receção para a activar.",
+                    code="account_inactive",
+                )
             raise
         if email:
             LoginGuardService.clear(email)

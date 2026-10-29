@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -10,7 +11,12 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { getCurrentUser, login as loginRequest, logout as logoutRequest } from "@/services/auth-service";
 import type { LoginCredentials, User } from "@/types/auth";
-import { clearStoredAuth, getStoredAuth, setStoredAuth } from "@/utils/auth-storage";
+import {
+  SESSION_ENDED_EVENT,
+  clearStoredAuth,
+  getStoredAuth,
+  setStoredAuth,
+} from "@/utils/auth-storage";
 
 interface AuthContextValue {
   user: User | null;
@@ -27,6 +33,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const queryClient = useQueryClient();
+
+  // Sessão recusada pelo servidor (ex.: conta desactivada): sair já, as rotas levam ao login.
+  useEffect(() => {
+    const onSessionEnded = () => {
+      setUser(null);
+      queryClient.clear();
+    };
+    window.addEventListener(SESSION_ENDED_EVENT, onSessionEnded);
+    return () => window.removeEventListener(SESSION_ENDED_EVENT, onSessionEnded);
+  }, [queryClient]);
 
   const refreshUser = useCallback(async () => {
     const auth = getStoredAuth();
