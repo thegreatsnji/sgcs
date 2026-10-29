@@ -67,9 +67,20 @@
     max-width: 148mm;
   }
 
-  .receipt-format-termico_80 {
-    max-width: 80mm;
-    font-size: 10px;
+  /* Recibo térmico: @page (largura × altura do recibo) é injectado por useThermalReceiptPrint. */
+  body.print-thermal main {
+    padding: 0 !important;
+  }
+
+  body.print-thermal .receipt-print-root {
+    margin: 0 !important;
+  }
+
+  .receipt-thermal.receipt-print-surface {
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
   }
 
   @page receipt-a5 {
@@ -102,11 +113,175 @@
     max-width: 148mm;
   }
 
-  .receipt-format-termico_80.receipt-print-surface {
-    max-width: 80mm;
-    padding: 1rem;
-    font-size: 11px;
-  }
+}
+
+/* —— Recibo térmico (impressora de rolo 80/88 mm) —— */
+/* Mesmas medidas no ecrã e na impressão: a altura medida antes de imprimir é a altura real. */
+
+.receipt-thermal.receipt-print-surface {
+  box-sizing: border-box;
+  max-width: none;
+  padding: 4mm;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #000;
+  background: #fff;
+}
+
+.receipt-format-termico_80.receipt-print-surface {
+  width: 80mm;
+}
+
+.receipt-format-termico_88.receipt-print-surface {
+  width: 88mm;
+}
+
+/* Papel térmico só imprime preto: sem cinzentos nem cores claras. */
+.receipt-thermal,
+.receipt-thermal * {
+  color: #000 !important;
+  border-color: #000 !important;
+}
+
+.receipt-thermal .receipt-sauvida__header {
+  border-bottom-width: 1px;
+  padding-bottom: 2mm;
+  margin-bottom: 2mm;
+}
+
+.receipt-thermal .receipt-sauvida__header-top {
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5mm;
+}
+
+.receipt-thermal .receipt-sauvida__brand-left,
+.receipt-thermal .receipt-sauvida__brand-right {
+  flex: none;
+  width: 100%;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.receipt-thermal .receipt-sauvida__state-lines {
+  text-align: left;
+}
+
+.receipt-thermal .receipt-sauvida__clinic-logo {
+  max-height: 14mm;
+}
+
+.receipt-thermal .receipt-sauvida__emblem {
+  width: 10mm;
+  height: 10mm;
+}
+
+.receipt-thermal .receipt-sauvida__clinic-contacts {
+  font-size: 9px;
+  margin-top: 1mm;
+}
+
+.receipt-thermal .receipt-sauvida__recibo-line {
+  margin-top: 2mm;
+}
+
+.receipt-thermal .receipt-sauvida__recibo-title {
+  font-size: 15px;
+}
+
+.receipt-thermal .receipt-sauvida__recibo-number {
+  font-size: 12px;
+  margin-top: 0.5mm;
+}
+
+.receipt-thermal .receipt-sauvida__body {
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.receipt-thermal .receipt-sauvida__field {
+  margin-top: 1.5mm;
+}
+
+.receipt-thermal .receipt-sauvida__extenso,
+.receipt-thermal .receipt-sauvida__muted,
+.receipt-thermal .receipt-sauvida__totals,
+.receipt-thermal .receipt-sauvida__meta {
+  font-size: 10px;
+}
+
+.receipt-thermal .receipt-sauvida__totals,
+.receipt-thermal .receipt-sauvida__meta {
+  margin-top: 1.5mm;
+}
+
+.receipt-thermal__items {
+  margin-top: 1mm;
+  border-top: 1px dashed #000;
+}
+
+.receipt-thermal__item {
+  padding: 1mm 0;
+  border-bottom: 1px dashed #000;
+  break-inside: avoid;
+}
+
+.receipt-thermal__item-name {
+  font-weight: 600;
+}
+
+.receipt-thermal__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 2mm;
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt-thermal__row > span:last-child {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.receipt-thermal__row--minor {
+  font-size: 10px;
+}
+
+.receipt-thermal__total {
+  margin-top: 1mm;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.receipt-thermal .receipt-sauvida__footer {
+  margin-top: 3mm;
+  padding-top: 2mm;
+}
+
+.receipt-thermal .receipt-sauvida__sign-row {
+  flex-direction: column;
+  gap: 2mm;
+}
+
+.receipt-thermal .receipt-sauvida__sign-block {
+  min-width: 0;
+}
+
+.receipt-thermal .receipt-sauvida__sign-label,
+.receipt-thermal .receipt-sauvida__sign-name {
+  font-size: 11px;
+}
+
+.receipt-thermal .receipt-sauvida__sign-line {
+  margin-top: 6mm;
+  max-width: none;
+}
+
+.receipt-thermal .receipt-sauvida__footer-msg,
+.receipt-thermal .receipt-sauvida__tagline,
+.receipt-thermal .receipt-sauvida__ref {
+  margin-top: 1.5mm;
+  font-size: 9px;
 }
 
 /* —— Recibo SauVida (livro de papel) —— */

@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { Button, LoadingState } from "@/design-system";
 import { SauVidaReceiptPrint } from "@/features/billing/components/SauVidaReceiptPrint";
+import { useThermalReceiptPrint } from "@/features/billing/utils/thermalPrint";
 import { ReceptionAtendimentoBanner } from "@/features/reception/components/ReceptionAtendimentoBanner";
 import { billingService } from "@/services/billing/billing.service";
 
@@ -14,6 +15,7 @@ export function ReceiptDetailPage() {
   const segundaVia = searchParams.get("segunda_via") === "1";
   const autoPrint = searchParams.get("imprimir") === "1";
   const retorno = searchParams.get("retorno");
+  useThermalReceiptPrint();
 
   const { data, isLoading } = useQuery({
     queryKey: ["billing-receipt", receiptId],
@@ -31,7 +33,9 @@ export function ReceiptDetailPage() {
 
   return (
     <div className="receipt-page space-y-6">
-      <ReceptionAtendimentoBanner retorno={retorno} />
+      <div className="no-print">
+        <ReceptionAtendimentoBanner retorno={retorno} />
+      </div>
       <div className="no-print flex flex-wrap items-center gap-2">
         <Link to={`/billing/invoices`} className="text-sm font-medium text-primary-600 hover:text-primary-700">
           ← Faturação

@@ -257,11 +257,12 @@ class ConfiguracaoFaturacao(TimestampMixin):
     formato_recibo = models.CharField(
         "Formato do recibo",
         max_length=20,
-        default="A4",
+        default="TERMICO_88",
         choices=[
             ("A4", "A4"),
             ("A5", "A5"),
             ("TERMICO_80", "Térmico 80 mm"),
+            ("TERMICO_88", "Térmico 88 mm"),
         ],
     )
     texto_rodape_recibo = models.TextField("Texto do rodapé do recibo", blank=True)

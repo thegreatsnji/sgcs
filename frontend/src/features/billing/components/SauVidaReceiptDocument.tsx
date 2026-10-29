@@ -6,6 +6,12 @@ import {
 import { METODO_PAGAMENTO_LABEL } from "@/features/billing/utils/formatBilling";
 import type { MetodoPagamento } from "@/types/billing";
 
+/** Largura do papel (mm) dos formatos térmicos — usada para o tamanho de página ao imprimir. */
+const THERMAL_PAPER_MM: Record<string, number> = {
+  TERMICO_80: 80,
+  TERMICO_88: 88,
+};
+
 function formatFcfa(value: string | number): string {
   const num = typeof value === "string" ? Number(value) : value;
   if (!Number.isFinite(num)) return "—";
@@ -25,11 +31,13 @@ export function SauVidaReceiptDocument({ data, className = "" }: SauVidaReceiptD
     METODO_PAGAMENTO_LABEL[data.pagamento.metodo as MetodoPagamento] ||
     data.pagamento.metodo;
 
+  const thermalPaperMm = THERMAL_PAPER_MM[cfg.formato];
+  const isThermal = thermalPaperMm != null;
   const formatoClass =
     cfg.formato === "A5"
       ? "receipt-format-a5"
-      : cfg.formato === "TERMICO_80"
-        ? "receipt-format-termico_80"
+      : isThermal
+        ? `receipt-thermal receipt-format-${cfg.formato.toLowerCase()}`
         : "receipt-format-a4";
 
   /** Columns before Subtotal: Serviço + Qtd + Preço unit. (+ optional Oficial / Redução). */
@@ -40,6 +48,7 @@ export function SauVidaReceiptDocument({ data, className = "" }: SauVidaReceiptD
     <article
       className={`receipt-print-surface receipt-sauvida ${formatoClass} ${className}`.trim()}
       aria-label={`Recibo ${data.recibo.numero}`}
+      data-paper-mm={thermalPaperMm}
     >
       <header className="receipt-sauvida__header">
         <div className="receipt-sauvida__header-top">
@@ -100,7 +109,40 @@ export function SauVidaReceiptDocument({ data, className = "" }: SauVidaReceiptD
 
         <p className="receipt-sauvida__field">{data.textos.referente_a}:</p>
 
-        {data.itens.length > 0 ? (
+        {data.itens.length > 0 && isThermal ? (
+          <div className="receipt-thermal__items">
+            {data.itens.map((it, idx) => {
+              const reducao = Number(it.valor_reducao);
+              return (
+                <div key={`${it.nome}-${idx}-${it.subtotal_cobrado}`} className="receipt-thermal__item">
+                  <p className="receipt-thermal__item-name">{it.nome}</p>
+                  <p className="receipt-thermal__row">
+                    <span>
+                      {it.quantidade ?? 1} × {formatFcfa(it.preco_cobrado ?? it.subtotal_cobrado)}
+                    </span>
+                    <span>{formatFcfa(it.subtotal_cobrado)}</span>
+                  </p>
+                  {cfg.mostrar_preco_oficial ? (
+                    <p className="receipt-thermal__row receipt-thermal__row--minor">
+                      <span>Preço oficial</span>
+                      <span>{formatFcfa(it.preco_oficial)}</span>
+                    </p>
+                  ) : null}
+                  {cfg.mostrar_reducao && reducao > 0 ? (
+                    <p className="receipt-thermal__row receipt-thermal__row--minor">
+                      <span>Redução</span>
+                      <span>-{formatFcfa(it.valor_reducao)}</span>
+                    </p>
+                  ) : null}
+                </div>
+              );
+            })}
+            <p className="receipt-thermal__row receipt-thermal__total">
+              <span>TOTAL</span>
+              <span>{formatFcfa(data.totais.total_cobrado)}</span>
+            </p>
+          </div>
+        ) : data.itens.length > 0 ? (
           <table className="receipt-sauvida__table">
             <thead>
               <tr>
