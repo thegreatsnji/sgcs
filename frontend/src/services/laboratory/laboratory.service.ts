@@ -52,6 +52,11 @@ export const laboratoryService = {
     return unwrapApiData(data);
   },
 
+  cancel: async (id: number, motivo: string) => {
+    const { data } = await api.post<ApiEnvelope<LaboratoryOrder>>(`/laboratory/${id}/cancel/`, { motivo });
+    return unwrapApiData(data);
+  },
+
   getDashboard: async () => {
     const { data } = await api.get<ApiEnvelope<LaboratoryDashboardData>>("/dashboard/laboratory/");
     return unwrapApiData(data);

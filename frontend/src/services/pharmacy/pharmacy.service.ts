@@ -85,6 +85,11 @@ export const pharmacyService = {
     return data.data as UrgentMedicine;
   },
 
+  updateItem: async (id: number, payload: Record<string, unknown>) => {
+    const { data } = await api.patch(`/stock/items/${id}/`, payload);
+    return data.data as UrgentMedicine;
+  },
+
   registerMovement: async (
     id: number,
     payload: {

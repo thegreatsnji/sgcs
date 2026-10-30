@@ -67,7 +67,7 @@
     max-width: 148mm;
   }
 
-  /* Recibo térmico: @page (largura × altura do recibo) é injectado por useThermalReceiptPrint. */
+  /* Recibo térmico: @page { size: auto; margin: 0 } é injectado por useThermalReceiptPrint. */
   body.print-thermal main {
     padding: 0 !important;
   }
@@ -115,13 +115,14 @@
 
 }
 
-/* —— Recibo térmico (impressora de rolo 80/88 mm) —— */
-/* Mesmas medidas no ecrã e na impressão: a altura medida antes de imprimir é a altura real. */
+/* —— Recibo térmico (impressora de rolo) —— */
+/* Largura = área imprimível do papel (POS-80: rolo de 80 mm, impressão de ~72 mm). */
+/* Maior que isso e o Chrome encolhe o recibo para caber. */
 
 .receipt-thermal.receipt-print-surface {
   box-sizing: border-box;
   max-width: none;
-  padding: 4mm;
+  padding: 3mm 2mm;
   font-size: 11px;
   line-height: 1.4;
   color: #000;
@@ -129,11 +130,11 @@
 }
 
 .receipt-format-termico_80.receipt-print-surface {
-  width: 80mm;
+  width: 71mm;
 }
 
 .receipt-format-termico_88.receipt-print-surface {
-  width: 88mm;
+  width: 79mm;
 }
 
 /* Papel térmico só imprime preto: sem cinzentos nem cores claras. */

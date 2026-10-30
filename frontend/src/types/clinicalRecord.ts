@@ -89,6 +89,8 @@ export interface ClinicalRecord {
   /** Vitais do check-in/triagem (read-only no prontuário). */
   sinais_vitais_triagem?: VitalSigns | null;
   anotacao_soap: SOAPNote | null;
+  /** Notas acrescentadas depois de a consulta estar concluída. */
+  adendas?: Array<{ id: number; texto: string; autor: string | null; created_at: string }>;
   diagnosticos: ClinicalDiagnosis[];
   pedidos_laboratorio: ExamOrder[];
   resultados_laboratoriais: ClinicalLaboratoryResult[];

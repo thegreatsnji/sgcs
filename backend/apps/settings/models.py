@@ -257,7 +257,7 @@ class ConfiguracaoFaturacao(TimestampMixin):
     formato_recibo = models.CharField(
         "Formato do recibo",
         max_length=20,
-        default="TERMICO_88",
+        default="TERMICO_80",
         choices=[
             ("A4", "A4"),
             ("A5", "A5"),

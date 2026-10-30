@@ -14,6 +14,7 @@ LABORATORY_PERMISSION_MAP = {
     "collect": "laboratory.collect",
     "start": "laboratory.process",
     "finish": "laboratory.finish",
+    "cancel": "laboratory.edit",
 }
 
 LABORATORY_RESULT_PERMISSION_MAP = {
@@ -23,6 +24,9 @@ LABORATORY_RESULT_PERMISSION_MAP = {
     "partial_update": "laboratory.results.edit",
     "update": "laboratory.results.edit",
     "validate_result": "laboratory.results.validate",
+    "correct": "laboratory.results.validate",
+    "template": "laboratory.results.create",
+    "save_template": "laboratory.results.edit",
     "publish": "laboratory.results.publish",
     "attachments": "laboratory.results.create",
     "add_parameter": "laboratory.results.edit",

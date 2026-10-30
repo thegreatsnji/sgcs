@@ -30,7 +30,17 @@ export function ResultadosLaboratorioTab({ resultados }: ResultadosLaboratorioTa
           {
             key: "estado",
             header: "Estado",
-            render: (row) => <ResultadoStatusBadge status={row.estado} />,
+            render: (row) =>
+              row.em_correccao ? (
+                <span
+                  className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800"
+                  title={row.correccao_motivo ? `Motivo: ${row.correccao_motivo}` : undefined}
+                >
+                  Em correcção — valores anteriores
+                </span>
+              ) : (
+                <ResultadoStatusBadge status={row.estado} />
+              ),
           },
           {
             key: "data_resultado",

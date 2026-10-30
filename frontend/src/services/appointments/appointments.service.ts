@@ -148,6 +148,11 @@ export const appointmentsService = {
     return unwrapApiData(data);
   },
 
+  addAddendum: async (id: number, texto: string) => {
+    const { data } = await api.post<ApiEnvelope<ClinicalRecord>>(`/appointments/${id}/addendum/`, { texto });
+    return unwrapApiData(data);
+  },
+
   getDashboard: async () => {
     const { data } = await api.get<ApiEnvelope<ConsultasDashboardData>>("/dashboard/consultas/");
     return unwrapApiData(data);

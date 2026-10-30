@@ -120,6 +120,14 @@ export interface DoctorAssignmentOption {
 }
 
 export interface DoctorAssignmentOptions {
+  /** Marcação do utente para hoje, ainda sem entrada: a triagem liga-se a ela. */
+  marcacao_hoje?: {
+    id: number;
+    appointment_number: string;
+    scheduled_at: string | null;
+    doctor_id: number | null;
+    doctor_name: string | null;
+  } | null;
   /** Médico a quem este check-in já foi encaminhado (ex.: escolhido na triagem). */
   assigned_doctor?: { id: number; full_name: string; can_reassign: boolean } | null;
   preferred_doctor: { id: number; full_name: string; available: boolean } | null;

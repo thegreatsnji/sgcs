@@ -185,6 +185,20 @@ class AssignToDoctorSerializer(serializers.Serializer):
             raise serializers.ValidationError(str(exc)) from exc
 
 
+class LabWalkInSerializer(serializers.Serializer):
+    """Exame directo (sem consulta) registado na Receção."""
+
+    patient_id = serializers.IntegerField()
+    servico_ids = serializers.ListField(
+        child=serializers.IntegerField(), allow_empty=False, max_length=20
+    )
+    prioridade = serializers.ChoiceField(choices=QueuePriority.choices, required=False)
+    medico_externo = serializers.CharField(
+        required=False, allow_blank=True, default="", max_length=150
+    )
+    observacoes = serializers.CharField(required=False, allow_blank=True, default="")
+
+
 class ReferralCreateSerializer(serializers.Serializer):
     patient_id = serializers.IntegerField()
     check_in_id = serializers.IntegerField(required=False, allow_null=True)

@@ -5,6 +5,7 @@ import {
   AppointmentPatientCell,
   AppointmentStatusBadge,
 } from "@/features/appointments/components/AppointmentStatusBadge";
+import { PaymentStatusBadge } from "@/features/appointments/components/PaymentStatusBadge";
 import type { Appointment } from "@/types/appointment";
 import { formatDisplayDateTime } from "@/utils/date";
 
@@ -36,6 +37,11 @@ export function ConsultationQueueTable({
           key: "status",
           header: "Estado",
           render: (row) => <AppointmentStatusBadge status={row.status} />,
+        },
+        {
+          key: "pagamento_hoje",
+          header: "Pagamento",
+          render: (row) => <PaymentStatusBadge status={row.pagamento_hoje} />,
         },
         {
           key: "scheduled_at",

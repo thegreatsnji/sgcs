@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 
 import { Button, Table } from "@/design-system";
+import { ArrivalButton } from "@/features/appointments/components/ArrivalButton";
 import {
   AppointmentPatientCell,
   AppointmentStatusBadge,
@@ -39,6 +40,7 @@ export function AppointmentTable({ appointments, onConfirm, onStart }: Appointme
                   Ver
                 </Button>
               </Link>
+              <ArrivalButton appointment={row} />
               {row.status === "AGENDADA" && onConfirm && (
                 <Button size="sm" variant="secondary" onClick={() => onConfirm(row)}>
                   Confirmar

@@ -6,6 +6,7 @@ import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, useToast } f
 import { BillingSubNav } from "@/features/billing/components/BillingSubNav";
 import { UI_COPY } from "@/constants/uiCopy";
 import { receptionService } from "@/services/reception";
+import type { LabOrderOrigin } from "@/types/laboratory";
 import { getApiErrorMessage } from "@/utils/api-error";
 import { formatDisplayDateTime } from "@/utils/date";
 
@@ -23,7 +24,8 @@ export function PendingLabOrdersPage() {
   });
 
   const markMutation = useMutation({
-    mutationFn: (id: number) => receptionService.markLabOrderBilled(id),
+    mutationFn: (row: { id: number; origem: LabOrderOrigin }) =>
+      receptionService.markLabOrderBilled(row.id, row.origem),
     onSuccess: (result) => {
       showToast(
         result.already_regularized
@@ -103,15 +105,23 @@ export function PendingLabOrdersPage() {
                   const invoiceUrl =
                     `/billing/invoices/new?paciente=${row.paciente_id}` +
                     `&pedido_lab=${row.id}` +
+                    (row.origem === "DIRECTO" ? "&origem_lab=DIRECTO" : "") +
                     `&retorno=${retornoLab}` +
                     (row.servico?.id ? `&servico=${row.servico.id}` : "");
                   return (
-                    <tr key={row.id}>
+                    <tr key={`${row.origem}-${row.id}`}>
                       <td className="px-4 py-3">
                         <p className="font-medium text-slate-900">{row.paciente_nome}</p>
                         <p className="font-mono text-xs text-slate-500">{row.paciente_codigo}</p>
                       </td>
-                      <td className="px-4 py-3 text-slate-700">{row.tipo_exame}</td>
+                      <td className="px-4 py-3 text-slate-700">
+                        {row.tipo_exame}
+                        {row.origem === "DIRECTO" ? (
+                          <Badge variant="info" className="ml-2">
+                            Exame directo
+                          </Badge>
+                        ) : null}
+                      </td>
                       <td className="px-4 py-3 text-slate-600">
                         {row.servico ? row.servico.nome : "—"}
                       </td>
@@ -147,7 +157,7 @@ export function PendingLabOrdersPage() {
                                     "Marcar este exame como regularizado sem novo pagamento?\n\nUse só se a cobrança já foi tratada noutro recibo. Isto não cria um pagamento.",
                                   )
                                 ) {
-                                  markMutation.mutate(row.id);
+                                  markMutation.mutate({ id: row.id, origem: row.origem });
                                 }
                               }}
                             >

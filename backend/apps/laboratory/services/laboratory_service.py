@@ -3,6 +3,7 @@
 from django.db import transaction
 from django.utils import timezone
 
+from apps.appointments.constants import PedidoLaboratorioEstadoFaturacao
 from apps.audit_logs.models import AuditAction
 from apps.audit_logs.services import AuditService
 from apps.laboratory.billing import ensure_pode_processar
@@ -11,7 +12,9 @@ from apps.laboratory.constants import (
     DEFAULT_EXAM_CATEGORY,
     PENDING_STATUSES,
     PedidoLaboratorialEstado,
+    ResultadoLaboratorialEstado,
 )
+from apps.reception.constants import QueuePriority
 from apps.laboratory.models import ExameLaboratorial, PedidoLaboratorial
 from apps.laboratory.ordering import priority_order_case
 from apps.laboratory.services.number_service import LaboratoryNumberService
@@ -28,6 +31,7 @@ class LaboratoryService:
                 "consulta",
                 "pedido_consulta",
                 "pedido_consulta__servico",
+                "servico",
             )
             .prefetch_related("exames", "resultado")
         )
@@ -76,6 +80,148 @@ class LaboratoryService:
             nome_exame=pedido_consulta.tipo_exame,
             categoria=DEFAULT_EXAM_CATEGORY,
             estado=PedidoLaboratorialEstado.PENDENTE,
+        )
+        return pedido
+
+    @staticmethod
+    @transaction.atomic
+    def criar_exames_directos(
+        patient_id: int,
+        servico_ids: list[int],
+        user,
+        *,
+        prioridade: str = QueuePriority.NORMAL,
+        medico_externo: str = "",
+        observacoes: str = "",
+        request=None,
+    ) -> list[PedidoLaboratorial]:
+        """Exame directo (walk-in): utente vem só ao laboratório, sem consulta.
+
+        Um pedido por exame (como nos pedidos da consulta). Fica a aguardar
+        regularização na Receção antes de o laboratório poder processar.
+        """
+        from apps.billing.models import Servico
+        from apps.patients.services.patient_service import PatientService
+
+        if not servico_ids:
+            raise ValueError("Seleccione pelo menos um exame do catálogo.")
+        try:
+            patient = PatientService.get_active_queryset().get(pk=patient_id)
+        except Exception as exc:
+            raise ValueError("Utente não encontrado.") from exc
+
+        servicos = {
+            s.pk: s
+            for s in Servico.objects.filter(
+                pk__in=servico_ids, categoria="LABORATORIO", activo=True
+            )
+        }
+        missing = [sid for sid in servico_ids if sid not in servicos]
+        if missing:
+            raise ValueError("Exame inválido ou inactivo no catálogo de laboratório.")
+
+        pedidos = []
+        for servico_id in dict.fromkeys(servico_ids):
+            servico = servicos[servico_id]
+            pedido = PedidoLaboratorial.objects.create(
+                numero_pedido=LaboratoryNumberService.generate(),
+                consulta=None,
+                paciente=patient,
+                medico=None,
+                servico=servico,
+                medico_externo=medico_externo.strip(),
+                estado_faturacao=PedidoLaboratorioEstadoFaturacao.AGUARDA_REGULARIZACAO,
+                prioridade=prioridade,
+                observacoes=observacoes.strip(),
+                estado=PedidoLaboratorialEstado.PENDENTE,
+                registado_por=user,
+            )
+            ExameLaboratorial.objects.create(
+                pedido=pedido,
+                nome_exame=servico.nome,
+                categoria=DEFAULT_EXAM_CATEGORY,
+                estado=PedidoLaboratorialEstado.PENDENTE,
+            )
+            LaboratoryService._log(
+                AuditAction.PEDIDO_LABORATORIO_DIRECTO,
+                user,
+                request,
+                pedido,
+                f"Exame directo {servico.nome} — {patient.full_name} ({pedido.numero_pedido}).",
+            )
+            pedidos.append(pedido)
+        return pedidos
+
+    @staticmethod
+    @transaction.atomic
+    def marcar_directo_regularizado(pedido_id: int) -> tuple[PedidoLaboratorial, bool]:
+        """Receção cobrou o exame directo. Devolve (pedido, já_estava_regularizado)."""
+        pedido = PedidoLaboratorial.objects.select_for_update(of=("self",)).get(
+            pk=pedido_id, consulta__isnull=True
+        )
+        if pedido.estado == PedidoLaboratorialEstado.CANCELADO:
+            raise ValueError("Este pedido foi cancelado.")
+        already = pedido.estado_faturacao == PedidoLaboratorioEstadoFaturacao.REGULARIZADO
+        if not already:
+            pedido.estado_faturacao = PedidoLaboratorioEstadoFaturacao.REGULARIZADO
+            pedido.save(update_fields=["estado_faturacao", "updated_at"])
+        return pedido, already
+
+    @staticmethod
+    @transaction.atomic
+    def cancelar_pedido(pedido_id: int, user, motivo: str, request=None) -> PedidoLaboratorial:
+        """Pedido errado, amostra inválida ou exame não realizado."""
+        motivo = (motivo or "").strip()
+        if not motivo:
+            raise ValueError("Indique o motivo do cancelamento.")
+        pedido = (
+            PedidoLaboratorial.objects.select_for_update(of=("self",))
+            .select_related("pedido_consulta")
+            .get(pk=pedido_id)
+        )
+        if pedido.estado in {PedidoLaboratorialEstado.CANCELADO, PedidoLaboratorialEstado.CONCLUIDO}:
+            raise ValueError("Não é possível cancelar um pedido concluído ou já cancelado.")
+        resultado = getattr(pedido, "resultado", None)
+        if resultado is not None and resultado.estado in {
+            ResultadoLaboratorialEstado.VALIDADO,
+            ResultadoLaboratorialEstado.ENTREGUE,
+        }:
+            raise ValueError("Não é possível cancelar: o resultado já foi validado.")
+
+        now = timezone.now()
+        pedido.estado = PedidoLaboratorialEstado.CANCELADO
+        pedido.motivo_cancelamento = motivo
+        pedido.data_cancelamento = now
+        update_fields = ["estado", "motivo_cancelamento", "data_cancelamento", "updated_at"]
+        # Ainda por cobrar: sai da lista «Exames a regularizar» da Receção.
+        if pedido.estado_faturacao == PedidoLaboratorioEstadoFaturacao.AGUARDA_REGULARIZACAO:
+            pedido.estado_faturacao = PedidoLaboratorioEstadoFaturacao.NAO_APLICAVEL
+            update_fields.append("estado_faturacao")
+        pedido.save(update_fields=update_fields)
+        LaboratoryService._sync_exames_estado(pedido, PedidoLaboratorialEstado.CANCELADO)
+
+        if pedido.pedido_consulta_id:
+            from apps.appointments.constants import PedidoEstado as ConsultaPedidoEstado
+
+            pedido_consulta = pedido.pedido_consulta
+            pedido_consulta.estado = ConsultaPedidoEstado.CANCELADO
+            fields = ["estado", "updated_at"]
+            if pedido_consulta.estado_faturacao == PedidoLaboratorioEstadoFaturacao.AGUARDA_REGULARIZACAO:
+                pedido_consulta.estado_faturacao = PedidoLaboratorioEstadoFaturacao.NAO_APLICAVEL
+                fields.append("estado_faturacao")
+            pedido_consulta.save(update_fields=fields)
+
+        LaboratoryService._log(
+            AuditAction.PEDIDO_LABORATORIO_CANCELADO,
+            user,
+            request,
+            pedido,
+            f"Pedido {pedido.numero_pedido} cancelado — {motivo}",
+            metadata={
+                "numero_pedido": pedido.numero_pedido,
+                "patient_id": pedido.paciente_id,
+                "motivo": motivo,
+            },
         )
         return pedido
 

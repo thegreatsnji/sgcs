@@ -642,6 +642,20 @@ class AppointmentService:
         )
         return appointment
 
+    # Consulta «esquecida»: em curso há mais de 3 horas, ou iniciada noutro dia.
+    HORAS_CONSULTA_ABERTA = 3
+
+    @staticmethod
+    def consultas_por_concluir(doctor=None):
+        agora = timezone.now()
+        qs = Appointment.objects.filter(status=AppointmentStatus.EM_CONSULTA).filter(
+            Q(started_at__lt=agora - timedelta(hours=AppointmentService.HORAS_CONSULTA_ABERTA))
+            | Q(consultation_date__lt=timezone.localdate())
+        )
+        if doctor is not None:
+            qs = qs.filter(doctor=doctor)
+        return qs.select_related("patient", "doctor").order_by("started_at")
+
     @staticmethod
     def list_for_patient(patient_id: int):
         return (

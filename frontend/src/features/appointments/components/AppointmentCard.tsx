@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { Avatar, Button } from "@/design-system";
 import { AppointmentStatusBadge } from "@/features/appointments/components/AppointmentStatusBadge";
+import { ArrivalButton } from "@/features/appointments/components/ArrivalButton";
 import type { Appointment } from "@/types/appointment";
 import { formatDisplayDateTime } from "@/utils/date";
 
@@ -74,6 +75,7 @@ function AppointmentCardComponent({ appointment, onConfirm, onStart, compact }: 
             </Button>
           </Link>
         )}
+        <ArrivalButton appointment={appointment} />
         {appointment.status === "AGENDADA" && onConfirm && (
           <Button size="sm" variant="secondary" onClick={() => onConfirm(appointment)}>
             Confirmar

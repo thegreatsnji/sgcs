@@ -160,3 +160,18 @@ class LaboratoryViewSet(LaboratoryPermissionMixin, viewsets.ModelViewSet):
             data=PedidoLaboratorialSerializer(pedido).data,
             message="Exame concluído com sucesso.",
         )
+
+    @action(detail=True, methods=["post"])
+    def cancel(self, request, pk=None):
+        try:
+            pedido = LaboratoryService.cancelar_pedido(
+                int(pk), request.user, request.data.get("motivo", ""), request=request
+            )
+        except PedidoLaboratorial.DoesNotExist:
+            return error_response("Pedido não encontrado.", status=status.HTTP_404_NOT_FOUND)
+        except ValueError as exc:
+            return error_response(str(exc), status=status.HTTP_400_BAD_REQUEST)
+        return success_response(
+            data=PedidoLaboratorialSerializer(pedido).data,
+            message="Pedido cancelado.",
+        )

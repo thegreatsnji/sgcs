@@ -95,7 +95,7 @@ class TestStockUrgenciaService:
 
     def test_criar_item_cria_movimento_inicial(self, nurse_user):
         item = StockUrgenciaService.criar_item(
-            nome="Oxitocina",
+            nome="Sulfato de magnésio",  # fora dos itens base da ficha (migração 0005)
             categoria=CategoriaItemUrgencia.MEDICAMENTO,
             unidade="ampola",
             quantidade_inicial=20,
@@ -278,8 +278,10 @@ class TestImportStock:
             "Cartao,DOCUMENTO_CARTAO,un,3,1,NAO,\n",
             encoding="utf-8",
         )
+        # A migração 0005 já cria os itens base da ficha (quantidade 0).
+        baseline = MedicamentoUrgencia.objects.count()
         call_command("import_stock_urgencia", dry_run=True, file=str(path), actor_email=nurse_user.email)
-        assert MedicamentoUrgencia.objects.count() == 0
+        assert MedicamentoUrgencia.objects.count() == baseline
         call_command("import_stock_urgencia", apply=True, file=str(path), actor_email=nurse_user.email)
         cef = MedicamentoUrgencia.objects.get(nome="Ceftriaxona")
         assert cef.quantidade_stock == 8
@@ -288,7 +290,8 @@ class TestImportStock:
         assert mov.origem == "STOCK_INICIAL_CLINICA"
         assert mov.quantidade_antes == 0
         assert mov.quantidade_depois == 8
-        assert not MedicamentoUrgencia.objects.filter(nome="Compressa").exists()
+        # CX/50 nunca vira 50 unidades: a Compressa (item base) continua sem movimentos.
+        assert not MovimentoStockUrgencia.objects.filter(medicamento__nome="Compressa").exists()
         assert not MedicamentoUrgencia.objects.filter(nome="Cartao").exists()
         call_command("import_stock_urgencia", apply=True, file=str(path), actor_email=nurse_user.email)
         assert MedicamentoUrgencia.objects.filter(nome="Ceftriaxona").count() == 1
@@ -300,7 +303,7 @@ class TestImportStock:
             "Adrenalina,MEDICAMENTO,ampola,,5,\n"
             "Seringa,MATERIAL_CLINICO,,4,2,SIM\n"
             "Luvas,MATERIAL_CLINICO,caixa,CX/50,2,SIM\n"
-            "Oxitocina,MEDICAMENTO,ampola,6,2,SIM\n",
+            "Sulfato de magnesio,MEDICAMENTO,ampola,6,2,SIM\n",
             encoding="utf-8",
         )
         plan = build_import_plan(path)
@@ -308,7 +311,7 @@ class TestImportStock:
         assert statuses["Adrenalina"] == NAO_MANTER
         assert statuses["Seringa"] == UNIDADE_AUSENTE
         assert statuses["Luvas"] == QUANTIDADE_INVALIDA
-        assert statuses["Oxitocina"] == VALIDO
+        assert statuses["Sulfato de magnesio"] == VALIDO
         assert plan["a_criar"] == 1
 
     def test_apply_blocked_when_nothing_valid(self, tmp_path, nurse_user):
@@ -318,9 +321,10 @@ class TestImportStock:
             "Ceftriaxona,MEDICAMENTO,frasco,,\n",
             encoding="utf-8",
         )
+        baseline = MedicamentoUrgencia.objects.count()
         with pytest.raises(CommandError):
             call_command("import_stock_urgencia", apply=True, file=str(path), actor_email=nurse_user.email)
-        assert MedicamentoUrgencia.objects.count() == 0
+        assert MedicamentoUrgencia.objects.count() == baseline
 
     def test_uat_entrada_saida_bloqueio(self, med_urg, nurse_user):
         StockUrgenciaService.registar_movimento(
@@ -348,3 +352,59 @@ class TestImportStock:
         med_urg.refresh_from_db()
         assert med_urg.quantidade_stock == 0
         assert med_urg.estado == "SEM_STOCK"
+
+
+@pytest.mark.django_db
+class TestItensBaseFichaEnfermagem:
+    def test_base_items_exist_with_zero_stock_and_no_movements(self):
+        adrenalina = MedicamentoUrgencia.objects.get(codigo="URG-ADRENALINA")
+        assert adrenalina.quantidade_stock == 0 and adrenalina.activo
+        assert MedicamentoUrgencia.objects.filter(codigo__startswith="URG-").count() == 21
+        assert not MovimentoStockUrgencia.objects.filter(
+            medicamento__codigo__startswith="URG-"
+        ).exists()
+
+    def test_does_not_duplicate_catalog_equivalents(self):
+        import importlib
+
+        migration = importlib.import_module("apps.pharmacy.migrations.0005_itens_base_stock_urgencia")
+        from django.apps import apps as django_apps
+
+        MedicamentoUrgencia.objects.filter(codigo__startswith="URG-").delete()
+        MedicamentoUrgencia.objects.create(codigo="MEDU-NOLOTIL-INJ", nome="Nolotil INJ.")
+        MedicamentoUrgencia.objects.create(codigo="MEDU-CEFTRIAXONA", nome="Ceftriaxona")
+        migration.criar_itens_base(django_apps, None)
+        migration.criar_itens_base(django_apps, None)  # idempotente
+
+        assert not MedicamentoUrgencia.objects.filter(codigo="URG-METAMIZOL-INJ").exists()
+        assert not MedicamentoUrgencia.objects.filter(codigo="URG-CEFTRIAXONA-1G").exists()
+        assert MedicamentoUrgencia.objects.filter(codigo="URG-OXITOCINA").count() == 1
+
+
+@pytest.mark.django_db
+class TestEditarItem:
+    def test_nurse_sets_own_minimum_quantity_unchanged(self, api_client, nurse_user, med_urg):
+        antes = med_urg.quantidade_stock
+        api_client.force_authenticate(user=nurse_user)
+        r = api_client.patch(
+            f"/api/v1/stock/items/{med_urg.pk}/",
+            {"stock_minimo": 2, "unidade": "ampola", "quantidade_stock": 999},
+            format="json",
+        )
+        assert r.status_code == 200, r.data
+        med_urg.refresh_from_db()
+        assert med_urg.stock_minimo == 2
+        assert med_urg.unidade == "ampola"
+        assert med_urg.quantidade_stock == antes  # só muda por movimentos
+
+    def test_doctor_cannot_edit(self, api_client, med_urg):
+        from apps.authentication.models import UserRole
+        from django.contrib.auth import get_user_model
+
+        medico = get_user_model().objects.create_user(
+            email="med.stock@test.gw", password="Medico@123", first_name="M", last_name="S",
+            role=UserRole.MEDICO,
+        )
+        api_client.force_authenticate(user=medico)
+        r = api_client.patch(f"/api/v1/stock/items/{med_urg.pk}/", {"stock_minimo": 1}, format="json")
+        assert r.status_code == 403

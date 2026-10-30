@@ -109,6 +109,50 @@ class LaboratoryResultViewSet(LaboratoryResultPermissionMixin, viewsets.ModelVie
             message="Resultado validado com sucesso.",
         )
 
+    @action(detail=False, methods=["get"], url_path="template")
+    def template(self, request):
+        """Modelo de linhas do exame deste pedido (?pedido=ID), ou null se ainda não há."""
+        from apps.laboratory.models import PedidoLaboratorial
+        from apps.laboratory.services.template_service import LabTemplateService
+
+        try:
+            modelo = LabTemplateService.modelo_para_pedido(int(request.query_params.get("pedido", "")))
+        except (PedidoLaboratorial.DoesNotExist, ValueError):
+            return error_response("Pedido não encontrado.", status=status.HTTP_404_NOT_FOUND)
+        return success_response(data=modelo, message="Modelo do exame.")
+
+    @action(detail=True, methods=["post"], url_path="save-template")
+    def save_template(self, request, pk=None):
+        """Guarda as linhas deste resultado (sem valores) como modelo do exame."""
+        from apps.laboratory.services.template_service import LabTemplateService
+
+        try:
+            modelo = LabTemplateService.guardar_de_resultado(int(pk), request.user)
+        except ResultadoLaboratorial.DoesNotExist:
+            return error_response("Resultado não encontrado.", status=status.HTTP_404_NOT_FOUND)
+        except ValueError as exc:
+            return error_response(str(exc), status=status.HTTP_400_BAD_REQUEST)
+        return success_response(
+            data={"nome_exame": modelo.nome_exame, "parametros": modelo.parametros},
+            message=f"Modelo de «{modelo.nome_exame}» guardado.",
+        )
+
+    @action(detail=True, methods=["post"])
+    def correct(self, request, pk=None):
+        """Reabrir um resultado validado para correcção (motivo obrigatório)."""
+        try:
+            resultado = LaboratoryResultService.corrigir_resultado(
+                int(pk), request.user, request.data.get("motivo", ""), request=request
+            )
+        except ResultadoLaboratorial.DoesNotExist:
+            return error_response("Resultado não encontrado.", status=status.HTTP_404_NOT_FOUND)
+        except ValueError as exc:
+            return error_response(str(exc), status=status.HTTP_400_BAD_REQUEST)
+        return success_response(
+            data=ResultadoLaboratorialSerializer(resultado, context={"request": request}).data,
+            message="Resultado reaberto para correcção. Corrija os valores e valide de novo.",
+        )
+
     @action(detail=True, methods=["post"])
     def publish(self, request, pk=None):
         try:

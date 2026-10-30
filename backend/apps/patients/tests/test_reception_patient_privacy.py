@@ -409,6 +409,46 @@ class TestProvenancePreserved:
 
 
 @pytest.mark.django_db
+class TestClinicalReadRoles:
+    """Director e Enfermagem lêem conteúdo clínico; não o escrevem."""
+
+    @pytest.mark.parametrize("role", [UserRole.DIRECTOR, UserRole.ENFERMEIRO])
+    def test_can_read_clinical_but_not_write(
+        self, api_client, receptionist_user, doctor_user, privacy_patient, role
+    ):
+        reader = User.objects.create_user(
+            email=f"{role.lower()}.leitura@test.gw",
+            password="Leitura@123",
+            first_name="Leitura",
+            last_name=role.title(),
+            role=role,
+        )
+        seeded = _seed_clinical(privacy_patient, doctor_user)
+        appointment = AppointmentService.criar_consulta(
+            patient_id=privacy_patient.pk, user=receptionist_user
+        )
+        appointment.diagnosis = "Malária grave"
+        appointment.save(update_fields=["diagnosis"])
+
+        api_client.force_authenticate(user=reader)
+        detail = api_client.get(f"/api/v1/appointments/{appointment.pk}/")
+        assert detail.data["data"]["diagnosis"] == "Malária grave"
+        assert api_client.get(f"/api/v1/appointments/{appointment.pk}/clinical/").status_code == 200
+
+        diseases = api_client.get(f"/api/v1/patients/{privacy_patient.pk}/chronic-diseases/")
+        assert diseases.data["data"]["count"] == 1
+        docs = api_client.get(f"/api/v1/patients/{privacy_patient.pk}/documents/")
+        assert seeded["clinical_doc"].pk in {r["id"] for r in docs.data["data"]["results"]}
+
+        write = api_client.post(
+            f"/api/v1/patients/{privacy_patient.pk}/allergies/",
+            {"allergen": "Aspirina", "severity": "LEVE"},
+            format="json",
+        )
+        assert write.status_code == status.HTTP_403_FORBIDDEN
+
+
+@pytest.mark.django_db
 class TestDoctorClinicalStillWorks:
     def test_doctor_sees_diagnosis_and_can_write_allergy(
         self, api_client, receptionist_user, doctor_user, privacy_patient

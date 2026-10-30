@@ -13,7 +13,7 @@ import { ReceptionAtendimentoBanner } from "@/features/reception/components/Rece
 import { PatientSearchSelect } from "@/features/reception/components/PatientSearchSelect";
 import {
   VISIT_PURPOSE_LABELS,
-  VISIT_PURPOSE_SERVICE_CODIGO,
+  VISIT_PURPOSE_SERVICE_CODIGOS,
   type VisitPurpose,
 } from "@/features/reception/constants/visitPurpose";
 import { billingService } from "@/services/billing/billing.service";
@@ -51,20 +51,31 @@ function parseVisitTipo(raw: string | null): VisitPurpose | null {
   return null;
 }
 
+function parseIdList(raw: string | null): number[] {
+  if (!raw) return [];
+  return raw
+    .split(",")
+    .map((part) => Number(part.trim()))
+    .filter((n) => Number.isInteger(n) && n > 0);
+}
+
 export function InvoiceCreatePage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const [searchParams] = useSearchParams();
   const initialPatient = Number(searchParams.get("paciente")) || null;
-  const prefillServicoId = Number(searchParams.get("servico")) || null;
-  const pedidoLabId = Number(searchParams.get("pedido_lab")) || null;
+  // Aceita um ou vários (ex.: exame directo com glicemia + malária numa só fatura): "3" ou "3,7".
+  const prefillServicoIds = parseIdList(searchParams.get("servico"));
+  const pedidoLabParam = parseIdList(searchParams.get("pedido_lab")).join(",") || null;
+  const pedidoLabId = pedidoLabParam;
+  /** DIRECTO = exame directo (sem consulta); passa à fatura para marcar o pedido certo. */
+  const origemLab = searchParams.get("origem_lab") === "DIRECTO" ? "DIRECTO" : null;
   const retorno =
     searchParams.get("retorno") ||
     (pedidoLabId ? "/reception/lab-orders" : null);
   const visitTipo = parseVisitTipo(searchParams.get("tipo"));
-  const fromLabSettle = Boolean(initialPatient && (pedidoLabId || prefillServicoId));
+  const fromLabSettle = Boolean(initialPatient && (pedidoLabId || prefillServicoIds.length));
   const fromAtendimento = Boolean(retorno && initialPatient) || fromLabSettle;
-  const suggestedCodigo = visitTipo ? VISIT_PURPOSE_SERVICE_CODIGO[visitTipo] : null;
   const prefillDone = useRef(false);
 
   const [patientId, setPatientId] = useState<number | null>(
@@ -90,16 +101,28 @@ export function InvoiceCreatePage() {
       billingService.listServices({ activo: true, operacional: true, page_size: 500 }),
   });
 
+  // Primeiro código da lista que existe no catálogo carregado neste servidor.
+  const suggestedCodigo = visitTipo
+    ? (VISIT_PURPOSE_SERVICE_CODIGOS[visitTipo].find((codigo) =>
+        services?.results.some((s) => s.codigo === codigo),
+      ) ?? null)
+    : null;
+
+  const prefillKey = prefillServicoIds.join(",");
   useEffect(() => {
-    if (prefillDone.current || !prefillServicoId || !services?.results?.length) return;
-    const svc = services.results.find((s) => s.id === prefillServicoId);
-    if (!svc) return;
+    if (prefillDone.current || !prefillKey || !services?.results?.length) return;
+    const ids = prefillKey.split(",").map(Number);
+    const found = services.results.filter((s) => ids.includes(s.id));
+    if (!found.length) return;
     prefillDone.current = true;
     setLines((prev) => {
-      if (prev.some((l) => l.servico.id === svc.id)) return prev;
-      return [...prev, { servico: svc, quantidade: 1 }];
+      const next = [...prev];
+      for (const svc of found) {
+        if (!next.some((l) => l.servico.id === svc.id)) next.push({ servico: svc, quantidade: 1 });
+      }
+      return next;
     });
-  }, [prefillServicoId, services?.results]);
+  }, [prefillKey, services?.results]);
 
   const mutation = useMutation({
     mutationFn: billingService.createInvoice,
@@ -115,6 +138,7 @@ export function InvoiceCreatePage() {
     const parts = [base];
     if (retorno) parts.push(`retorno=${encodeURIComponent(retorno)}`);
     if (pedidoLabId) parts.push(`pedido_lab=${pedidoLabId}`);
+    if (pedidoLabId && origemLab) parts.push(`origem_lab=${origemLab}`);
     return parts.filter(Boolean).join("&");
   }
 
@@ -205,7 +229,7 @@ export function InvoiceCreatePage() {
               onChange={setLines}
               popularServiceIds={popularIds}
               suggestedCodigo={suggestedCodigo}
-              autoAddSuggested={fromAtendimento && Boolean(suggestedCodigo) && !prefillServicoId}
+              autoAddSuggested={fromAtendimento && Boolean(suggestedCodigo) && prefillServicoIds.length === 0}
             />
           </Card>
 

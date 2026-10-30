@@ -2,7 +2,13 @@
 
 from rest_framework import serializers
 
-from apps.laboratory.models import AnexoResultado, ParametroResultado, ResultadoLaboratorial
+from apps.authentication.models import UserRole
+from apps.laboratory.models import (
+    AnexoResultado,
+    ParametroResultado,
+    ResultadoCorreccao,
+    ResultadoLaboratorial,
+)
 from apps.laboratory.services.laboratory_result_service import LaboratoryResultService
 
 
@@ -50,6 +56,30 @@ class AnexoResultadoSerializer(serializers.ModelSerializer):
         return None
 
 
+class ResultadoCorreccaoSerializer(serializers.ModelSerializer):
+    aberta_por_nome = serializers.SerializerMethodField()
+    concluida_por_nome = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ResultadoCorreccao
+        fields = (
+            "id",
+            "motivo",
+            "valores_anteriores",
+            "aberta_por_nome",
+            "created_at",
+            "concluida_em",
+            "concluida_por_nome",
+        )
+        read_only_fields = fields
+
+    def get_aberta_por_nome(self, obj) -> str | None:
+        return obj.aberta_por.get_full_name() if obj.aberta_por else None
+
+    def get_concluida_por_nome(self, obj) -> str | None:
+        return obj.concluida_por.get_full_name() if obj.concluida_por else None
+
+
 class ResultadoLaboratorialSerializer(serializers.ModelSerializer):
     numero_pedido = serializers.CharField(source="pedido_laboratorial.numero_pedido", read_only=True)
     paciente_nome = serializers.CharField(source="pedido_laboratorial.paciente.full_name", read_only=True)
@@ -71,6 +101,8 @@ class ResultadoLaboratorialSerializer(serializers.ModelSerializer):
     parametros = ParametroResultadoSerializer(many=True, read_only=True)
     anexos = AnexoResultadoSerializer(many=True, read_only=True)
     editavel = serializers.BooleanField(source="is_editavel", read_only=True)
+    correccoes = ResultadoCorreccaoSerializer(many=True, read_only=True)
+    correccao_motivo = serializers.SerializerMethodField()
 
     class Meta:
         model = ResultadoLaboratorial
@@ -101,10 +133,33 @@ class ResultadoLaboratorialSerializer(serializers.ModelSerializer):
             "parametros",
             "anexos",
             "editavel",
+            "em_correccao",
+            "correccao_motivo",
+            "correccoes",
             "created_at",
             "updated_at",
         )
         read_only_fields = fields
+
+    def get_correccao_motivo(self, obj) -> str:
+        aberta = next((c for c in obj.correccoes.all() if c.concluida_em is None), None)
+        return aberta.motivo if aberta else ""
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        is_lab = bool(
+            user
+            and (user.is_superuser or getattr(user, "role", None) in {UserRole.LABORATORIO, UserRole.ADMINISTRADOR})
+        )
+        # Fora do laboratório (médico): durante a correcção mostrar os últimos valores validados.
+        if instance.em_correccao and not is_lab:
+            visivel = LaboratoryResultService.valores_para_clinica(instance)
+            data["conclusao"] = visivel["conclusao"]
+            data["observacoes"] = visivel["observacoes"]
+            data["parametros"] = visivel["parametros"]
+        return data
 
     def get_medico_nome(self, obj) -> str | None:
         medico = obj.pedido_laboratorial.medico
@@ -180,6 +235,8 @@ class ResultadoCreateSerializer(serializers.Serializer):
 class ResultadoUpdateSerializer(serializers.Serializer):
     observacoes = serializers.CharField(required=False, allow_blank=True)
     conclusao = serializers.CharField(required=False, allow_blank=True)
+    # Se enviado, substitui todos os parâmetros (permite corrigir valores antes de validar).
+    parametros = ParametroCreateSerializer(many=True, required=False)
 
     def update(self, instance, validated_data):
         user = self.context["request"].user
@@ -190,6 +247,7 @@ class ResultadoUpdateSerializer(serializers.Serializer):
                 user,
                 observacoes=validated_data.get("observacoes"),
                 conclusao=validated_data.get("conclusao"),
+                parametros=validated_data.get("parametros"),
                 request=request,
             )
         except ValueError as exc:

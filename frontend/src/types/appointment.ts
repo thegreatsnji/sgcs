@@ -23,8 +23,12 @@ export interface AppointmentUserSummary {
   full_name: string;
 }
 
+/** Pagamento de hoje do utente: fatura de hoje paga, parcial ou nenhuma. */
+export type PagamentoHoje = "PAGO" | "PARCIAL" | "POR_PAGAR";
+
 export interface Appointment extends BaseEntity {
   appointment_number: string;
+  pagamento_hoje?: PagamentoHoje | null;
   patient: AppointmentPatientSummary;
   doctor: AppointmentUserSummary | null;
   receptionist: AppointmentUserSummary | null;
@@ -81,6 +85,7 @@ export interface ConsultasDashboardData {
     patient: string;
     doctor: string | null;
     scheduled_at: string;
+    pagamento_hoje?: PagamentoHoje | null;
   } | null;
   cards: {
     waiting_for_doctor: number;
@@ -97,6 +102,15 @@ export interface ConsultasDashboardData {
     scheduled_at: string;
     patient__full_name: string;
     patient__patient_number: string;
+    pagamento_hoje?: PagamentoHoje | null;
+  }>;
+  /** Consultas deixadas abertas (há mais de 3 h ou de outro dia). */
+  consultas_por_concluir?: Array<{
+    id: number;
+    appointment_number: string;
+    patient: string;
+    doctor: string | null;
+    started_at: string | null;
   }>;
   recent_consultation_activity: Array<{
     action: string;

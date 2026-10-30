@@ -188,10 +188,13 @@ export function TriageCheckInWizard({
     [doctorOptions?.doctors],
   );
 
+  const marcacaoHoje = doctorOptions?.marcacao_hoje ?? null;
+
   useEffect(() => {
-    const suggested = doctorOptions?.suggested_doctor_id;
+    // Marcação de hoje: o médico marcado (mesmo em consulta — o utente espera na fila dele).
+    const suggested = doctorOptions?.marcacao_hoje?.doctor_id ?? doctorOptions?.suggested_doctor_id;
     if (suggested) setDoctorId((current) => current ?? suggested);
-  }, [doctorOptions?.suggested_doctor_id]);
+  }, [doctorOptions?.marcacao_hoje?.doctor_id, doctorOptions?.suggested_doctor_id]);
 
   const patientBirthDate = patientDetail?.birth_date ?? selectedPatient?.birth_date ?? null;
   const computedPatientAge = resolveAgeFromBirthDate(patientBirthDate);
@@ -784,6 +787,19 @@ export function TriageCheckInWizard({
                     : undefined
                 }
               >
+                {marcacaoHoje ? (
+                  <p
+                    role="status"
+                    className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900 dark:border-sky-900/50 dark:bg-sky-950/30 dark:text-sky-100"
+                  >
+                    Este utente tem <strong>marcação para hoje</strong>
+                    {marcacaoHoje.scheduled_at
+                      ? ` às ${new Date(marcacaoHoje.scheduled_at).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}`
+                      : ""}
+                    {marcacaoHoje.doctor_name ? ` com ${marcacaoHoje.doctor_name}` : ""} (
+                    {marcacaoHoje.appointment_number}). A triagem fica ligada a essa marcação.
+                  </p>
+                ) : null}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="rounded-xl border border-border bg-surface px-4 py-3">
                     <p className="text-xs font-medium text-text-muted">Enfermeiro/a</p>

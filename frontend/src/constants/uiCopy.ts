@@ -39,7 +39,8 @@ export const UI_COPY = {
     todayAppointments: "Consultas de Hoje",
     clinicalRecords: "Registos Clínicos",
     labResultsShort: "Resultados Lab.",
-    followUps: "Seguimentos",
+    consultationHistory: "Histórico de consultas",
+    doctorArea: "Prescrições e alta",
     results: "Resultados",
     pending: "Pendentes",
     collection: "Colheitas",
@@ -47,6 +48,7 @@ export const UI_COPY = {
     reception: "Receção",
     features: "Funcionalidades",
     labOrdersToSettle: "Exames a regularizar",
+    labWalkIn: "Exame directo",
   },
 
   actions: {

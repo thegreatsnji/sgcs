@@ -26,10 +26,14 @@ APPOINTMENT_PERMISSION_MAP = {
     "laboratory": "appointments.request_lab",
     "imaging": "appointments.request_imaging",
     "follow_up": "appointments.followup",
+    "addendum": "appointments.clinical",
 }
 
-# Sem fallback: edição do prontuário exige appointments.clinical (não appointments.edit)
-CLINICAL_PERMISSION_FALLBACKS: dict[str, list[str]] = {}
+# Edição do prontuário exige appointments.clinical (não appointments.edit).
+# Leitura (GET clinical_record → appointments.clinical_read) também aceita appointments.clinical.
+CLINICAL_PERMISSION_FALLBACKS: dict[str, list[str]] = {
+    "clinical_record": ["appointments.clinical"],
+}
 
 
 class HasAppointmentPermission(HasModulePermission):

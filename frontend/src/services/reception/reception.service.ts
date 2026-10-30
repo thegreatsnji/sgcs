@@ -1,5 +1,6 @@
 import { api } from "@/services/api/client";
 import type { ApiEnvelope, PaginatedResponse } from "@/types/api";
+import type { LabOrderOrigin, LaboratoryOrder } from "@/types/laboratory";
 import type {
   AssignToDoctorPayload,
   AssignToDoctorResponse,
@@ -101,16 +102,35 @@ export const receptionService = {
           prioridade: string;
           created_at: string;
           servico: { id: number; codigo: string; nome: string } | null;
+          /** CONSULTA = pedido do médico; DIRECTO = exame directo (sem consulta). */
+          origem: LabOrderOrigin;
+          numero_pedido?: string;
         }>
       >
     >("/reception/pending-clinical-lab-orders/", { params });
     return unwrapApiData(data);
   },
 
-  markLabOrderBilled: async (orderId: number) => {
+  markLabOrderBilled: async (orderId: number, origem: LabOrderOrigin = "CONSULTA") => {
     const { data } = await api.post<
       ApiEnvelope<{ id: number; estado_faturacao: string; already_regularized: boolean }>
-    >(`/reception/mark-lab-order-billed/${orderId}/`);
+    >(`/reception/mark-lab-order-billed/${orderId}/`, null, {
+      params: origem === "DIRECTO" ? { origem } : undefined,
+    });
+    return unwrapApiData(data);
+  },
+
+  createLabWalkIn: async (payload: {
+    patient_id: number;
+    servico_ids: number[];
+    prioridade?: string;
+    medico_externo?: string;
+    observacoes?: string;
+  }) => {
+    const { data } = await api.post<ApiEnvelope<LaboratoryOrder[]>>(
+      "/reception/lab-walk-in/",
+      payload,
+    );
     return unwrapApiData(data);
   },
 };

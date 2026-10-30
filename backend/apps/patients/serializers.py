@@ -302,13 +302,13 @@ class PatientHistorySerializer(serializers.ModelSerializer):
         from apps.patients.privacy import (
             CLINICAL_HISTORY_EVENT_TYPES,
             REDACTED_HISTORY_DESCRIPTION,
-            user_can_access_clinical_content,
+            user_can_read_clinical_content,
         )
 
         data = super().to_representation(instance)
         request = self.context.get("request")
         user = getattr(request, "user", None) if request else None
-        if not user_can_access_clinical_content(user):
+        if not user_can_read_clinical_content(user):
             if instance.event_type in CLINICAL_HISTORY_EVENT_TYPES:
                 data["description"] = REDACTED_HISTORY_DESCRIPTION
                 data["metadata"] = {}
@@ -462,12 +462,12 @@ class PatientDetailSerializer(serializers.ModelSerializer):
         return bool(meta.get("dados_verificados"))
 
     def to_representation(self, instance):
-        from apps.patients.privacy import user_can_access_clinical_content
+        from apps.patients.privacy import user_can_read_clinical_content
 
         data = super().to_representation(instance)
         request = self.context.get("request")
         user = getattr(request, "user", None) if request else None
-        if not user_can_access_clinical_content(user):
+        if not user_can_read_clinical_content(user):
             data.pop("blood_type", None)
             data["chronic_diseases_count"] = 0
         return data

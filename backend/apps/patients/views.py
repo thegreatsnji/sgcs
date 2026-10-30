@@ -21,7 +21,9 @@ from apps.patients.models import (
     PatientObservation,
     PatientPhoto,
 )
+from apps.patients.constants import ObservationType
 from apps.patients.permissions import NestedPatientPermissionMixin, PatientPermissionMixin
+from apps.patients.privacy import CLINICAL_DOCUMENT_TYPES, user_can_read_clinical_content
 from apps.patients.serializers import (
     AuditTrailSerializer,
     DuplicateCheckSerializer,
@@ -314,7 +316,7 @@ class PatientViewSet(PatientPermissionMixin, viewsets.ModelViewSet):
         patient = self.get_object()
         queryset = AppointmentService.list_for_patient(patient.pk)
         page = self.paginate_queryset(queryset)
-        serializer = AppointmentSerializer(page, many=True)
+        serializer = AppointmentSerializer(page, many=True, context={"request": request})
         paginated = self.get_paginated_response(serializer.data)
         return success_response(
             data={
@@ -434,12 +436,24 @@ class PatientChronicDiseaseViewSet(BaseNestedPatientViewSet):
     serializer_class = PatientChronicDiseaseSerializer
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if not user_can_read_clinical_content(self.request.user):
+            return queryset.none()
+        return queryset
+
 
 @extend_schema_view(list=extend_schema(tags=["Pacientes — Documentos"]))
 class PatientDocumentViewSet(BaseNestedPatientViewSet):
     queryset = PatientDocument.objects.filter(is_active=True).select_related("stored_file")
     serializer_class = PatientDocumentSerializer
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if not user_can_read_clinical_content(self.request.user):
+            return queryset.exclude(document_type__in=CLINICAL_DOCUMENT_TYPES)
+        return queryset
 
 
 @extend_schema_view(list=extend_schema(tags=["Pacientes — Documentos"]))
@@ -480,6 +494,12 @@ class PatientObservationViewSet(BaseNestedPatientViewSet):
     queryset = PatientObservation.objects.filter(is_active=True)
     serializer_class = PatientObservationSerializer
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if not user_can_read_clinical_content(self.request.user):
+            return queryset.filter(observation_type=ObservationType.ADMINISTRATIVA)
+        return queryset
 
     @extend_schema(request=None, tags=["Pacientes — Clínica"])
     @action(detail=True, methods=["post"])

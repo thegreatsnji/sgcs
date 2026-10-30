@@ -6,11 +6,8 @@ import {
 import { METODO_PAGAMENTO_LABEL } from "@/features/billing/utils/formatBilling";
 import type { MetodoPagamento } from "@/types/billing";
 
-/** Largura do papel (mm) dos formatos térmicos — usada para o tamanho de página ao imprimir. */
-const THERMAL_PAPER_MM: Record<string, number> = {
-  TERMICO_80: 80,
-  TERMICO_88: 88,
-};
+/** Formatos de impressora térmica (rolo); a largura impressa está em print.css. */
+const THERMAL_FORMATS = new Set(["TERMICO_80", "TERMICO_88"]);
 
 function formatFcfa(value: string | number): string {
   const num = typeof value === "string" ? Number(value) : value;
@@ -31,8 +28,7 @@ export function SauVidaReceiptDocument({ data, className = "" }: SauVidaReceiptD
     METODO_PAGAMENTO_LABEL[data.pagamento.metodo as MetodoPagamento] ||
     data.pagamento.metodo;
 
-  const thermalPaperMm = THERMAL_PAPER_MM[cfg.formato];
-  const isThermal = thermalPaperMm != null;
+  const isThermal = THERMAL_FORMATS.has(cfg.formato);
   const formatoClass =
     cfg.formato === "A5"
       ? "receipt-format-a5"
@@ -48,7 +44,6 @@ export function SauVidaReceiptDocument({ data, className = "" }: SauVidaReceiptD
     <article
       className={`receipt-print-surface receipt-sauvida ${formatoClass} ${className}`.trim()}
       aria-label={`Recibo ${data.recibo.numero}`}
-      data-paper-mm={thermalPaperMm}
     >
       <header className="receipt-sauvida__header">
         <div className="receipt-sauvida__header-top">

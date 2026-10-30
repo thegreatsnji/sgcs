@@ -244,6 +244,11 @@ export function DirectorRoleDashboardPage() {
             <KpiTile label="Consultas" value={String(op.data.consultas)} />
             <KpiTile label="Consultas concluídas" value={String(op.data.consultas_concluidas)} />
             <KpiTile label="Em espera" value={String(op.data.consultas_em_espera)} hint="Agora" />
+            <KpiTile
+              label="Por concluir"
+              value={String(op.data.consultas_por_concluir ?? 0)}
+              hint="Consultas abertas há mais de 3 h"
+            />
           </>
         )}
       </div>

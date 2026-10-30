@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useParams } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { LabResultPrint } from "@/components/print/LabResultPrint";
-import { Button, Card, ErrorState, useToast } from "@/design-system";
+import { Button, Card, ErrorState, Input, Modal, useToast } from "@/design-system";
 import { LaboratorySubNav } from "@/features/laboratory/components/LaboratorySubNav";
 import { LaboratoryTableSkeleton } from "@/features/laboratory/components/LaboratorySkeleton";
 import {
@@ -24,6 +25,9 @@ export function ResultDetailPage() {
   const { showToast } = useToast();
   const queryClient = useQueryClient();
   const { hasPermission } = usePermissions();
+  const navigate = useNavigate();
+  const [correctOpen, setCorrectOpen] = useState(false);
+  const [motivo, setMotivo] = useState("");
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["laboratory-result", resultId],
@@ -54,6 +58,25 @@ export function ResultDetailPage() {
     onError: (e) => showToast(getApiErrorMessage(e), "error"),
   });
 
+  const correctMutation = useMutation({
+    mutationFn: () => laboratoryResultsService.correct(resultId, motivo.trim()),
+    onSuccess: () => {
+      showToast("Resultado reaberto. Corrija os valores e valide de novo.", "success");
+      setCorrectOpen(false);
+      setMotivo("");
+      invalidate();
+      void navigate(`/laboratory/results/${resultId}/edit`);
+    },
+    onError: (e) => showToast(getApiErrorMessage(e), "error"),
+  });
+
+  const templateMutation = useMutation({
+    mutationFn: () => laboratoryResultsService.saveTemplate(resultId),
+    onSuccess: (m) =>
+      showToast(`Modelo de «${m.nome_exame}» guardado. O próximo resultado deste exame já abre com estas linhas.`, "success"),
+    onError: (e) => showToast(getApiErrorMessage(e), "error"),
+  });
+
   const uploadMutation = useMutation({
     mutationFn: ({ file, descricao }: { file: File; descricao: string }) =>
       laboratoryResultsService.uploadAttachment(resultId, file, descricao),
@@ -74,6 +97,10 @@ export function ResultDetailPage() {
   const canMarkDelivered =
     hasPermission("laboratory.results.publish") && data.estado === "VALIDADO";
   const isValidated = data.estado === "VALIDADO" || data.estado === "ENTREGUE";
+  const canCorrect =
+    hasPermission("laboratory.results.validate") && isValidated && !data.em_correccao;
+  /** Lab/admin vê os valores em edição; o médico vê os anteriores durante a correcção. */
+  const isLabView = hasPermission("laboratory.results.edit");
 
   const validationStatus = (
     <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
@@ -111,7 +138,9 @@ export function ResultDetailPage() {
               onClick={() => {
                 if (
                   window.confirm(
-                    "Validar este resultado?\n\nO resultado ficará disponível para consulta clínica e deixará de poder ser editado.",
+                    data.em_correccao
+                      ? "Validar a correcção?\n\nOs valores corrigidos substituem os anteriores para o médico, que será notificado."
+                      : "Validar este resultado?\n\nO resultado ficará disponível para consulta clínica e deixará de poder ser editado.",
                   )
                 ) {
                   validateMutation.mutate();
@@ -124,6 +153,20 @@ export function ResultDetailPage() {
           {isValidated && (
             <Button variant="outline" type="button" onClick={() => window.print()}>
               Imprimir
+            </Button>
+          )}
+          {hasPermission("laboratory.results.edit") && data.parametros.length > 0 && (
+            <Button
+              variant="ghost"
+              isLoading={templateMutation.isPending}
+              onClick={() => templateMutation.mutate()}
+            >
+              Guardar como modelo
+            </Button>
+          )}
+          {canCorrect && (
+            <Button variant="outline" onClick={() => setCorrectOpen(true)}>
+              Corrigir resultado
             </Button>
           )}
           {canMarkDelivered && (
@@ -139,6 +182,21 @@ export function ResultDetailPage() {
       </div>
 
       <LaboratorySubNav />
+
+      {data.em_correccao && (
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 print:hidden"
+        >
+          <p className="font-semibold">Resultado em correcção</p>
+          <p className="mt-1">Motivo: {data.correccao_motivo || "—"}</p>
+          <p className="mt-1">
+            {isLabView
+              ? "Corrija os valores e valide de novo. Até lá, o médico vê os valores anteriores com este aviso."
+              : "Os valores abaixo são os anteriores. Não confie neles até o laboratório validar a correcção."}
+          </p>
+        </div>
+      )}
 
       <div className="grid gap-6 print:hidden xl:grid-cols-[240px_1fr_280px]">
         <LabPatientPanel
@@ -187,6 +245,55 @@ export function ResultDetailPage() {
           </ul>
         </Card>
       )}
+
+      {data.correccoes.length > 0 && (
+        <Card title="Histórico de correcções" className="print:hidden">
+          <ul className="divide-y divide-slate-100">
+            {data.correccoes.map((c) => (
+              <li key={c.id} className="space-y-1 py-3 text-sm first:pt-0">
+                <p className="font-medium text-slate-900">{c.motivo}</p>
+                <p className="text-xs text-slate-500">
+                  Aberta {formatDisplayDateTime(c.created_at)}
+                  {c.aberta_por_nome ? ` · ${c.aberta_por_nome}` : ""}
+                  {c.concluida_em
+                    ? ` · validada ${formatDisplayDateTime(c.concluida_em)}${c.concluida_por_nome ? ` por ${c.concluida_por_nome}` : ""}`
+                    : " · em curso"}
+                </p>
+                <p className="text-xs text-slate-600">
+                  Valores anteriores:{" "}
+                  {(c.valores_anteriores.parametros ?? [])
+                    .map((p) => `${p.nome} ${p.valor}${p.unidade ? ` ${p.unidade}` : ""}`)
+                    .join(" · ") || "—"}
+                  {c.valores_anteriores.conclusao ? ` — ${c.valores_anteriores.conclusao}` : ""}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      <Modal
+        open={correctOpen}
+        onClose={() => setCorrectOpen(false)}
+        title="Corrigir resultado validado"
+        description="O resultado volta a ser editável e precisa de nova validação. O médico é notificado e, até lá, vê os valores actuais com aviso de correcção. Os valores actuais ficam guardados no histórico."
+        cancelLabel="Voltar"
+        confirmLabel={correctMutation.isPending ? "A abrir…" : "Abrir correcção"}
+        onConfirm={() => {
+          if (!motivo.trim()) {
+            showToast("Indique o motivo da correcção.", "error");
+            return;
+          }
+          if (!correctMutation.isPending) correctMutation.mutate();
+        }}
+      >
+        <Input
+          label="Motivo"
+          placeholder="Ex.: erro de digitação — glicemia 950 em vez de 95"
+          value={motivo}
+          onChange={(e) => setMotivo(e.target.value)}
+        />
+      </Modal>
 
       {canEdit && hasPermission("laboratory.results.create") && (
         <Card title="Anexar documento" className="print:hidden">

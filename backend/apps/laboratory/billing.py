@@ -13,9 +13,10 @@ ESTADO_FATURACAO_LABELS = {
 
 
 def get_estado_faturacao(pedido: PedidoLaboratorial) -> str:
-    if not pedido.pedido_consulta_id:
-        return PedidoLaboratorioEstadoFaturacao.NAO_APLICAVEL
-    return pedido.pedido_consulta.estado_faturacao
+    if pedido.pedido_consulta_id:
+        return pedido.pedido_consulta.estado_faturacao
+    # Exame directo: estado de pagamento guardado no próprio pedido.
+    return pedido.estado_faturacao or PedidoLaboratorioEstadoFaturacao.NAO_APLICAVEL
 
 
 def get_estado_faturacao_label(pedido: PedidoLaboratorial) -> str:

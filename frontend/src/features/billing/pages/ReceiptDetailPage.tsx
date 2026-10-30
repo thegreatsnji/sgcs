@@ -23,11 +23,34 @@ export function ReceiptDetailPage() {
     enabled: Number.isFinite(receiptId),
   });
 
+  // Mesma query que SauVidaReceiptPrint (cache partilhada): só imprimir com o recibo já no ecrã.
+  const { data: printData } = useQuery({
+    queryKey: ["receipt-print", receiptId, segundaVia],
+    queryFn: () => billingService.getReceiptPrint(receiptId, segundaVia),
+    enabled: autoPrint && Number.isFinite(receiptId),
+  });
+
   useEffect(() => {
-    if (!autoPrint || isLoading) return;
-    const t = window.setTimeout(() => window.print(), 400);
-    return () => window.clearTimeout(t);
-  }, [autoPrint, isLoading]);
+    if (!autoPrint || !printData) return;
+    let cancelled = false;
+    const startedAt = Date.now();
+    // Esperar que o logótipo/emblema carreguem (máx. 3 s), senão saem em branco no papel.
+    const tryPrint = () => {
+      if (cancelled) return;
+      const images = Array.from(document.querySelectorAll<HTMLImageElement>(".receipt-sauvida img"));
+      const ready = images.length > 0 && images.every((img) => img.complete);
+      if (ready || Date.now() - startedAt > 3000) {
+        window.print();
+        return;
+      }
+      window.setTimeout(tryPrint, 150);
+    };
+    const t = window.setTimeout(tryPrint, 300);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t);
+    };
+  }, [autoPrint, printData]);
 
   if (isLoading || !data) return <LoadingState />;
 

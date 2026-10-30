@@ -29,6 +29,8 @@ export type DirectorDashboardData = {
     consultas: number;
     consultas_concluidas: number;
     consultas_em_espera: number;
+    /** Em curso há mais de 3 h ou de outro dia — esquecidas sem «Concluir consulta». */
+    consultas_por_concluir?: number;
   }>;
   laboratorio: DirectorSection<{
     pedidos_pendentes: number;

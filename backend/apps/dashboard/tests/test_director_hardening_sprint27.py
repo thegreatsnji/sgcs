@@ -292,6 +292,11 @@ class TestDirectorOperacionalLabStock:
 
     def test_stock_agregado(self, api_client, director_user):
         hoje = date.today()
+        # A migração pharmacy 0005 já cria itens base (quantidade 0): comparar com o ponto de partida.
+        api_client.force_authenticate(user=director_user)
+        antes = api_client.get("/api/v1/dashboard/director/", {"periodo": "hoje"}).data["data"][
+            "stock"
+        ]["data"]
         MedicamentoUrgencia.objects.create(
             codigo="DIR-BAIXO",
             nome="Baixo",
@@ -329,10 +334,8 @@ class TestDirectorOperacionalLabStock:
         stock = api_client.get("/api/v1/dashboard/director/", {"periodo": "hoje"}).data["data"][
             "stock"
         ]["data"]
-        assert stock["stock_baixo"] == 1
-        assert stock["sem_stock"] == 1
-        assert stock["proximos_validade"] == 1
-        assert stock["expirados"] == 1
+        for chave in ("stock_baixo", "sem_stock", "proximos_validade", "expirados"):
+            assert stock[chave] == antes[chave] + 1, chave
 
 
 @pytest.mark.django_db

@@ -66,8 +66,9 @@ class AppointmentViewSet(AppointmentPermissionMixin, viewsets.ModelViewSet):
 
     @property
     def required_permission(self) -> str:
+        # Ler o prontuário: equipa clínica (médico, director, enfermagem) — nunca a Receção.
         if self.action == "clinical_record" and self.request.method == "GET":
-            return "appointments.view"
+            return "appointments.clinical_read"
         return self.permission_map.get(self.action, self.default_permission)
 
     def get_serializer_class(self):
@@ -79,7 +80,7 @@ class AppointmentViewSet(AppointmentPermissionMixin, viewsets.ModelViewSet):
 
     def _paginated_response(self, queryset, message: str):
         page = self.paginate_queryset(queryset)
-        serializer = AppointmentSerializer(page, many=True)
+        serializer = AppointmentSerializer(page, many=True, context=self.get_serializer_context())
         paginated = self.get_paginated_response(serializer.data)
         return success_response(
             data={
@@ -98,7 +99,7 @@ class AppointmentViewSet(AppointmentPermissionMixin, viewsets.ModelViewSet):
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
         return success_response(
-            data=AppointmentSerializer(instance).data,
+            data=AppointmentSerializer(instance, context=self.get_serializer_context()).data,
             message="Consulta obtida com sucesso.",
         )
 
@@ -107,7 +108,7 @@ class AppointmentViewSet(AppointmentPermissionMixin, viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         appointment = serializer.save()
         return success_response(
-            data=AppointmentSerializer(appointment).data,
+            data=AppointmentSerializer(appointment, context=self.get_serializer_context()).data,
             message="Consulta criada com sucesso.",
             status=status.HTTP_201_CREATED,
         )
@@ -123,7 +124,7 @@ class AppointmentViewSet(AppointmentPermissionMixin, viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         updated = serializer.save()
         return success_response(
-            data=AppointmentSerializer(updated).data,
+            data=AppointmentSerializer(updated, context=self.get_serializer_context()).data,
             message="Consulta actualizada com sucesso.",
         )
 
@@ -171,7 +172,7 @@ class AppointmentViewSet(AppointmentPermissionMixin, viewsets.ModelViewSet):
             doctor_id=int(doctor_id) if doctor_id else None,
         )
         return success_response(
-            data=AppointmentSerializer(queryset, many=True).data,
+            data=AppointmentSerializer(queryset, many=True, context=self.get_serializer_context()).data,
             message="Calendário de consultas obtido com sucesso.",
         )
 
@@ -184,7 +185,7 @@ class AppointmentViewSet(AppointmentPermissionMixin, viewsets.ModelViewSet):
         except ValueError as exc:
             return error_response(str(exc), status=status.HTTP_400_BAD_REQUEST)
         return success_response(
-            data=AppointmentSerializer(appointment).data,
+            data=AppointmentSerializer(appointment, context=self.get_serializer_context()).data,
             message="Consulta confirmada com sucesso.",
         )
 
@@ -197,7 +198,7 @@ class AppointmentViewSet(AppointmentPermissionMixin, viewsets.ModelViewSet):
         except ValueError as exc:
             return error_response(str(exc), status=status.HTTP_400_BAD_REQUEST)
         return success_response(
-            data=AppointmentSerializer(appointment).data,
+            data=AppointmentSerializer(appointment, context=self.get_serializer_context()).data,
             message="Consulta iniciada com sucesso.",
         )
 
@@ -248,7 +249,7 @@ class AppointmentViewSet(AppointmentPermissionMixin, viewsets.ModelViewSet):
         try:
             data = ClinicalRecordService.obter_prontuario(int(pk), request=request)
         except Appointment.DoesNotExist:
-            data = AppointmentSerializer(updated).data
+            data = AppointmentSerializer(updated, context=self.get_serializer_context()).data
         else:
             pass
 
@@ -369,6 +370,23 @@ class AppointmentViewSet(AppointmentPermissionMixin, viewsets.ModelViewSet):
             status=status.HTTP_201_CREATED,
         )
 
+    @action(detail=True, methods=["post"], url_path="addendum")
+    def addendum(self, request, pk=None):
+        """Adenda a uma consulta concluída (a consulta original não muda)."""
+        try:
+            ClinicalRecordService.adicionar_adenda(
+                int(pk), request.user, request.data.get("texto", ""), request=request
+            )
+        except Appointment.DoesNotExist:
+            return error_response("Consulta não encontrada.", status=status.HTTP_404_NOT_FOUND)
+        except ValueError as exc:
+            return error_response(str(exc), status=status.HTTP_400_BAD_REQUEST)
+        return success_response(
+            data=ClinicalRecordService.obter_prontuario(int(pk), request=request),
+            message="Adenda acrescentada.",
+            status=status.HTTP_201_CREATED,
+        )
+
     @extend_schema(request=AppointmentClinicalUpdateSerializer)
     @action(detail=True, methods=["post"])
     def complete(self, request, pk=None):
@@ -395,7 +413,7 @@ class AppointmentViewSet(AppointmentPermissionMixin, viewsets.ModelViewSet):
         except ValueError as exc:
             return error_response(str(exc), status=status.HTTP_400_BAD_REQUEST)
         return success_response(
-            data=AppointmentSerializer(appointment).data,
+            data=AppointmentSerializer(appointment, context=self.get_serializer_context()).data,
             message="Consulta concluída com sucesso.",
         )
 
@@ -416,6 +434,6 @@ class AppointmentViewSet(AppointmentPermissionMixin, viewsets.ModelViewSet):
         except ValueError as exc:
             return error_response(str(exc), status=status.HTTP_400_BAD_REQUEST)
         return success_response(
-            data=AppointmentSerializer(appointment).data,
+            data=AppointmentSerializer(appointment, context=self.get_serializer_context()).data,
             message="Consulta cancelada com sucesso.",
         )

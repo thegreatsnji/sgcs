@@ -26,7 +26,9 @@ def _exame_label(pedido) -> str:
     return f"{', '.join(nomes[:2])} (+{len(nomes) - 2})"
 
 
-def notify_ordering_doctor_result_validated(resultado_id: int) -> dict:
+def notify_ordering_doctor_result_validated(
+    resultado_id: int, *, kind: str = "validado", motivo: str = ""
+) -> dict:
     """Alerta o médico que pediu o exame — resultado validado e disponível."""
     from apps.laboratory.models import ResultadoLaboratorial
 
@@ -52,11 +54,29 @@ def notify_ordering_doctor_result_validated(resultado_id: int) -> dict:
 
     paciente = pedido.paciente
     exame = _exame_label(pedido)
-    titulo = f"Resultado validado — {exame}"
-    mensagem = (
-        f"{paciente.full_name} ({paciente.patient_number}): "
-        f"resultado de {exame} disponível (pedido {pedido.numero_pedido})."
-    )
+    # kind: "validado" (normal) · "em_correccao" (reaberto) · "corrigido" (correcção validada)
+    tipo = NotificacaoTipo.SUCESSO
+    if kind == "em_correccao":
+        titulo = f"Resultado em correcção — {exame}"
+        mensagem = (
+            f"{paciente.full_name} ({paciente.patient_number}): o laboratório está a corrigir "
+            f"o resultado de {exame} (pedido {pedido.numero_pedido}). Motivo: {motivo}. "
+            "Não confie nos valores actuais até à nova validação."
+        )
+        tipo = NotificacaoTipo.AVISO
+    elif kind == "corrigido":
+        titulo = f"Resultado corrigido — {exame}"
+        mensagem = (
+            f"{paciente.full_name} ({paciente.patient_number}): resultado de {exame} corrigido "
+            f"e validado de novo (pedido {pedido.numero_pedido}). Reveja os valores."
+        )
+        tipo = NotificacaoTipo.AVISO
+    else:
+        titulo = f"Resultado validado — {exame}"
+        mensagem = (
+            f"{paciente.full_name} ({paciente.patient_number}): "
+            f"resultado de {exame} disponível (pedido {pedido.numero_pedido})."
+        )
     metadados = {
         "resultado_id": resultado.pk,
         "pedido_id": pedido.pk,
@@ -71,7 +91,7 @@ def notify_ordering_doctor_result_validated(resultado_id: int) -> dict:
         titulo=titulo,
         mensagem=mensagem,
         utilizador=medico,
-        tipo=NotificacaoTipo.SUCESSO,
+        tipo=tipo,
         canal=NotificacaoCanal.INTERNO,
         evento_origem=EventNames.LABORATORY_RESULT_VALIDATED,
         metadados=metadados,

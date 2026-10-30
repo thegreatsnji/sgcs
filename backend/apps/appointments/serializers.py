@@ -55,6 +55,30 @@ class AppointmentSerializer(serializers.ModelSerializer):
         )
         read_only_fields = fields
 
+    def to_representation(self, instance):
+        from apps.billing.services.billing_service import BillingService
+        from apps.patients.privacy import (
+            APPOINTMENT_CLINICAL_FIELDS,
+            user_can_read_clinical_content,
+        )
+
+        data = super().to_representation(instance)
+        # Consultas de hoje: o médico vê se o utente já pagou (PAGO / PARCIAL / POR_PAGAR).
+        # Calculado uma vez por utente em cada resposta.
+        if instance.status in {"AGENDADA", "CONFIRMADA", "EM_ESPERA", "EM_CONSULTA"}:
+            cache = self.context.setdefault("_pagamento_hoje", {})
+            if instance.patient_id not in cache:
+                cache[instance.patient_id] = BillingService.estado_pagamento_hoje(instance.patient_id)
+            data["pagamento_hoje"] = cache[instance.patient_id]
+        else:
+            data["pagamento_hoje"] = None
+        # Receção vê agenda/estado/médico; diagnóstico e notas só a equipa clínica.
+        request = self.context.get("request")
+        if request is not None and not user_can_read_clinical_content(request.user):
+            for field in APPOINTMENT_CLINICAL_FIELDS:
+                data.pop(field, None)
+        return data
+
 
 class AppointmentCreateSerializer(serializers.Serializer):
     patient_id = serializers.IntegerField()

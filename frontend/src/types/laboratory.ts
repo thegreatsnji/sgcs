@@ -38,11 +38,18 @@ export interface LaboratoryExam {
   updated_at: string;
 }
 
+/** CONSULTA = pedido do médico; DIRECTO = exame directo (walk-in, sem consulta). */
+export type LabOrderOrigin = "CONSULTA" | "DIRECTO";
+
 export interface LaboratoryOrder {
   id: number;
   numero_pedido: string;
-  consulta_id: number;
-  appointment_number: string;
+  consulta_id: number | null;
+  appointment_number: string | null;
+  origem: LabOrderOrigin;
+  origem_label: string;
+  servico: { id: number; codigo: string; nome: string } | null;
+  medico_externo: string;
   paciente: LaboratoryPatientSummary;
   medico: LaboratoryDoctorSummary | null;
   estado: LaboratoryOrderStatus;
@@ -59,6 +66,9 @@ export interface LaboratoryOrder {
   resultado_estado?: string | null;
   resultado_estado_label?: string | null;
   estado_operacional_label?: string;
+  motivo_cancelamento: string;
+  data_cancelamento: string | null;
+  pode_cancelar: boolean;
   created_at: string;
   updated_at: string;
 }

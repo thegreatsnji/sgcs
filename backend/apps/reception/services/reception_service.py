@@ -163,13 +163,19 @@ class ReceptionService:
         )
 
         position = ReceptionService._insert_queue_position(resolved_priority)
-        WaitingQueue.objects.create(
+        queue_entry = WaitingQueue.objects.create(
             check_in=check_in,
             patient=patient,
             position=position,
             status=QueueStatus.WAITING,
             estimated_wait_minutes=ReceptionService._resolve_wait_minutes(triage_color, position),
         )
+        # Utente com marcação para hoje: a triagem fica ligada a essa marcação (sem 2.ª consulta).
+        marcacao = ReceptionService.marcacao_de_hoje(patient.pk)
+        if marcacao is not None:
+            marcacao.check_in = check_in
+            marcacao.queue_entry = queue_entry
+            marcacao.save(update_fields=["check_in", "queue_entry", "updated_at"])
         ReceptionService._recalculate_estimated_times()
         ReceptionService._invalidate_queue_cache()
 
@@ -288,6 +294,30 @@ class ReceptionService:
                 WaitingQueue.objects.filter(pk=entry.pk).update(position=index)
 
     @staticmethod
+    def marcacao_de_hoje(patient_id: int):
+        """Marcação do utente para hoje que ainda não deu entrada (agendada/confirmada, sem check-in)."""
+        from apps.appointments.constants import AppointmentStatus
+        from apps.appointments.models import Appointment
+
+        hoje = timezone.localdate()
+        candidatas = (
+            Appointment.objects.filter(
+                patient_id=patient_id,
+                status__in=[AppointmentStatus.AGENDADA, AppointmentStatus.CONFIRMADA],
+                check_in__isnull=True,
+            )
+            .select_related("doctor")
+            .order_by("scheduled_at", "pk")
+        )
+        for apt in candidatas:
+            dia = apt.consultation_date or (
+                timezone.localtime(apt.scheduled_at).date() if apt.scheduled_at else None
+            )
+            if dia == hoje:
+                return apt
+        return None
+
+    @staticmethod
     def get_patient_preferred_doctor_id(patient_id: int) -> int | None:
         from apps.appointments.constants import AppointmentStatus
         from apps.appointments.models import Appointment
@@ -400,6 +430,27 @@ class ReceptionService:
                     "available": ReceptionService.is_doctor_available_for_assignment(apt.doctor_id),
                 }
 
+        # Triagem de quem tem marcação hoje (ainda sem check-in): mostrar e sugerir o médico marcado.
+        marcacao_hoje = None
+        if patient_id and not resolved_check_in_id:
+            marcacao = ReceptionService.marcacao_de_hoje(patient_id)
+            if marcacao is not None:
+                marcacao_hoje = {
+                    "id": marcacao.pk,
+                    "appointment_number": marcacao.appointment_number,
+                    "scheduled_at": marcacao.scheduled_at.isoformat() if marcacao.scheduled_at else None,
+                    "doctor_id": marcacao.doctor_id,
+                    "doctor_name": marcacao.doctor.get_full_name() if marcacao.doctor_id else None,
+                }
+                if marcacao.doctor_id and scheduled_doctor is None:
+                    scheduled_doctor = {
+                        "id": marcacao.doctor_id,
+                        "full_name": marcacao.doctor.get_full_name(),
+                        "available": ReceptionService.is_doctor_available_for_assignment(
+                            marcacao.doctor_id
+                        ),
+                    }
+
         assigned = (
             ReceptionService.get_assigned_doctor(resolved_check_in_id)
             if resolved_check_in_id
@@ -422,6 +473,7 @@ class ReceptionService:
             suggested_doctor_id = preferred_doctor["id"]
 
         return {
+            "marcacao_hoje": marcacao_hoje,
             "assigned_doctor": assigned_doctor,
             "preferred_doctor": preferred_doctor,
             "scheduled_doctor": scheduled_doctor,
@@ -535,7 +587,15 @@ class ReceptionService:
                 return existing_referral
 
             appointment.doctor_id = doctor_id
-            appointment.save(update_fields=["doctor_id", "updated_at"])
+            appointment_fields = ["doctor_id", "updated_at"]
+            # Marcação que acabou de dar entrada: passa à fila do médico.
+            if appointment.status in {AppointmentStatus.AGENDADA, AppointmentStatus.CONFIRMADA}:
+                appointment.status = AppointmentStatus.EM_ESPERA
+                appointment_fields.append("status")
+            if not appointment.queue_entry_id:
+                appointment.queue_entry = entry
+                appointment_fields.append("queue_entry")
+            appointment.save(update_fields=appointment_fields)
 
             if existing_referral:
                 existing_referral.assigned_doctor = doctor

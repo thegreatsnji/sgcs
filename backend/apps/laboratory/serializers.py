@@ -73,8 +73,12 @@ class PedidoLaboratorialSerializer(serializers.ModelSerializer):
     paciente = PatientSummarySerializer(read_only=True)
     medico = DoctorSummarySerializer(read_only=True)
     exames = ExameLaboratorialSerializer(many=True, read_only=True)
-    consulta_id = serializers.IntegerField(source="consulta.id", read_only=True)
-    appointment_number = serializers.CharField(source="consulta.appointment_number", read_only=True)
+    consulta_id = serializers.IntegerField(read_only=True, allow_null=True)
+    appointment_number = serializers.SerializerMethodField()
+    origem = serializers.SerializerMethodField()
+    origem_label = serializers.SerializerMethodField()
+    servico = serializers.SerializerMethodField()
+    pode_cancelar = serializers.SerializerMethodField()
     estado_faturacao = serializers.SerializerMethodField()
     estado_faturacao_label = serializers.SerializerMethodField()
     pode_processar = serializers.SerializerMethodField()
@@ -89,6 +93,10 @@ class PedidoLaboratorialSerializer(serializers.ModelSerializer):
             "numero_pedido",
             "consulta_id",
             "appointment_number",
+            "origem",
+            "origem_label",
+            "servico",
+            "medico_externo",
             "paciente",
             "medico",
             "estado",
@@ -105,10 +113,36 @@ class PedidoLaboratorialSerializer(serializers.ModelSerializer):
             "resultado_estado",
             "resultado_estado_label",
             "estado_operacional_label",
+            "motivo_cancelamento",
+            "data_cancelamento",
+            "pode_cancelar",
             "created_at",
             "updated_at",
         )
         read_only_fields = fields
+
+    def get_appointment_number(self, obj) -> str | None:
+        return obj.consulta.appointment_number if obj.consulta_id else None
+
+    def get_origem(self, obj) -> str:
+        return "DIRECTO" if obj.is_directo else "CONSULTA"
+
+    def get_origem_label(self, obj) -> str:
+        return "Exame directo" if obj.is_directo else "Consulta médica"
+
+    def get_servico(self, obj) -> dict | None:
+        servico = obj.servico if obj.servico_id else None
+        if servico is None and obj.pedido_consulta_id:
+            servico = obj.pedido_consulta.servico
+        if servico is None:
+            return None
+        return {"id": servico.pk, "codigo": servico.codigo, "nome": servico.nome}
+
+    def get_pode_cancelar(self, obj) -> bool:
+        if obj.estado in {"CONCLUIDO", "CANCELADO"}:
+            return False
+        resultado = getattr(obj, "resultado", None)
+        return not (resultado and resultado.estado in {"VALIDADO", "ENTREGUE"})
 
     def get_estado_faturacao(self, obj) -> str:
         return get_estado_faturacao(obj)
@@ -141,7 +175,7 @@ class PedidoLaboratorialSerializer(serializers.ModelSerializer):
         labels = {
             "PENDENTE": "Pendente",
             "RECEBIDO": "Recebido",
-            "AGUARDANDO_COLHEITA": "Aguardando colheita",
+            "AGUARDANDO_COLHEITA": "Colheita registada",
             "EM_PROCESSAMENTO": "Em processamento",
             "CONCLUIDO": "Processamento concluído",
             "CANCELADO": "Cancelado",

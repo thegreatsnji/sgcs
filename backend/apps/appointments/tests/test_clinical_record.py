@@ -68,7 +68,9 @@ def patient(db, receptionist_user):
 def _start_consultation(receptionist_user, doctor_user, patient):
     check_in = ReceptionService.check_in(patient.pk, receptionist_user)
     entry = WaitingQueue.objects.get(check_in=check_in)
-    ReceptionService.assign_to_doctor(queue_id=entry.pk, user=receptionist_user)
+    ReceptionService.assign_to_doctor(
+        queue_id=entry.pk, user=receptionist_user, doctor_id=doctor_user.pk
+    )
     appointment = Appointment.objects.get(patient=patient)
     AppointmentService.iniciar_consulta(appointment.pk, doctor_user)
     appointment.refresh_from_db()
@@ -279,3 +281,62 @@ class TestPCEWorkflow:
             format="json",
         )
         assert blocked.status_code == 400
+
+
+@pytest.mark.django_db
+class TestAdendaConsulta:
+    def test_addendum_only_after_conclusion_by_responsible_doctor(
+        self, api_client, receptionist_user, doctor_user, patient
+    ):
+        appointment = _start_consultation(receptionist_user, doctor_user, patient)
+        api_client.force_authenticate(user=doctor_user)
+        url = f"/api/v1/appointments/{appointment.pk}/addendum/"
+
+        early = api_client.post(url, {"texto": "Antes de concluir"}, format="json")
+        assert early.status_code == 400
+
+        assert api_client.post(f"/api/v1/appointments/{appointment.pk}/finish/").status_code == 200
+        assert api_client.post(url, {"texto": "   "}, format="json").status_code == 400
+
+        ok = api_client.post(
+            url, {"texto": "Doente telefonou: febre cedeu. Manter tratamento."}, format="json"
+        )
+        assert ok.status_code == 201
+        adendas = ok.data["data"]["adendas"]
+        assert len(adendas) == 1 and "febre cedeu" in adendas[0]["texto"]
+        assert ok.data["data"]["consulta"]["editavel"] is False
+
+        other = User.objects.create_user(
+            email="outro.medico@test.gw", password="Medico@123", first_name="Outro",
+            last_name="Médico", role=UserRole.MEDICO,
+        )
+        api_client.force_authenticate(user=other)
+        assert api_client.post(url, {"texto": "x"}, format="json").status_code == 400
+
+        api_client.force_authenticate(user=receptionist_user)
+        assert api_client.post(url, {"texto": "x"}, format="json").status_code == 403
+
+
+@pytest.mark.django_db
+class TestConsultasPorConcluir:
+    def test_old_open_consultation_listed_for_its_doctor(
+        self, api_client, receptionist_user, doctor_user, patient
+    ):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        appointment = _start_consultation(receptionist_user, doctor_user, patient)
+        api_client.force_authenticate(user=doctor_user)
+        painel = api_client.get("/api/v1/dashboard/consultas/").data["data"]
+        assert painel["consultas_por_concluir"] == []  # acabou de começar
+
+        Appointment.objects.filter(pk=appointment.pk).update(
+            started_at=timezone.now() - timedelta(hours=5)
+        )
+        painel = api_client.get("/api/v1/dashboard/consultas/").data["data"]
+        assert [c["id"] for c in painel["consultas_por_concluir"]] == [appointment.pk]
+
+        api_client.post(f"/api/v1/appointments/{appointment.pk}/finish/")
+        painel = api_client.get("/api/v1/dashboard/consultas/").data["data"]
+        assert painel["consultas_por_concluir"] == []

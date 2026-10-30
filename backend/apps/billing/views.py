@@ -33,7 +33,7 @@ from apps.billing.services.cache_service import BillingCacheService
 from apps.billing.period import PERIODO_HOJE, parse_iso_date, resolve_periodo
 from apps.billing.services.resumo_operacional import get_resumo_operacional
 from apps.users.permissions import HasModulePermission
-from core.pagination import StandardPagination
+from core.pagination import CatalogPagination, StandardPagination
 from core.responses import error_response, success_response
 
 
@@ -47,7 +47,7 @@ from core.responses import error_response, success_response
 class ServicoViewSet(ServicePermissionMixin, viewsets.ModelViewSet):
     queryset = Servico.objects.select_related("departamento", "especialidade").all()
     serializer_class = ServicoSerializer
-    pagination_class = StandardPagination
+    pagination_class = CatalogPagination
     filterset_class = ServicoFilter
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 

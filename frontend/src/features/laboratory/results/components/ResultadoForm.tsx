@@ -22,7 +22,6 @@ interface ResultadoFormProps {
   onSubmit: (values: ResultadoFormValues) => void;
   isPending?: boolean;
   disabled?: boolean;
-  showPedidoField?: boolean;
   parametersReadOnly?: boolean;
 }
 
@@ -32,10 +31,9 @@ export function ResultadoForm({
   onSubmit,
   isPending,
   disabled,
-  showPedidoField = false,
   parametersReadOnly = false,
 }: ResultadoFormProps) {
-  const [pedidoId, setPedidoId] = useState(initial?.pedido_laboratorial ?? 0);
+  const pedidoId = initial?.pedido_laboratorial ?? 0;
   const [observacoes, setObservacoes] = useState(initial?.observacoes ?? "");
   const [conclusao, setConclusao] = useState(initial?.conclusao ?? "");
   const [parametros, setParametros] = useState<ParametroResultado[]>(initial?.parametros ?? []);
@@ -52,19 +50,6 @@ export function ResultadoForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      {showPedidoField && (
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-          <label className="mb-1.5 block text-sm font-medium text-slate-700">ID do pedido laboratorial</label>
-          <input
-            type="number"
-            className="w-full max-w-xs rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-primary-300 focus:ring-2 focus:ring-primary-100 focus:outline-none"
-            value={pedidoId || ""}
-            disabled={disabled}
-            onChange={(e) => setPedidoId(Number(e.target.value))}
-            required
-          />
-        </div>
-      )}
 
       <div className="grid gap-6 xl:grid-cols-[240px_1fr_280px]">
         {patientInfo && (

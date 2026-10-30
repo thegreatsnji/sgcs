@@ -32,6 +32,26 @@ from core.events.events import EventNames
 
 class BillingService:
     @staticmethod
+    def estado_pagamento_hoje(patient_id: int) -> str:
+        """Mesma regra da Receção: PAGO = uma fatura de hoje paga na totalidade.
+
+        PARCIAL = fatura de hoje com parte paga; POR_PAGAR = nenhuma das anteriores.
+        """
+        from apps.billing.models import Fatura
+
+        faturas_hoje = Fatura.objects.filter(
+            paciente_id=patient_id, emitida_em__date=timezone.localdate()
+        ).exclude(estado=FaturaEstado.CANCELADA)
+        parcial = False
+        for fatura in faturas_hoje:
+            pago = fatura.total_pago
+            if fatura.estado == FaturaEstado.PAGA or (fatura.total > 0 and pago >= fatura.total):
+                return "PAGO"
+            if pago > 0:
+                parcial = True
+        return "PARCIAL" if parcial else "POR_PAGAR"
+
+    @staticmethod
     def _log(action, user, request, resource_type, resource_id, description, metadata=None):
         AuditService.log(
             action=action,

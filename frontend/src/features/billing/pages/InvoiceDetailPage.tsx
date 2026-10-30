@@ -26,7 +26,13 @@ export function InvoiceDetailPage() {
   const [searchParams] = useSearchParams();
   const pagarFocus = searchParams.get("pagar") === "1";
   const retorno = searchParams.get("retorno");
-  const pedidoLabId = Number(searchParams.get("pedido_lab")) || null;
+  // Um ou vários pedidos a marcar como pagos após a cobrança ("5" ou "5,6").
+  const pedidoLabIds = (searchParams.get("pedido_lab") ?? "")
+    .split(",")
+    .map((part) => Number(part.trim()))
+    .filter((n) => Number.isInteger(n) && n > 0);
+  const pedidoLabId = pedidoLabIds[0] ?? null;
+  const origemLab = searchParams.get("origem_lab") === "DIRECTO" ? "DIRECTO" : "CONSULTA";
   /** Fluxo do atendimento / exames a regularizar: um clique regista + confirma + abre recibo. */
   const oneClickPay = Boolean(pagarFocus || retorno || pedidoLabId);
   const paymentSectionRef = useRef<HTMLDivElement>(null);
@@ -57,10 +63,15 @@ export function InvoiceDetailPage() {
   }
 
   async function maybeMarkLabOrderRegularized() {
-    if (!pedidoLabId) return;
+    if (!pedidoLabIds.length) return;
     try {
-      await receptionService.markLabOrderBilled(pedidoLabId);
-      showToast("Exame marcado como regularizado.", "success");
+      for (const labId of pedidoLabIds) {
+        await receptionService.markLabOrderBilled(labId, origemLab);
+      }
+      showToast(
+        pedidoLabIds.length > 1 ? "Exames marcados como regularizados." : "Exame marcado como regularizado.",
+        "success",
+      );
     } catch (e) {
       showToast(
         getApiErrorMessage(e) ||

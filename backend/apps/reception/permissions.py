@@ -10,6 +10,8 @@ RECEPTION_PERMISSION_MAP = {
     "doctor_assignment_options": "reception.view",
     "history": "reception.view",
     "create_referral": "reception.edit",
+    "mark_lab_order_billed": "reception.edit",
+    "lab_walk_in": "reception.edit",
 }
 
 

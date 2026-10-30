@@ -34,10 +34,36 @@ export const laboratoryResultsService = {
     return unwrapApiData(data);
   },
 
-  update: async (id: number, payload: { observacoes?: string; conclusao?: string }) => {
+  update: async (
+    id: number,
+    payload: { observacoes?: string; conclusao?: string; parametros?: ParametroResultado[] },
+  ) => {
     const { data } = await api.patch<ApiEnvelope<LaboratoryResult>>(
       `/laboratory/results/${id}/`,
       payload,
+    );
+    return unwrapApiData(data);
+  },
+
+  /** Modelo de linhas (nome, unidade, referência) do exame deste pedido, ou null. */
+  getTemplate: async (pedidoId: number) => {
+    const { data } = await api.get<
+      ApiEnvelope<{ nome_exame: string; parametros: Array<Omit<ParametroResultado, "valor" | "interpretacao">> } | null>
+    >("/laboratory/results/template/", { params: { pedido: pedidoId } });
+    return unwrapApiData(data);
+  },
+
+  saveTemplate: async (id: number) => {
+    const { data } = await api.post<ApiEnvelope<{ nome_exame: string }>>(
+      `/laboratory/results/${id}/save-template/`,
+    );
+    return unwrapApiData(data);
+  },
+
+  correct: async (id: number, motivo: string) => {
+    const { data } = await api.post<ApiEnvelope<LaboratoryResult>>(
+      `/laboratory/results/${id}/correct/`,
+      { motivo },
     );
     return unwrapApiData(data);
   },

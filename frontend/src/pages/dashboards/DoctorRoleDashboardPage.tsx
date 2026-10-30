@@ -1,3 +1,4 @@
+import { PaymentStatusBadge } from "@/features/appointments/components/PaymentStatusBadge";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -108,7 +109,10 @@ export function DoctorRoleDashboardPage() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-xl font-bold text-text">{data.proxima_consulta.patient}</p>
-                <p className="text-sm text-text-muted">{data.proxima_consulta.appointment_number}</p>
+                <p className="flex flex-wrap items-center gap-2 text-sm text-text-muted">
+                  {data.proxima_consulta.appointment_number}
+                  <PaymentStatusBadge status={data.proxima_consulta.pagamento_hoje} />
+                </p>
                 {data.proxima_consulta.doctor && (
                   <p className="mt-1 text-xs text-text-muted">Médico: {data.proxima_consulta.doctor}</p>
                 )}
@@ -143,6 +147,34 @@ export function DoctorRoleDashboardPage() {
         </Card>
       </div>
 
+      {(data.consultas_por_concluir ?? []).length > 0 && (
+        <Card
+          title="Consultas por concluir"
+          description="Ficaram abertas (mais de 3 h ou de outro dia). Abra cada uma e clique em «Concluir consulta»."
+        >
+          <ul className="divide-y divide-border">
+            {(data.consultas_por_concluir ?? []).map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div>
+                  <p className="font-medium text-text">{c.patient}</p>
+                  <p className="text-xs text-text-muted">
+                    {c.appointment_number}
+                    {c.started_at ? ` · iniciada ${formatDisplayDateTime(c.started_at)}` : ""}
+                    {c.doctor ? ` · ${c.doctor}` : ""}
+                  </p>
+                </div>
+                <Link
+                  to={`/consultations/${c.id}`}
+                  className="text-sm font-semibold text-primary-600 hover:text-primary-700"
+                >
+                  Abrir e concluir
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
       {fila.length > 0 && (
         <Card title="Consultas em espera" description={`${fila.length} na fila`}>
           <ul className="divide-y divide-border">
@@ -152,10 +184,13 @@ export function DoctorRoleDashboardPage() {
                   <p className="font-medium text-text">{item.patient__full_name}</p>
                   <p className="text-xs text-text-muted">{item.patient__patient_number}</p>
                 </div>
-                <Badge variant="warning">
-                  {APPOINTMENT_STATUS_LABELS[item.status as keyof typeof APPOINTMENT_STATUS_LABELS] ??
-                    item.status}
-                </Badge>
+                <span className="flex items-center gap-2">
+                  <Badge variant="warning">
+                    {APPOINTMENT_STATUS_LABELS[item.status as keyof typeof APPOINTMENT_STATUS_LABELS] ??
+                      item.status}
+                  </Badge>
+                  <PaymentStatusBadge status={item.pagamento_hoje} />
+                </span>
                 <Link
                   to={`/consultations/${item.id}`}
                   className="text-sm font-semibold text-primary-600 hover:text-primary-700"

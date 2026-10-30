@@ -190,12 +190,99 @@ class ReceptionViewSet(ReceptionPermissionMixin, viewsets.GenericViewSet):
                     if pedido.servico_id
                     else None
                 ),
+                "origem": "CONSULTA",
             }
             for pedido in qs
         ]
+        data.extend(self._walk_in_lab_orders(estado))
+        data.sort(key=lambda row: row["created_at"])
         return success_response(
             data=data,
             message="Pedidos clínicos laboratoriais obtidos com sucesso.",
+        )
+
+    @staticmethod
+    def _walk_in_lab_orders(estado: str) -> list[dict]:
+        """Exames directos (sem consulta) na mesma lista «Exames a regularizar»."""
+        from apps.appointments.constants import PedidoLaboratorioEstadoFaturacao
+        from apps.laboratory.billing import ESTADO_FATURACAO_LABELS
+        from apps.laboratory.constants import PedidoLaboratorialEstado
+        from apps.laboratory.models import PedidoLaboratorial
+
+        qs = (
+            PedidoLaboratorial.objects.filter(consulta__isnull=True)
+            .exclude(estado=PedidoLaboratorialEstado.CANCELADO)
+            .select_related("paciente", "servico")
+            .prefetch_related("exames")
+        )
+        if estado in {"", "AGUARDA_REGULARIZACAO"}:
+            qs = qs.filter(estado_faturacao=PedidoLaboratorioEstadoFaturacao.AGUARDA_REGULARIZACAO)
+        elif estado == "TODOS":
+            qs = qs.filter(
+                estado_faturacao__in=[
+                    PedidoLaboratorioEstadoFaturacao.AGUARDA_REGULARIZACAO,
+                    PedidoLaboratorioEstadoFaturacao.REGULARIZADO,
+                ]
+            )
+        else:
+            qs = qs.filter(estado_faturacao=estado)
+        rows = []
+        for pedido in qs:
+            exame = pedido.exames.first()
+            rows.append(
+                {
+                    "id": pedido.pk,
+                    "paciente_id": pedido.paciente_id,
+                    "paciente_nome": pedido.paciente.full_name,
+                    "paciente_codigo": pedido.paciente.patient_number,
+                    "tipo_exame": exame.nome_exame if exame else pedido.numero_pedido,
+                    "estado_faturacao": pedido.estado_faturacao,
+                    "estado_faturacao_label": ESTADO_FATURACAO_LABELS.get(
+                        pedido.estado_faturacao, pedido.estado_faturacao
+                    ),
+                    "prioridade": pedido.prioridade,
+                    "created_at": pedido.created_at.isoformat(),
+                    "servico": (
+                        {
+                            "id": pedido.servico_id,
+                            "codigo": pedido.servico.codigo,
+                            "nome": pedido.servico.nome,
+                        }
+                        if pedido.servico_id
+                        else None
+                    ),
+                    "origem": "DIRECTO",
+                    "numero_pedido": pedido.numero_pedido,
+                }
+            )
+        return rows
+
+    @action(detail=False, methods=["post"], url_path="lab-walk-in")
+    def lab_walk_in(self, request):
+        """Exame directo: utente vem só ao laboratório (sem consulta)."""
+        from apps.laboratory.serializers import PedidoLaboratorialSerializer
+        from apps.laboratory.services.laboratory_service import LaboratoryService
+        from apps.reception.serializers import LabWalkInSerializer
+
+        serializer = LabWalkInSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            pedidos = LaboratoryService.criar_exames_directos(
+                data["patient_id"],
+                data["servico_ids"],
+                request.user,
+                prioridade=data.get("prioridade") or "NORMAL",
+                medico_externo=data.get("medico_externo", ""),
+                observacoes=data.get("observacoes", ""),
+                request=request,
+            )
+        except ValueError as exc:
+            return error_response(str(exc), status=status.HTTP_400_BAD_REQUEST)
+        return success_response(
+            data=PedidoLaboratorialSerializer(pedidos, many=True).data,
+            message="Exame(s) directo(s) registado(s). Cobre na Receção para o laboratório processar.",
+            status=status.HTTP_201_CREATED,
         )
 
     @action(
@@ -206,6 +293,30 @@ class ReceptionViewSet(ReceptionPermissionMixin, viewsets.GenericViewSet):
     def mark_lab_order_billed(self, request, order_id=None):
         from apps.appointments.constants import PedidoLaboratorioEstadoFaturacao
         from apps.appointments.models import PedidoLaboratorio
+
+        origem = (request.query_params.get("origem") or request.data.get("origem") or "").upper()
+        if origem == "DIRECTO":
+            from apps.laboratory.models import PedidoLaboratorial
+            from apps.laboratory.services.laboratory_service import LaboratoryService
+
+            try:
+                pedido_lab, already = LaboratoryService.marcar_directo_regularizado(int(order_id))
+            except PedidoLaboratorial.DoesNotExist:
+                return error_response("Exame directo não encontrado.", status=status.HTTP_404_NOT_FOUND)
+            except ValueError as exc:
+                return error_response(str(exc), status=status.HTTP_400_BAD_REQUEST)
+            return success_response(
+                data={
+                    "id": pedido_lab.pk,
+                    "estado_faturacao": pedido_lab.estado_faturacao,
+                    "already_regularized": already,
+                },
+                message=(
+                    "Exame directo já estava regularizado."
+                    if already
+                    else "Exame directo marcado como regularizado."
+                ),
+            )
 
         try:
             pedido = PedidoLaboratorio.objects.get(pk=int(order_id))

@@ -45,7 +45,11 @@ class PedidoLaboratorialFilter(django_filters.FilterSet):
             return queryset
         if code == PedidoLaboratorioEstadoFaturacao.NAO_APLICAVEL:
             return queryset.filter(
-                Q(pedido_consulta__isnull=True)
-                | Q(pedido_consulta__estado_faturacao=PedidoLaboratorioEstadoFaturacao.NAO_APLICAVEL)
+                Q(pedido_consulta__isnull=True, estado_faturacao__in=["", code])
+                | Q(pedido_consulta__estado_faturacao=code)
             )
-        return queryset.filter(pedido_consulta__estado_faturacao=code)
+        # Pedido da consulta usa pedido_consulta; exame directo usa o próprio campo.
+        return queryset.filter(
+            Q(pedido_consulta__estado_faturacao=code)
+            | Q(pedido_consulta__isnull=True, estado_faturacao=code)
+        )

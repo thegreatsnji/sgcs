@@ -16,7 +16,7 @@ class PedidoLaboratorialEstado(models.TextChoices):
 PEDIDO_ESTADO_LABELS = {
     "PENDENTE": "Pendente",
     "RECEBIDO": "Recebido",
-    "AGUARDANDO_COLHEITA": "Aguardando colheita",
+    "AGUARDANDO_COLHEITA": "Colheita registada",
     "EM_PROCESSAMENTO": "Em processamento",
     "CONCLUIDO": "Concluído",
     "CANCELADO": "Cancelado",

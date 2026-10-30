@@ -107,6 +107,8 @@ class DirectorDashboardService:
             consultas_concluidas = consultas_qs.filter(
                 status=AppointmentStatus.CONCLUIDA
             ).count()
+            from apps.appointments.services.appointment_service import AppointmentService
+
             consultas_em_espera = Appointment.objects.filter(
                 status__in=[AppointmentStatus.CONFIRMADA, AppointmentStatus.EM_ESPERA]
             ).count()
@@ -118,6 +120,7 @@ class DirectorDashboardService:
                     "consultas": consultas,
                     "consultas_concluidas": consultas_concluidas,
                     "consultas_em_espera": consultas_em_espera,
+                    "consultas_por_concluir": AppointmentService.consultas_por_concluir().count(),
                 }
             )
         except Exception:

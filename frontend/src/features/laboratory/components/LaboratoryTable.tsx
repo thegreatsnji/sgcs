@@ -64,6 +64,9 @@ function LaboratoryTableComponent({
                 </td>
                 <td className="max-w-[180px] px-4 py-4 text-slate-700">
                   <p className="line-clamp-2">{row.exames.map((e) => e.nome_exame).join(", ") || "—"}</p>
+                  {row.origem === "DIRECTO" ? (
+                    <p className="mt-0.5 text-xs font-semibold text-sky-700">Exame directo</p>
+                  ) : null}
                 </td>
                 <td className="px-4 py-4 text-slate-700">
                   {PRIORITY_LABELS[row.prioridade as keyof typeof PRIORITY_LABELS] ?? row.prioridade}

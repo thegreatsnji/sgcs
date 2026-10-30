@@ -5,6 +5,7 @@ from django.db.models import Prefetch
 
 from apps.appointments.constants import AppointmentStatus
 from apps.appointments.models import (
+    AdendaConsulta,
     AnotacaoClinica,
     Appointment,
     Diagnostico,
@@ -202,6 +203,15 @@ class ClinicalRecordService:
                 appointment
             ),
             "anotacao_soap": ClinicalRecordService._serialize_soap(soap) if soap else None,
+            "adendas": [
+                {
+                    "id": a.pk,
+                    "texto": a.texto,
+                    "autor": a.autor.get_full_name() if a.autor else None,
+                    "created_at": a.created_at.isoformat(),
+                }
+                for a in appointment.adendas.select_related("autor").all()
+            ],
             "diagnosticos": [
                 ClinicalRecordService._serialize_diagnostico(d)
                 for d in appointment.diagnosticos.all()
@@ -325,17 +335,12 @@ class ClinicalRecordService:
                     "ficheiro_url": url,
                 }
             )
-        return {
-            "id": obj.pk,
-            "pedido_laboratorial_id": obj.pedido_laboratorial_id,
-            "numero_pedido": obj.pedido_laboratorial.numero_pedido,
-            "estado": obj.estado,
-            "data_resultado": obj.data_resultado.isoformat() if obj.data_resultado else None,
-            "data_validacao": obj.data_validacao.isoformat() if obj.data_validacao else None,
-            "responsavel": obj.responsavel.get_full_name() if obj.responsavel else None,
-            "conclusao": obj.conclusao,
-            "observacoes": obj.observacoes,
-            "parametros": [
+        from apps.laboratory.services.laboratory_result_service import LaboratoryResultService
+
+        # Só valores validados chegam à equipa clínica; em correcção → valores anteriores + aviso.
+        visivel = LaboratoryResultService.valores_para_clinica(obj)
+        if visivel["parametros"] is None:
+            parametros = [
                 {
                     "id": p.pk,
                     "nome": p.nome,
@@ -346,8 +351,24 @@ class ClinicalRecordService:
                     "interpretacao": p.interpretacao,
                 }
                 for p in obj.parametros.all()
-            ],
-            "anexos": anexos,
+            ]
+        else:
+            parametros = visivel["parametros"]
+        return {
+            "id": obj.pk,
+            "pedido_laboratorial_id": obj.pedido_laboratorial_id,
+            "numero_pedido": obj.pedido_laboratorial.numero_pedido,
+            "estado": obj.estado,
+            "disponivel": visivel["disponivel"],
+            "em_correccao": visivel["em_correccao"],
+            "correccao_motivo": visivel["correccao_motivo"],
+            "data_resultado": obj.data_resultado.isoformat() if obj.data_resultado else None,
+            "data_validacao": obj.data_validacao.isoformat() if obj.data_validacao else None,
+            "responsavel": obj.responsavel.get_full_name() if obj.responsavel else None,
+            "conclusao": visivel["conclusao"],
+            "observacoes": visivel["observacoes"],
+            "parametros": parametros,
+            "anexos": anexos if visivel["disponivel"] else [],
         }
 
     @staticmethod
@@ -357,7 +378,7 @@ class ClinicalRecordService:
         qs = (
             ResultadoLaboratorial.objects.filter(pedido_laboratorial__consulta_id=appointment_id)
             .select_related("pedido_laboratorial", "responsavel")
-            .prefetch_related("parametros", "anexos__ficheiro")
+            .prefetch_related("parametros", "anexos__ficheiro", "correccoes")
             .order_by("-data_resultado")
         )
         return [ClinicalRecordService._serialize_resultado_lab(r, request) for r in qs]
@@ -628,3 +649,45 @@ class ClinicalRecordService:
             metadata={"data_retorno": seguimento.data_retorno.isoformat()},
         )
         return seguimento
+
+    @staticmethod
+    @transaction.atomic
+    def adicionar_adenda(appointment_id: int, user, texto: str, request=None) -> AdendaConsulta:
+        """Nota acrescentada a uma consulta CONCLUÍDA — a consulta em si não muda."""
+        from apps.patients.constants import HistoryEventType
+        from apps.patients.services.history_service import PatientHistoryService
+
+        ClinicalRecordService._ensure_doctor(user)
+        texto = (texto or "").strip()
+        if not texto:
+            raise ValueError("Escreva o texto da adenda.")
+        appointment = Appointment.objects.select_related("patient").get(pk=appointment_id)
+        if appointment.status != AppointmentStatus.CONCLUIDA:
+            raise ValueError("Só se acrescentam adendas a consultas concluídas. Edite o prontuário.")
+        if (
+            user.role == UserRole.MEDICO
+            and appointment.doctor_id
+            and appointment.doctor_id != user.pk
+        ):
+            raise ValueError("Apenas o médico responsável pode acrescentar adendas.")
+
+        adenda = AdendaConsulta.objects.create(consulta=appointment, texto=texto, autor=user)
+        PatientHistoryService.record(
+            patient=appointment.patient,
+            event_type=HistoryEventType.CONSULTA,
+            title=f"Adenda à consulta {appointment.appointment_number}",
+            description=texto,
+            user=user,
+            source_module="appointments",
+            source_id=appointment.pk,
+            metadata={"appointment_id": appointment.pk, "adenda_id": adenda.pk},
+        )
+        ClinicalRecordService._log(
+            AuditAction.CONSULTA_ADENDA,
+            user,
+            request,
+            appointment,
+            f"Adenda acrescentada à consulta {appointment.appointment_number}.",
+            metadata={"patient_id": appointment.patient_id, "adenda_id": adenda.pk},
+        )
+        return adenda

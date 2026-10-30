@@ -92,11 +92,15 @@ export function buildSidebarConfig(
         { to: "/appointments", label: nav.todayAppointments, icon: icons.calendar },
         { to: "/patients", label: nav.patients, icon: icons.patients },
         { to: "/consultations", label: nav.clinicalRecords, icon: icons.calendar },
+        // Área médica: prescrições, tratamentos, evolução clínica e alta (separadores próprios).
+        ...(hasPermission("doctors.prescription")
+          ? [{ to: "/doctor", label: nav.doctorArea, icon: icons.patients }]
+          : []),
         { to: "/laboratory/results", label: nav.labResultsShort, icon: icons.lab },
         ...(hasPermission("pharmacy.view")
           ? [{ to: "/stock", label: nav.pharmacyUrgent, icon: icons.lab }]
           : []),
-        { to: "/consultations/history", label: nav.followUps, icon: icons.calendar },
+        { to: "/consultations/history", label: nav.consultationHistory, icon: icons.calendar },
         { to: "/notifications", label: nav.notifications, icon: icons.bell },
       ],
     };
@@ -108,6 +112,9 @@ export function buildSidebarConfig(
         { to: dashboardPath, label: nav.dashboard, icon: icons.dashboard, end: true },
         { to: "/reception/atendimento?passo=1", label: nav.fastReception, icon: icons.patients },
         { to: "/reception/queue", label: nav.queue, icon: icons.patients },
+        // Utente só para análises (sem consulta) e exames por cobrar.
+        { to: "/reception/lab-walk-in", label: nav.labWalkIn, icon: icons.lab },
+        { to: "/reception/lab-orders", label: nav.labOrdersToSettle, icon: icons.lab },
         ...(hasPermission("billing.view")
           ? [{ to: "/billing/invoices", label: nav.billing, icon: icons.billing }]
           : []),

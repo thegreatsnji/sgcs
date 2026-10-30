@@ -36,7 +36,7 @@ export interface LaboratoryResult {
   paciente_birth_date?: string | null;
   paciente_idade?: number | null;
   exames_nomes?: string[];
-  consulta_id: number;
+  consulta_id: number | null;
   medico_nome: string | null;
   estado: ResultadoEstado;
   responsavel: number | null;
@@ -51,8 +51,28 @@ export interface LaboratoryResult {
   parametros: ParametroResultado[];
   anexos: AnexoResultado[];
   editavel: boolean;
+  /** Validado e reaberto para correcção; fora do lab mostra os valores anteriores. */
+  em_correccao: boolean;
+  correccao_motivo: string;
+  correccoes: ResultadoCorreccao[];
   created_at: string;
   updated_at: string;
+}
+
+export interface ResultadoCorreccao {
+  id: number;
+  motivo: string;
+  valores_anteriores: {
+    conclusao?: string;
+    observacoes?: string;
+    parametros?: ParametroResultado[];
+    data_validacao?: string | null;
+    validado_por?: string | null;
+  };
+  aberta_por_nome: string | null;
+  created_at: string;
+  concluida_em: string | null;
+  concluida_por_nome: string | null;
 }
 
 export interface LaboratoryResultSummary {
@@ -72,6 +92,10 @@ export interface ClinicalLaboratoryResult {
   data_resultado: string | null;
   data_validacao: string | null;
   responsavel: string | null;
+  /** false = ainda não validado: sem valores para a equipa clínica. */
+  disponivel?: boolean;
+  em_correccao?: boolean;
+  correccao_motivo?: string;
   conclusao: string;
   observacoes: string;
   parametros: ParametroResultado[];

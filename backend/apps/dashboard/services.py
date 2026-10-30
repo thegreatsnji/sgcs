@@ -265,6 +265,7 @@ class DashboardService:
     def get_consultas_summary(user=None) -> dict:
         from apps.appointments.constants import AppointmentStatus
         from apps.appointments.models import Appointment
+        from apps.appointments.services.appointment_service import AppointmentService
         from apps.authentication.models import UserRole
         from django.contrib.auth import get_user_model
 
@@ -296,18 +297,23 @@ class DashboardService:
         consultas_em_espera = waiting_qs.count()
         em_consulta = in_consult_qs.count()
 
-        proxima_qs = Appointment.objects.filter(
+        # Próximo paciente: primeiro quem já está à espera (por ordem de chegada);
+        # se ninguém espera, a próxima marcação de hoje ainda por chegar.
+        em_espera_qs = Appointment.objects.filter(
+            consultation_date=today, status=AppointmentStatus.EM_ESPERA
+        )
+        marcadas_qs = Appointment.objects.filter(
             consultation_date=today,
-            status__in=[
-                AppointmentStatus.AGENDADA,
-                AppointmentStatus.CONFIRMADA,
-                AppointmentStatus.EM_ESPERA,
-            ],
+            status__in=[AppointmentStatus.AGENDADA, AppointmentStatus.CONFIRMADA],
             scheduled_at__gte=now,
         )
         if doctor_scope:
-            proxima_qs = proxima_qs.filter(doctor=user)
-        proxima = proxima_qs.select_related("patient", "doctor").order_by("scheduled_at").first()
+            em_espera_qs = em_espera_qs.filter(doctor=user)
+            marcadas_qs = marcadas_qs.filter(doctor=user)
+        proxima = (
+            em_espera_qs.select_related("patient", "doctor").order_by("scheduled_at", "pk").first()
+            or marcadas_qs.select_related("patient", "doctor").order_by("scheduled_at").first()
+        )
 
         medicos_em_servico = (
             User.objects.filter(role=UserRole.MEDICO, is_active=True)
@@ -343,12 +349,22 @@ class DashboardService:
                 "appointment_number",
                 "status",
                 "scheduled_at",
+                "patient_id",
                 "patient__full_name",
                 "patient__patient_number",
                 "doctor__first_name",
                 "doctor__last_name",
             )
         )
+        # O médico vê se cada utente da fila já pagou (mesma regra da Receção).
+        from apps.billing.services.billing_service import BillingService
+
+        pagamento_por_utente: dict[int, str] = {}
+        for row in queue_preview:
+            pid = row["patient_id"]
+            if pid not in pagamento_por_utente:
+                pagamento_por_utente[pid] = BillingService.estado_pagamento_hoje(pid)
+            row["pagamento_hoje"] = pagamento_por_utente[pid]
 
         return {
             "indicadores": {
@@ -367,6 +383,8 @@ class DashboardService:
                     "patient": proxima.patient.full_name,
                     "doctor": proxima.doctor.get_full_name() if proxima.doctor else None,
                     "scheduled_at": proxima.scheduled_at.strftime("%d/%m/%Y %H:%M"),
+                    "pagamento_hoje": pagamento_por_utente.get(proxima.patient_id)
+                    or BillingService.estado_pagamento_hoje(proxima.patient_id),
                 }
                 if proxima
                 else None
@@ -380,6 +398,19 @@ class DashboardService:
                 "imaging_orders_today": pedidos_img_hoje,
             },
             "queue_preview": queue_preview,
+            # Consultas deixadas abertas (sem «Concluir consulta»): o médico conclui-as.
+            "consultas_por_concluir": [
+                {
+                    "id": a.pk,
+                    "appointment_number": a.appointment_number,
+                    "patient": a.patient.full_name,
+                    "doctor": a.doctor.get_full_name() if a.doctor else None,
+                    "started_at": a.started_at.isoformat() if a.started_at else None,
+                }
+                for a in AppointmentService.consultas_por_concluir(
+                    doctor=user if doctor_scope else None
+                )[:20]
+            ],
             "recent_consultation_activity": [
                 {
                     "action": log.action,

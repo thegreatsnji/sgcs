@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { Badge, Button, Card, ErrorState, useToast } from "@/design-system";
+import { AdendasConsulta } from "@/features/appointments/components/AdendasConsulta";
 import { AutoSaveIndicator } from "@/features/appointments/components/AutoSaveIndicator";
 import { ConsultationPatientHeader } from "@/features/appointments/components/ConsultationPatientHeader";
 import { ConsultationSidebar } from "@/features/appointments/components/ConsultationSidebar";
@@ -17,6 +18,7 @@ import { SinaisVitaisForm } from "@/features/appointments/components/SinaisVitai
 import { SOAPForm } from "@/features/appointments/components/SOAPForm";
 import { AppointmentStatusBadge } from "@/features/appointments/components/AppointmentStatusBadge";
 import { PrescricaoForm } from "@/features/doctors/components/PrescricaoForm";
+import { usePermissions } from "@/hooks/usePermissions";
 import { appointmentsService } from "@/services/appointments";
 import { doctorsService } from "@/services/doctors";
 import type { MedicamentoPrescrito } from "@/types/doctors";
@@ -42,6 +44,7 @@ interface ConsultaClinicaProps {
 
 export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
   const { showToast } = useToast();
+  const { hasPermission } = usePermissions();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<ClinicalTab>("resumo");
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
@@ -51,6 +54,19 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
     queryFn: () => appointmentsService.getClinicalRecord(appointmentId),
     enabled: Number.isFinite(appointmentId),
   });
+
+  const consultaAberta = data?.consulta.status === "EM_CONSULTA";
+
+  // Fechar ou recarregar a página com a consulta em curso: o navegador pede confirmação.
+  useEffect(() => {
+    if (!consultaAberta) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [consultaAberta]);
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ["clinical-record", appointmentId] });
@@ -112,6 +128,12 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
       onSaved();
       void queryClient.invalidateQueries({ queryKey: ["doctor-prescriptions"] });
     },
+    onError: (e) => showToast(getApiErrorMessage(e), "error"),
+  });
+
+  const addendumMutation = useMutation({
+    mutationFn: (texto: string) => appointmentsService.addAddendum(appointmentId, texto),
+    onSuccess: () => { showToast("Adenda acrescentada.", "success"); invalidate(); },
     onError: (e) => showToast(getApiErrorMessage(e), "error"),
   });
 
@@ -284,6 +306,14 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
                 Prontuário bloqueado. Consulta concluída.
               </Badge>
             )}
+            {!editavel && data.consulta.status === "CONCLUIDA" && (
+              <AdendasConsulta
+                adendas={data.adendas ?? []}
+                canAdd={hasPermission("appointments.clinical")}
+                isPending={addendumMutation.isPending}
+                onAdd={(texto) => addendumMutation.mutate(texto)}
+              />
+            )}
           </div>
         </div>
 
@@ -295,7 +325,18 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
           <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
             <AutoSaveIndicator isSaving={isSaving} lastSaved={lastSaved} />
             <div className="flex gap-2">
-              <Link to="/consultations/queue">
+              <Link
+                to="/consultations/queue"
+                onClick={(e) => {
+                  if (
+                    !window.confirm(
+                      "A consulta ainda não foi concluída.\n\nSe sair, ela fica aberta e aparece em «Consultas por concluir». Sair na mesma?",
+                    )
+                  ) {
+                    e.preventDefault();
+                  }
+                }}
+              >
                 <Button variant="outline">Voltar à fila</Button>
               </Link>
               <Button

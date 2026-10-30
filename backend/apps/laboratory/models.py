@@ -3,6 +3,7 @@
 from django.conf import settings
 from django.db import models
 
+from apps.appointments.constants import PedidoLaboratorioEstadoFaturacao
 from apps.laboratory.constants import (
     DEFAULT_EXAM_CATEGORY,
     EXAM_CATEGORIES,
@@ -17,9 +18,12 @@ from core.mixins import TimestampMixin
 
 class PedidoLaboratorial(TimestampMixin):
     numero_pedido = models.CharField("Número do pedido", max_length=20, unique=True)
+    # Sem consulta = exame directo (walk-in) registado na Receção.
     consulta = models.ForeignKey(
         "appointments.Appointment",
         on_delete=models.PROTECT,
+        null=True,
+        blank=True,
         related_name="pedidos_laboratoriais",
         verbose_name="Consulta",
     )
@@ -70,6 +74,26 @@ class PedidoLaboratorial(TimestampMixin):
         related_name="pedidos_lab_registados",
         verbose_name="Registado por",
     )
+    # Exame directo: o pedido guarda o próprio estado de pagamento e serviço do catálogo
+    # (nos pedidos da consulta isto vive em pedido_consulta).
+    estado_faturacao = models.CharField(
+        "Estado de faturação (exame directo)",
+        max_length=30,
+        choices=PedidoLaboratorioEstadoFaturacao.choices,
+        blank=True,
+        default="",
+    )
+    servico = models.ForeignKey(
+        "billing.Servico",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="pedidos_laboratoriais_directos",
+        verbose_name="Serviço (exame directo)",
+    )
+    medico_externo = models.CharField("Médico requisitante (externo)", max_length=150, blank=True)
+    motivo_cancelamento = models.TextField("Motivo do cancelamento", blank=True)
+    data_cancelamento = models.DateTimeField("Data de cancelamento", null=True, blank=True)
 
     class Meta:
         verbose_name = "Pedido laboratorial"
@@ -83,6 +107,10 @@ class PedidoLaboratorial(TimestampMixin):
 
     def __str__(self) -> str:
         return f"{self.numero_pedido} — {self.paciente.full_name}"
+
+    @property
+    def is_directo(self) -> bool:
+        return self.consulta_id is None
 
     @property
     def is_finalizado(self) -> bool:
@@ -157,6 +185,9 @@ class ResultadoLaboratorial(TimestampMixin):
     data_publicacao = models.DateTimeField("Data de publicação", null=True, blank=True)
     observacoes = models.TextField("Observações", blank=True)
     conclusao = models.TextField("Conclusão", blank=True)
+    # Resultado validado reaberto para correcção; o médico vê os valores anteriores
+    # (ResultadoCorreccao.valores_anteriores) com aviso até nova validação.
+    em_correccao = models.BooleanField("Em correcção", default=False)
 
     class Meta:
         verbose_name = "Resultado laboratorial"
@@ -174,6 +205,43 @@ class ResultadoLaboratorial(TimestampMixin):
         from apps.laboratory.constants import RESULTADO_EDITABLE_STATUSES
 
         return self.estado in RESULTADO_EDITABLE_STATUSES
+
+
+class ResultadoCorreccao(TimestampMixin):
+    """Correcção de um resultado já validado — guarda os valores anteriores e o motivo."""
+
+    resultado = models.ForeignKey(
+        ResultadoLaboratorial,
+        on_delete=models.CASCADE,
+        related_name="correccoes",
+        verbose_name="Resultado",
+    )
+    motivo = models.TextField("Motivo")
+    valores_anteriores = models.JSONField("Valores anteriores", default=dict)
+    aberta_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="correccoes_resultado_abertas",
+        verbose_name="Aberta por",
+    )
+    concluida_em = models.DateTimeField("Concluída em", null=True, blank=True)
+    concluida_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="correccoes_resultado_concluidas",
+        verbose_name="Validada por",
+    )
+
+    class Meta:
+        verbose_name = "Correcção de resultado"
+        verbose_name_plural = "Correcções de resultados"
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"Correcção — {self.resultado}"
 
 
 class ParametroResultado(TimestampMixin):
@@ -232,3 +300,30 @@ class AnexoResultado(TimestampMixin):
 
     def __str__(self) -> str:
         return f"{self.tipo} — {self.resultado}"
+
+
+class ModeloParametrosExame(TimestampMixin):
+    """Linhas de um exame (nome, unidade, referência) guardadas pelo laboratório.
+
+    Ao registar um novo resultado do mesmo exame, o formulário abre já com estas linhas
+    — o técnico só escreve os valores. As referências vêm do próprio laboratório.
+    """
+
+    nome_exame = models.CharField("Exame", max_length=150, unique=True)
+    parametros = models.JSONField("Parâmetros", default=list)
+    actualizado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="modelos_parametros_exame",
+        verbose_name="Actualizado por",
+    )
+
+    class Meta:
+        verbose_name = "Modelo de parâmetros de exame"
+        verbose_name_plural = "Modelos de parâmetros de exame"
+        ordering = ["nome_exame"]
+
+    def __str__(self) -> str:
+        return self.nome_exame

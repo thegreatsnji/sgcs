@@ -3,6 +3,7 @@
 from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.audit_logs.models import AuditAction
@@ -19,6 +20,7 @@ from apps.laboratory.models import (
     AnexoResultado,
     ParametroResultado,
     PedidoLaboratorial,
+    ResultadoCorreccao,
     ResultadoLaboratorial,
 )
 from apps.laboratory.services.cache_service import LaboratoryCacheService
@@ -78,7 +80,7 @@ class LaboratoryResultService:
                 "responsavel",
                 "validado_por",
             )
-            .prefetch_related("parametros", "anexos__ficheiro")
+            .prefetch_related("parametros", "anexos__ficheiro", "correccoes__aberta_por", "correccoes__concluida_por")
             .order_by("-created_at")
         )
         if (
@@ -86,11 +88,15 @@ class LaboratoryResultService:
             and getattr(user, "role", None) == UserRole.MEDICO
             and not getattr(user, "is_superuser", False)
         ):
+            # Médico: só validados — ou em correcção (vê os valores anteriores com aviso).
             queryset = queryset.filter(
-                estado__in=[
-                    ResultadoLaboratorialEstado.VALIDADO,
-                    ResultadoLaboratorialEstado.ENTREGUE,
-                ]
+                Q(
+                    estado__in=[
+                        ResultadoLaboratorialEstado.VALIDADO,
+                        ResultadoLaboratorialEstado.ENTREGUE,
+                    ]
+                )
+                | Q(em_correccao=True)
             )
         return queryset
 
@@ -98,7 +104,7 @@ class LaboratoryResultService:
     @transaction.atomic
     def criar_resultado(pedido_id: int, user, *, observacoes: str = "", conclusao: str = "", request=None):
         LaboratoryResultService._ensure_laboratorio(user)
-        pedido = PedidoLaboratorial.objects.select_for_update().select_related("consulta", "paciente").get(
+        pedido = PedidoLaboratorial.objects.select_for_update(of=("self",)).select_related("consulta", "paciente").get(
             pk=pedido_id
         )
         if pedido.estado not in {
@@ -136,11 +142,12 @@ class LaboratoryResultService:
         *,
         observacoes: str | None = None,
         conclusao: str | None = None,
+        parametros: list[dict] | None = None,
         request=None,
     ):
         LaboratoryResultService._ensure_laboratorio(user)
         resultado = (
-            ResultadoLaboratorial.objects.select_for_update()
+            ResultadoLaboratorial.objects.select_for_update(of=("self",))
             .select_related("pedido_laboratorial")
             .get(pk=resultado_id)
         )
@@ -155,6 +162,25 @@ class LaboratoryResultService:
             resultado.conclusao = conclusao
             update_fields.append("conclusao")
         resultado.save(update_fields=update_fields)
+
+        # Lista completa de parâmetros (substitui a anterior): é assim que um valor errado se corrige.
+        if parametros is not None:
+            resultado.parametros.all().delete()
+            for ordem, item in enumerate(parametros):
+                if not (item.get("nome") and item.get("valor")):
+                    continue
+                ParametroResultado.objects.create(
+                    resultado=resultado,
+                    nome=item["nome"],
+                    valor=item["valor"],
+                    unidade=item.get("unidade", ""),
+                    valor_minimo=item.get("valor_minimo", ""),
+                    valor_maximo=item.get("valor_maximo", ""),
+                    interpretacao=LaboratoryResultService._calcular_interpretacao(
+                        item["valor"], item.get("valor_minimo", ""), item.get("valor_maximo", "")
+                    ),
+                    ordem=item.get("ordem") or ordem,
+                )
 
         LaboratoryResultService._log(
             AuditAction.RESULTADO_EDITADO,
@@ -172,7 +198,7 @@ class LaboratoryResultService:
     def adicionar_parametro(resultado_id: int, user, data: dict, request=None):
         LaboratoryResultService._ensure_laboratorio(user)
         resultado = (
-            ResultadoLaboratorial.objects.select_for_update()
+            ResultadoLaboratorial.objects.select_for_update(of=("self",))
             .select_related("pedido_laboratorial")
             .get(pk=resultado_id)
         )
@@ -220,10 +246,18 @@ class LaboratoryResultService:
             raise ValueError("Apenas resultados pendentes podem ser validados.")
 
         now = timezone.now()
+        era_correccao = resultado.em_correccao
         resultado.estado = ResultadoLaboratorialEstado.VALIDADO
         resultado.data_validacao = now
         resultado.validado_por = user
-        resultado.save(update_fields=["estado", "data_validacao", "validado_por", "updated_at"])
+        resultado.em_correccao = False
+        resultado.save(
+            update_fields=["estado", "data_validacao", "validado_por", "em_correccao", "updated_at"]
+        )
+        if era_correccao:
+            resultado.correccoes.filter(concluida_em__isnull=True).update(
+                concluida_em=now, concluida_por=user, updated_at=now
+            )
 
         pedido = resultado.pedido_laboratorial
         if pedido.estado != PedidoLaboratorialEstado.CONCLUIDO:
@@ -238,15 +272,21 @@ class LaboratoryResultService:
                 pedido.pedido_consulta.save(update_fields=["estado", "updated_at"])
 
         consulta = pedido.consulta
-        if resultado.conclusao:
-            nota = f"\n[Lab {pedido.numero_pedido}] {resultado.conclusao}"
+        # Exame directo não tem consulta: o resultado fica no histórico do utente.
+        if consulta is not None and resultado.conclusao:
+            etiqueta = " corrigido" if era_correccao else ""
+            nota = f"\n[Lab {pedido.numero_pedido}{etiqueta}] {resultado.conclusao}"
             consulta.clinical_notes = f"{consulta.clinical_notes}{nota}".strip()
             consulta.save(update_fields=["clinical_notes", "updated_at"])
 
         PatientHistoryService.record(
             patient=pedido.paciente,
             event_type=HistoryEventType.EXAME,
-            title=f"Resultado laboratorial — {pedido.numero_pedido}",
+            title=(
+                f"Resultado laboratorial corrigido — {pedido.numero_pedido}"
+                if era_correccao
+                else f"Resultado laboratorial — {pedido.numero_pedido}"
+            ),
             description=resultado.conclusao or "Resultado laboratorial validado.",
             user=user,
             source_module="laboratory",
@@ -278,10 +318,121 @@ class LaboratoryResultService:
         from apps.laboratory.tasks import actualizar_dashboard, actualizar_prontuario
 
         # Sync: o médico precisa do alerta mesmo sem worker Celery (piloto).
-        notify_ordering_doctor_result_validated(resultado.pk)
+        notify_ordering_doctor_result_validated(
+            resultado.pk, kind="corrigido" if era_correccao else "validado"
+        )
         actualizar_dashboard.delay()
         actualizar_prontuario.delay(resultado.pk)
 
+        LaboratoryCacheService.invalidate_all(patient_id=pedido.paciente_id, consulta_id=pedido.consulta_id)
+        return resultado
+
+    @staticmethod
+    def _snapshot_valores(resultado) -> dict:
+        return {
+            "conclusao": resultado.conclusao,
+            "observacoes": resultado.observacoes,
+            "parametros": [
+                {
+                    "nome": p.nome,
+                    "valor": p.valor,
+                    "unidade": p.unidade,
+                    "valor_minimo": p.valor_minimo,
+                    "valor_maximo": p.valor_maximo,
+                    "interpretacao": p.interpretacao,
+                }
+                for p in resultado.parametros.all()
+            ],
+            "data_validacao": resultado.data_validacao.isoformat() if resultado.data_validacao else None,
+            "validado_por": resultado.validado_por.get_full_name() if resultado.validado_por else None,
+        }
+
+    @staticmethod
+    def valores_para_clinica(resultado) -> dict:
+        """Valores que a equipa clínica (médico, director, enfermagem) pode ver.
+
+        - validado/entregue: valores actuais (parametros=None → usar os actuais);
+        - em correcção: valores anteriores (os últimos validados) + aviso;
+        - ainda não validado: sem valores.
+        """
+        if resultado.em_correccao:
+            aberta = next((c for c in resultado.correccoes.all() if c.concluida_em is None), None)
+            anteriores = aberta.valores_anteriores if aberta else {}
+            return {
+                "disponivel": True,
+                "em_correccao": True,
+                "correccao_motivo": aberta.motivo if aberta else "",
+                "conclusao": anteriores.get("conclusao", ""),
+                "observacoes": anteriores.get("observacoes", ""),
+                "parametros": anteriores.get("parametros", []),
+            }
+        if resultado.estado in {
+            ResultadoLaboratorialEstado.VALIDADO,
+            ResultadoLaboratorialEstado.ENTREGUE,
+        }:
+            return {
+                "disponivel": True,
+                "em_correccao": False,
+                "correccao_motivo": "",
+                "conclusao": resultado.conclusao,
+                "observacoes": resultado.observacoes,
+                "parametros": None,
+            }
+        return {
+            "disponivel": False,
+            "em_correccao": False,
+            "correccao_motivo": "",
+            "conclusao": "",
+            "observacoes": "",
+            "parametros": [],
+        }
+
+    @staticmethod
+    @transaction.atomic
+    def corrigir_resultado(resultado_id: int, user, motivo: str, request=None):
+        """Reabre um resultado validado para correcção, guardando os valores anteriores."""
+        LaboratoryResultService._ensure_laboratorio(user)
+        motivo = (motivo or "").strip()
+        if not motivo:
+            raise ValueError("Indique o motivo da correcção.")
+        resultado = (
+            ResultadoLaboratorial.objects.select_for_update(of=("self",))
+            .select_related("pedido_laboratorial", "validado_por")
+            .get(pk=resultado_id)
+        )
+        if resultado.em_correccao:
+            raise ValueError("Este resultado já está em correcção.")
+        if resultado.estado not in {
+            ResultadoLaboratorialEstado.VALIDADO,
+            ResultadoLaboratorialEstado.ENTREGUE,
+        }:
+            raise ValueError("Só resultados validados podem ser corrigidos. Edite-o directamente.")
+
+        ResultadoCorreccao.objects.create(
+            resultado=resultado,
+            motivo=motivo,
+            valores_anteriores=LaboratoryResultService._snapshot_valores(resultado),
+            aberta_por=user,
+        )
+        resultado.em_correccao = True
+        resultado.estado = ResultadoLaboratorialEstado.RESULTADO_PENDENTE
+        resultado.save(update_fields=["em_correccao", "estado", "updated_at"])
+
+        pedido = resultado.pedido_laboratorial
+        LaboratoryResultService._log(
+            AuditAction.RESULTADO_CORRECCAO,
+            user,
+            request,
+            resultado,
+            f"Correcção aberta — pedido {pedido.numero_pedido}: {motivo}",
+            metadata={"pedido_id": pedido.pk, "motivo": motivo},
+        )
+
+        from apps.laboratory.services.result_notification import (
+            notify_ordering_doctor_result_validated,
+        )
+
+        notify_ordering_doctor_result_validated(resultado.pk, kind="em_correccao", motivo=motivo)
         LaboratoryCacheService.invalidate_all(patient_id=pedido.paciente_id, consulta_id=pedido.consulta_id)
         return resultado
 
@@ -290,7 +441,7 @@ class LaboratoryResultService:
     def publicar_resultado(resultado_id: int, user, request=None):
         LaboratoryResultService._ensure_laboratorio(user)
         resultado = (
-            ResultadoLaboratorial.objects.select_for_update()
+            ResultadoLaboratorial.objects.select_for_update(of=("self",))
             .select_related("pedido_laboratorial")
             .get(pk=resultado_id)
         )
@@ -332,7 +483,7 @@ class LaboratoryResultService:
         from apps.files.models import StoredFile
 
         resultado = (
-            ResultadoLaboratorial.objects.select_for_update()
+            ResultadoLaboratorial.objects.select_for_update(of=("self",))
             .select_related("pedido_laboratorial")
             .get(pk=resultado_id)
         )

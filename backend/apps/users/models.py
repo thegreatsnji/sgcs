@@ -18,6 +18,7 @@ class PermissionAction(models.TextChoices):
     FINISH = "finish", "Concluir"
     CANCEL = "cancel", "Cancelar"
     CLINICAL = "clinical", "Prontuário clínico"
+    CLINICAL_READ = "clinical_read", "Ver conteúdo clínico"
     DIAGNOSIS = "diagnosis", "Diagnósticos"
     REQUEST_LAB = "request_lab", "Pedidos laboratório"
     REQUEST_IMAGING = "request_imaging", "Pedidos imagiologia"

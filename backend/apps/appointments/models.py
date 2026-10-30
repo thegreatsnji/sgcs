@@ -363,3 +363,33 @@ class Seguimento(TimestampMixin):
 
     def __str__(self) -> str:
         return f"Retorno {self.data_retorno:%d/%m/%Y} — {self.consulta}"
+
+
+class AdendaConsulta(TimestampMixin):
+    """Nota acrescentada pelo médico a uma consulta já concluída.
+
+    A consulta concluída nunca muda; a adenda fica ao lado, datada e assinada.
+    """
+
+    consulta = models.ForeignKey(
+        Appointment,
+        on_delete=models.CASCADE,
+        related_name="adendas",
+        verbose_name="Consulta",
+    )
+    texto = models.TextField("Texto")
+    autor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="adendas_consulta",
+        verbose_name="Autor",
+    )
+
+    class Meta:
+        verbose_name = "Adenda à consulta"
+        verbose_name_plural = "Adendas à consulta"
+        ordering = ["created_at"]
+
+    def __str__(self) -> str:
+        return f"Adenda — {self.consulta}"

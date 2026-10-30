@@ -20,7 +20,7 @@ export function ResultEditPage() {
   });
 
   const mutation = useMutation({
-    mutationFn: (payload: { observacoes?: string; conclusao?: string }) =>
+    mutationFn: (payload: Parameters<typeof laboratoryResultsService.update>[1]) =>
       laboratoryResultsService.update(resultId, payload),
     onSuccess: () => {
       showToast("Resultado actualizado.", "success");
@@ -66,10 +66,14 @@ export function ResultEditPage() {
           estado: data.estado,
         }}
         onSubmit={(values) =>
-          mutation.mutate({ observacoes: values.observacoes, conclusao: values.conclusao })
+          mutation.mutate({
+            observacoes: values.observacoes,
+            conclusao: values.conclusao,
+            // Lista completa: corrigir um valor errado antes de (re)validar.
+            parametros: values.parametros,
+          })
         }
         isPending={mutation.isPending}
-        parametersReadOnly
       />
     </div>
   );

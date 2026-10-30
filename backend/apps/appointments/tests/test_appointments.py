@@ -65,10 +65,12 @@ def patient(db, receptionist_user):
     )
 
 
-def _handoff(receptionist_user, patient):
+def _handoff(receptionist_user, patient, doctor):
     check_in = ReceptionService.check_in(patient.pk, receptionist_user)
     entry = WaitingQueue.objects.get(check_in=check_in)
-    return ReceptionService.assign_to_doctor(queue_id=entry.pk, user=receptionist_user)
+    return ReceptionService.assign_to_doctor(
+        queue_id=entry.pk, user=receptionist_user, doctor_id=doctor.pk
+    )
 
 
 @pytest.mark.django_db
@@ -81,14 +83,14 @@ class TestConsultaModelo:
 
 @pytest.mark.django_db
 class TestConsultaFluxo:
-    def test_handoff_cria_consulta_em_espera(self, receptionist_user, patient):
-        _handoff(receptionist_user, patient)
+    def test_handoff_cria_consulta_em_espera(self, receptionist_user, doctor_user, patient):
+        _handoff(receptionist_user, patient, doctor_user)
         appointment = Appointment.objects.get(patient=patient)
         assert appointment.status == AppointmentStatus.EM_ESPERA
         assert appointment.queue_entry is not None
 
     def test_fluxo_completo(self, api_client, receptionist_user, doctor_user, patient):
-        _handoff(receptionist_user, patient)
+        _handoff(receptionist_user, patient, doctor_user)
         appointment = Appointment.objects.get(patient=patient)
 
         api_client.force_authenticate(user=doctor_user)
@@ -169,7 +171,7 @@ class TestConsultaAPI:
         assert "indicadores" in response.data["data"]
 
     def test_endpoint_legado_complete(self, api_client, doctor_user, receptionist_user, patient):
-        _handoff(receptionist_user, patient)
+        _handoff(receptionist_user, patient, doctor_user)
         appointment = Appointment.objects.get(patient=patient)
         api_client.force_authenticate(user=doctor_user)
         api_client.post(f"/api/v1/appointments/{appointment.pk}/start/")

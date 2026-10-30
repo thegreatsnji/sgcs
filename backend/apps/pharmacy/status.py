@@ -22,8 +22,9 @@ def estado_item(*, quantidade: int, stock_minimo: int, validade=None, hoje: date
         return EstadoStockUrgencia.EXPIRADO
     if quantidade <= 0:
         return EstadoStockUrgencia.SEM_STOCK
-    if quantidade <= stock_minimo:
-        return EstadoStockUrgencia.STOCK_BAIXO
+    # Validade próxima tem prioridade sobre stock baixo: é preciso usar/substituir antes que expire.
     if validade and validade <= hoje + timedelta(days=dias_proxima_validade()):
         return EstadoStockUrgencia.PROXIMO_DA_VALIDADE
+    if quantidade <= stock_minimo:
+        return EstadoStockUrgencia.STOCK_BAIXO
     return EstadoStockUrgencia.DISPONIVEL

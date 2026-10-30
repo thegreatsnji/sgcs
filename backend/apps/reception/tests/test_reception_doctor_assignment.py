@@ -444,3 +444,106 @@ class TestReceptionClinicalStillBlocked:
             ).status_code
             == 403
         )
+
+
+@pytest.mark.django_db
+class TestMarcacaoNoAtendimento:
+    """Utente com marcação para hoje faz o Atendimento normal: sem consulta duplicada."""
+
+    def _marcar(self, receptionist_user, patient, doctor, *, days=0):
+        when = timezone.now() + timedelta(days=days, minutes=30)
+        return AppointmentService.criar_consulta(
+            patient_id=patient.pk, user=receptionist_user, doctor_id=doctor.pk, scheduled_at=when
+        )
+
+    def test_options_show_booking_and_suggest_booked_doctor(
+        self, receptionist_user, doctor_a, doctor_b, patient
+    ):
+        marcacao = self._marcar(receptionist_user, patient, doctor_b)
+        opts = ReceptionService.get_doctor_assignment_options(patient.pk)
+        assert opts["marcacao_hoje"]["id"] == marcacao.pk
+        assert opts["marcacao_hoje"]["doctor_id"] == doctor_b.pk
+        assert opts["suggested_doctor_id"] == doctor_b.pk
+
+    def test_triage_with_doctor_reuses_booking(
+        self, api_client, receptionist_user, doctor_a, patient
+    ):
+        marcacao = self._marcar(receptionist_user, patient, doctor_a)
+        check_in = ReceptionService.check_in(patient.pk, receptionist_user, doctor_id=doctor_a.pk)
+
+        assert Appointment.objects.filter(patient=patient).count() == 1
+        marcacao.refresh_from_db()
+        assert marcacao.check_in_id == check_in.pk
+        assert marcacao.status == AppointmentStatus.EM_ESPERA
+        assert marcacao.doctor_id == doctor_a.pk
+
+        api_client.force_authenticate(user=doctor_a)
+        fila = api_client.get("/api/v1/appointments/queue/").data["data"]["results"]
+        assert any(row["id"] == marcacao.pk for row in fila)
+
+    def test_triage_can_change_booked_doctor(
+        self, receptionist_user, doctor_a, doctor_b, patient
+    ):
+        marcacao = self._marcar(receptionist_user, patient, doctor_a)
+        ReceptionService.check_in(patient.pk, receptionist_user, doctor_id=doctor_b.pk)
+        marcacao.refresh_from_db()
+        assert marcacao.doctor_id == doctor_b.pk
+        assert Appointment.objects.filter(patient=patient).count() == 1
+
+    def test_nurse_triage_links_booking_then_reception_assigns(
+        self, receptionist_user, nurse_user, doctor_a, patient
+    ):
+        marcacao = self._marcar(receptionist_user, patient, doctor_a)
+        check_in = ReceptionService.check_in(patient.pk, nurse_user)
+        marcacao.refresh_from_db()
+        assert marcacao.check_in_id == check_in.pk
+        assert marcacao.status == AppointmentStatus.AGENDADA  # ainda sem médico confirmado
+
+        entry = WaitingQueue.objects.get(check_in=check_in)
+        ReceptionService.assign_to_doctor(queue_id=entry.pk, user=receptionist_user, doctor_id=doctor_a.pk)
+        marcacao.refresh_from_db()
+        assert marcacao.status == AppointmentStatus.EM_ESPERA
+        assert Appointment.objects.filter(patient=patient).count() == 1
+
+    def test_booking_for_tomorrow_is_not_linked(self, receptionist_user, doctor_a, patient):
+        amanha = self._marcar(receptionist_user, patient, doctor_a, days=1)
+        ReceptionService.check_in(patient.pk, receptionist_user, doctor_id=doctor_a.pk)
+        amanha.refresh_from_db()
+        assert amanha.check_in_id is None
+        assert amanha.status == AppointmentStatus.AGENDADA
+        assert Appointment.objects.filter(patient=patient).count() == 2
+
+
+@pytest.mark.django_db
+class TestPagamentoNaFilaDoMedico:
+    def test_doctor_queue_shows_payment_status(
+        self, api_client, receptionist_user, doctor_a, patient, servico
+    ):
+        ReceptionService.check_in(patient.pk, receptionist_user, doctor_id=doctor_a.pk)
+        api_client.force_authenticate(user=doctor_a)
+
+        def estado():
+            fila = api_client.get("/api/v1/appointments/queue/").data["data"]["results"]
+            return next(r for r in fila if r["patient"]["id"] == patient.pk)["pagamento_hoje"]
+
+        assert estado() == "POR_PAGAR"
+
+        fatura = BillingService.gerar_fatura(
+            receptionist_user,
+            paciente_id=patient.pk,
+            itens=[{"servico_id": servico.pk, "quantidade": 1}],
+        )
+        parcial = BillingService.registar_pagamento(
+            fatura.pk, receptionist_user, valor=Decimal("4000"), metodo_pagamento="DINHEIRO"
+        )
+        BillingService.confirmar_pagamento(parcial.pk, receptionist_user)
+        assert estado() == "PARCIAL"
+
+        resto = BillingService.registar_pagamento(
+            fatura.pk, receptionist_user, valor=Decimal("6000"), metodo_pagamento="DINHEIRO"
+        )
+        BillingService.confirmar_pagamento(resto.pk, receptionist_user)
+        assert estado() == "PAGO"
+
+        painel = api_client.get("/api/v1/dashboard/consultas/").data["data"]
+        assert painel["proxima_consulta"]["pagamento_hoje"] == "PAGO"

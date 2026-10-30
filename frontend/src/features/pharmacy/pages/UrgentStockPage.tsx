@@ -6,6 +6,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Badge, Button, Card, Input, LoadingState, Modal, useToast } from "@/design-system";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { EditStockItemModal } from "@/features/pharmacy/components/EditStockItemModal";
 import {
   pharmacyService,
   type StockStatus,
@@ -50,6 +51,8 @@ export function UrgentStockPage() {
     hasPermission("stock.entry") || hasPermission("stock.exit") || hasPermission("pharmacy.edit");
   const canAdjust = hasPermission("stock.adjust") || hasPermission("pharmacy.edit");
   const canCreate = hasPermission("stock.create") || hasPermission("pharmacy.create");
+  const canEditItem = hasPermission("stock.edit") || hasPermission("pharmacy.edit");
+  const [editItem, setEditItem] = useState<UrgentMedicine | null>(null);
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, 250);
@@ -356,6 +359,15 @@ export function UrgentStockPage() {
                               Definir stock inicial
                             </Button>
                           ) : null}
+                          {canEditItem ? (
+                            <Button
+                              variant="outline"
+                              className="!px-2 !py-1 text-xs"
+                              onClick={() => setEditItem(row)}
+                            >
+                              Editar
+                            </Button>
+                          ) : null}
                           <Link
                             to={`/stock/historico?item=${row.id}`}
                             className="text-xs font-semibold text-teal-800"
@@ -632,6 +644,14 @@ export function UrgentStockPage() {
           </Button>
         </div>
       </Modal>
+      <EditStockItemModal
+        item={editItem}
+        onClose={() => setEditItem(null)}
+        onSaved={() => {
+          void queryClient.invalidateQueries({ queryKey: ["stock-urgencia"] });
+          void queryClient.invalidateQueries({ queryKey: ["stock-urgencia-dash"] });
+        }}
+      />
     </div>
   );
 }

@@ -41,6 +41,7 @@ APPOINTMENTS_WORKFLOW_ACTIONS = [
 
 APPOINTMENTS_CLINICAL_ACTIONS = [
     PermissionAction.CLINICAL,
+    PermissionAction.CLINICAL_READ,
     PermissionAction.DIAGNOSIS,
     PermissionAction.REQUEST_LAB,
     PermissionAction.REQUEST_IMAGING,
@@ -134,7 +135,7 @@ DEFAULT_ROLE_PERMISSIONS = {
         "patients.view", "patients.edit",
         "appointments.view", "appointments.create", "appointments.edit",
         "appointments.start", "appointments.finish",
-        "appointments.clinical", "appointments.diagnosis",
+        "appointments.clinical", "appointments.clinical_read", "appointments.diagnosis",
         "appointments.request_lab", "appointments.request_imaging",
         "appointments.followup",
         "laboratory.results.view", "laboratory.results.download",
@@ -150,6 +151,7 @@ DEFAULT_ROLE_PERMISSIONS = {
         # Triagem: só reception.create (check-in). Sem view/edit → sem fila, assign, lab billed.
         "patients.view", "patients.create",
         "appointments.view",
+        "appointments.clinical_read",  # lê conteúdo clínico; escrita é só do médico
         "reception.create",
         "pharmacy.view", "pharmacy.edit", "pharmacy.create",
         "stock.view", "stock.create", "stock.edit",
@@ -184,6 +186,7 @@ DEFAULT_ROLE_PERMISSIONS = {
     UserRole.DIRECTOR: [
         "patients.view",
         "appointments.view",
+        "appointments.clinical_read",  # supervisão clínica (só leitura)
         "doctors.view",
         "laboratory.view",
         "billing.view",
