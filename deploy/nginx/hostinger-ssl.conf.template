@@ -1,8 +1,13 @@
 # SGCS — Nginx HTTP→HTTPS + TLS. Gerado por deploy/hostinger/vps-enable-https.sh
 # Não editar manualmente; regenere com o script.
 
+# DNS interno do Docker: volta a resolver "backend" a cada 10 s, para que um
+# reinício do backend (novo IP) não deixe o nginx a devolver 502.
+resolver 127.0.0.11 valid=10s ipv6=off;
+
 upstream sgcs_backend {
-    server backend:8000;
+    zone sgcs_backend 64k;
+    server backend:8000 resolve;
 }
 
 server {

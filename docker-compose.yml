@@ -72,6 +72,7 @@ services:
     env_file:
       - .env
     environment:
+      RUN_MIGRATIONS: "0"  # só o backend aplica migrações
       DB_HOST: db
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/0
@@ -97,6 +98,7 @@ services:
     env_file:
       - .env
     environment:
+      RUN_MIGRATIONS: "0"  # só o backend aplica migrações
       DB_HOST: db
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/0

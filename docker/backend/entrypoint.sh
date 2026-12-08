@@ -19,8 +19,19 @@ done
 
 echo "PostgreSQL disponível."
 
-python manage.py migrate --noinput
-python manage.py seed_rbac
+# Só um contentor (o backend) deve aplicar migrações. Se o worker/beat também
+# as correrem em paralelo, colidem ("already exists") e reiniciam.
+# Defina RUN_MIGRATIONS=0 nos contentores celery: esperam até o backend terminar.
+if [ "${RUN_MIGRATIONS:-1}" = "1" ]; then
+  python manage.py migrate --noinput
+  python manage.py seed_rbac
+else
+  echo "A aguardar que o backend aplique as migrações..."
+  until python manage.py migrate --check >/dev/null 2>&1; do
+    sleep 5
+  done
+  echo "Migrações em dia."
+fi
 
 if [ "$#" -gt 0 ]; then
   exec "$@"
