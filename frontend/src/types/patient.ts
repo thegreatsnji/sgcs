@@ -124,6 +124,9 @@ export interface PatientFilters extends PaginationParams {
   blood_type?: BloodType;
   has_allergies?: boolean;
   has_chronic_diseases?: boolean;
+  /** AAAA-MM-DD, inclusive. */
+  birth_date_after?: string;
+  birth_date_before?: string;
 }
 
 export interface DuplicateCheckParams {

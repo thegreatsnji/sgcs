@@ -1,9 +1,37 @@
 import { IconSearch } from "@/components/icons";
 import { PATIENT_GENDER_LABELS } from "@/constants/patients";
-import type { PatientGender } from "@/types/patient";
 
-import { SelectField } from "./SelectField";
 import { AGE_GROUP_LABELS, type AgeGroup } from "../utils/patientUtils";
+
+const FIELD =
+  "w-full rounded-lg border border-border bg-surface text-sm text-text outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-900";
+
+function FilterSelect({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: Array<[value: string, label: string]>;
+}) {
+  return (
+    <select
+      aria-label={label}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className={`${FIELD} px-3 py-2`}
+    >
+      {options.map(([optionValue, optionLabel]) => (
+        <option key={optionValue} value={optionValue}>
+          {optionLabel}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 interface PatientFiltersProps {
   search: string;
@@ -27,59 +55,40 @@ export function PatientFilters({
   onAgeGroupChange,
 }: PatientFiltersProps) {
   return (
-    <div className="space-y-4">
-      <div className="relative">
-        <IconSearch className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-slate-400" />
+    <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-[minmax(0,1fr)_10rem_10rem_10rem]">
+      <div className="relative sm:col-span-3 lg:col-span-1">
+        <IconSearch className="pointer-events-none absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 text-text-muted" />
         <input
           type="search"
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
-          placeholder="Pesquisar por nome, documento, telefone ou n.º processo..."
-          className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50/80 pr-4 pl-12 text-sm text-slate-800 transition focus:border-primary-300 focus:bg-white focus:ring-2 focus:ring-primary-100 focus:outline-none"
+          placeholder="Nome, telefone, documento ou n.º de processo"
+          className={`${FIELD} py-2 pr-3 pl-10 placeholder:text-text-muted/70`}
           aria-label="Pesquisar pacientes"
         />
       </div>
-
-      <div className="grid gap-3 sm:grid-cols-3">
-        <SelectField
-          label="Género"
-          placeholder="Todos"
-          value={gender}
-          onChange={(event) => onGenderChange(event.target.value)}
-          options={(Object.entries(PATIENT_GENDER_LABELS) as [PatientGender, string][]).map(
-            ([value, label]) => ({ value, label }),
-          )}
-          className="rounded-xl border-slate-200 bg-slate-50/80"
-        />
-        <SelectField
-          label="Estado"
-          placeholder="Todos"
-          value={isActive}
-          onChange={(event) => onIsActiveChange(event.target.value)}
-          options={[
-            { value: "true", label: "Ativos" },
-            { value: "false", label: "Inativos" },
-            { value: "", label: "Todos" },
-          ]}
-          className="rounded-xl border-slate-200 bg-slate-50/80"
-        />
-        <SelectField
-          label="Faixa etária"
-          placeholder="Todas"
-          value={ageGroup}
-          onChange={(event) => onAgeGroupChange(event.target.value as AgeGroup)}
-          options={(
-            Object.entries(AGE_GROUP_LABELS) as [Exclude<AgeGroup, "">, string][]
-          ).map(([value, label]) => ({ value, label }))}
-          className="rounded-xl border-slate-200 bg-slate-50/80"
-        />
-      </div>
-
-      {ageGroup && (
-        <p className="text-xs text-slate-500">
-          O filtro de faixa etária aplica-se aos resultados da página actual.
-        </p>
-      )}
+      <FilterSelect
+        label="Género"
+        value={gender}
+        onChange={onGenderChange}
+        options={[["", "Todos os géneros"], ...Object.entries(PATIENT_GENDER_LABELS)]}
+      />
+      <FilterSelect
+        label="Faixa etária"
+        value={ageGroup}
+        onChange={(value) => onAgeGroupChange(value as AgeGroup)}
+        options={[["", "Todas as idades"], ...Object.entries(AGE_GROUP_LABELS)]}
+      />
+      <FilterSelect
+        label="Estado"
+        value={isActive}
+        onChange={onIsActiveChange}
+        options={[
+          ["true", "Activos"],
+          ["false", "Inactivos"],
+          ["", "Activos e inactivos"],
+        ]}
+      />
     </div>
   );
 }

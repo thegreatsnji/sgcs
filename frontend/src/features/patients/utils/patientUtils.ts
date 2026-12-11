@@ -13,10 +13,23 @@ export function getPatientAge(birthDate?: string | null): number | null {
   return getAgeFromDisplayDate(birthDate);
 }
 
-export function matchesAgeGroup(age: number | null, group: AgeGroup): boolean {
-  if (!group) return true;
-  if (age === null) return false;
-  if (group === "child") return age < 18;
-  if (group === "adult") return age >= 18 && age < 65;
-  return age >= 65;
+/** Data em que faz hoje `years` anos que alguém nasceu, com `days` de diferença (AAAA-MM-DD). */
+function birthDateYearsAgo(years: number, days = 0): string {
+  const now = new Date();
+  const date = new Date(now.getFullYear() - years, now.getMonth(), now.getDate() + days);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Faixa etária como limites de data de nascimento, para filtrar no servidor. */
+export function ageGroupToBirthDates(group: AgeGroup): {
+  birth_date_after?: string;
+  birth_date_before?: string;
+} {
+  if (group === "child") return { birth_date_after: birthDateYearsAgo(18, 1) };
+  if (group === "adult") {
+    return { birth_date_after: birthDateYearsAgo(65, 1), birth_date_before: birthDateYearsAgo(18) };
+  }
+  if (group === "senior") return { birth_date_before: birthDateYearsAgo(65) };
+  return {};
 }

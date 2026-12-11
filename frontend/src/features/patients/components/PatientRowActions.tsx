@@ -1,47 +1,74 @@
-import { memo, useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
+import { Link } from "react-router-dom";
 
+import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import type { PatientListItem } from "@/types/patient";
 
+const ITEM = "block w-full px-4 py-2.5 text-left text-sm hover:bg-surface-muted focus-visible:bg-surface-muted";
+/** Altura do menu com todas as opções; serve para decidir se abre para cima. */
+const MENU_HEIGHT = 190;
+
 interface PatientRowActionsProps {
   patient: PatientListItem;
-  onDeactivate?: (patient: PatientListItem) => void;
-  onActivate?: (id: number) => void;
+  onDeactivate: (patient: PatientListItem) => void;
+  onActivate: (id: number) => void;
 }
 
 function PatientRowActionsComponent({ patient, onDeactivate, onActivate }: PatientRowActionsProps) {
-  const navigate = useNavigate();
   const { hasPermission } = usePermissions();
-  const [open, setOpen] = useState(false);
+  const { user } = useAuth();
+  const [position, setPosition] = useState<CSSProperties | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const open = position !== null;
+  const close = () => setPosition(null);
 
   useEffect(() => {
     if (!open) return;
     const handleClick = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
+      const target = event.target as Node;
+      if (!menuRef.current?.contains(target) && !buttonRef.current?.contains(target)) close();
     };
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape") return;
+      close();
+      buttonRef.current?.focus();
     };
     document.addEventListener("mousedown", handleClick);
     document.addEventListener("keydown", handleEscape);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
     return () => {
       document.removeEventListener("mousedown", handleClick);
       document.removeEventListener("keydown", handleEscape);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
     };
   }, [open]);
 
-  const close = () => setOpen(false);
+  function toggle() {
+    if (open || !buttonRef.current) {
+      close();
+      return;
+    }
+    const rect = buttonRef.current.getBoundingClientRect();
+    const right = document.documentElement.clientWidth - rect.right;
+    const opensUp = window.innerHeight - rect.bottom < MENU_HEIGHT && rect.top > MENU_HEIGHT;
+    setPosition(opensUp ? { right, bottom: window.innerHeight - rect.top + 4 } : { right, top: rect.bottom + 4 });
+  }
+
+  // Mesma regra do separador «Alertas clínicos» na ficha do paciente.
+  const canSeeClinical = hasPermission("appointments.clinical") && user?.role !== "ENFERMEIRO";
 
   return (
-    <div className="relative" ref={menuRef}>
+    <>
       <button
+        ref={buttonRef}
         type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition hover:bg-slate-50 hover:text-slate-700 focus-ring"
+        onClick={toggle}
+        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-muted hover:text-text focus-ring"
         aria-label={`Acções para ${patient.full_name}`}
         aria-expanded={open}
         aria-haspopup="menu"
@@ -51,82 +78,59 @@ function PatientRowActionsComponent({ patient, onDeactivate, onActivate }: Patie
         </svg>
       </button>
 
-      {open && (
-        <div
-          role="menu"
-          className="absolute right-0 z-20 mt-1 w-52 rounded-2xl border border-slate-200 bg-white py-1.5 shadow-xl"
-        >
-          <button
-            type="button"
-            role="menuitem"
-            className="flex w-full px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50"
-            onClick={() => {
-              close();
-              navigate(`/patients/${patient.id}`);
-            }}
-          >
-            Ver perfil
-          </button>
-          {hasPermission("patients.edit") && (
-            <Link
-              to={`/patients/${patient.id}/edit`}
-              role="menuitem"
-              className="block px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"
-              onClick={close}
+      {/* Fora da tabela, que corta tudo o que passe dos seus limites. */}
+      {open
+        ? createPortal(
+            <div
+              ref={menuRef}
+              role="menu"
+              style={position}
+              className="fixed z-40 w-48 overflow-hidden rounded-lg border border-border bg-surface-elevated py-1 text-text shadow-lg"
             >
-              Editar
-            </Link>
-          )}
-          <Link
-            to={`/patients/${patient.id}/clinical`}
-            role="menuitem"
-            className="block px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"
-            onClick={close}
-          >
-            Histórico médico
-          </Link>
-          {hasPermission("appointments.view") && (
-            <Link
-              to="/appointments/list"
-              role="menuitem"
-              className="block px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"
-              onClick={close}
-            >
-              Consultas
-            </Link>
-          )}
-          {patient.is_active
-            ? hasPermission("patients.delete") &&
-              onDeactivate && (
+              <Link to={`/patients/${patient.id}`} role="menuitem" className={ITEM} onClick={close}>
+                Ver ficha
+              </Link>
+              {hasPermission("patients.edit") ? (
+                <Link to={`/patients/${patient.id}/edit`} role="menuitem" className={ITEM} onClick={close}>
+                  Editar
+                </Link>
+              ) : null}
+              {canSeeClinical ? (
+                <Link to={`/patients/${patient.id}/clinical`} role="menuitem" className={ITEM} onClick={close}>
+                  Alertas clínicos
+                </Link>
+              ) : null}
+              {patient.is_active && hasPermission("patients.delete") ? (
                 <button
                   type="button"
                   role="menuitem"
-                  className="flex w-full border-t border-slate-100 px-4 py-2.5 text-left text-sm text-red-600 hover:bg-red-50"
+                  className={`${ITEM} border-t border-border text-red-700 dark:text-red-400`}
                   onClick={() => {
                     close();
                     onDeactivate(patient);
                   }}
                 >
-                  Desativar
+                  Desactivar
                 </button>
-              )
-            : hasPermission("patients.edit") &&
-              onActivate && (
+              ) : null}
+              {!patient.is_active && hasPermission("patients.edit") ? (
                 <button
                   type="button"
                   role="menuitem"
-                  className="flex w-full border-t border-slate-100 px-4 py-2.5 text-left text-sm text-primary-600 hover:bg-primary-50"
+                  className={`${ITEM} border-t border-border`}
                   onClick={() => {
                     close();
                     onActivate(patient.id);
                   }}
                 >
-                  Ativar
+                  Activar
                 </button>
-              )}
-        </div>
-      )}
-    </div>
+              ) : null}
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
   );
 }
 
