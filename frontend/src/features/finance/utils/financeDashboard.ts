@@ -36,3 +36,17 @@ export function parseCashFlow(fluxo: Record<string, unknown>): CashFlowData {
 export function formatFinanceCurrency(value: number): string {
   return `${value.toLocaleString("pt-PT")} FCFA`;
 }
+
+/** Igual a DESPESA_CATEGORIAS no backend (apps/finance/constants.py). */
+export const EXPENSE_CATEGORY_LABELS: Record<string, string> = {
+  MEDICAMENTOS: "Medicamentos",
+  EQUIPAMENTOS: "Equipamentos",
+  MATERIAL_CLINICO: "Material clínico",
+  ENERGIA: "Energia",
+  INTERNET: "Internet",
+  AGUA: "Água",
+  SALARIOS: "Salários",
+  MANUTENCAO: "Manutenção",
+  LIMPEZA: "Limpeza",
+  OUTROS: "Outros",
+};

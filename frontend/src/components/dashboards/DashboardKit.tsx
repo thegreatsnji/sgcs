@@ -5,7 +5,7 @@ import { Skeleton } from "@/design-system";
 
 import { formatTime, type Metric, type Tone } from "./metrics";
 
-type Columns = 2 | 4 | 5;
+type Columns = 2 | 3 | 4 | 5;
 
 const TONE_CLASS: Record<Tone, string> = {
   default: "text-text",
@@ -15,6 +15,7 @@ const TONE_CLASS: Record<Tone, string> = {
 
 const COLUMNS_CLASS: Record<Columns, string> = {
   2: "",
+  3: "lg:grid-cols-3",
   4: "lg:grid-cols-4",
   5: "lg:grid-cols-5",
 };
