@@ -12,7 +12,8 @@ function optionalInt(min: number, max: number, fieldLabel: string) {
     .max(max, `${fieldLabel}: o valor máximo é ${max}.`);
 
   return z
-    .union([z.string(), z.number(), z.undefined(), z.null()])
+    // Um campo numérico vazio chega como NaN (valueAsNumber) e conta como não preenchido.
+    .union([z.string(), z.number(), z.nan(), z.undefined(), z.null()])
     .transform((val) => {
       if (val === "" || val === null || val === undefined) return undefined;
       const n = Number(val);
@@ -76,7 +77,7 @@ export const quickPatientSchema = z
 
 export const triageSchema = z.object({
   age_at_check_in: optionalInt(0, 120, "Idade"),
-  weight: z.coerce.number().positive("O peso deve ser superior a zero."),
+  weight: z.coerce.number({ message: "Indique o peso." }).positive("O peso deve ser superior a zero."),
   height_cm: optionalInt(30, 250, "Altura"),
   race: z.string().max(80).optional(),
   temperature: z.coerce

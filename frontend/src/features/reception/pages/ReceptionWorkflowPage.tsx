@@ -219,6 +219,7 @@ export function ReceptionWorkflowPage() {
       {step === 2 && patientId && (
         <div className="space-y-4">
           <TriageCheckInWizard
+            key={patientSummary?.id ?? "a-carregar"}
             initialPatientId={patientId}
             initialPatientSummary={patientSummary}
             hideProgressNav
