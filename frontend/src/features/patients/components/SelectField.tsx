@@ -23,14 +23,14 @@ export function SelectField({
   return (
     <div className="space-y-1">
       {label && (
-        <label htmlFor={selectId} className="block text-sm font-medium text-slate-700">
+        <label htmlFor={selectId} className="block text-sm font-medium text-text">
           {label}
         </label>
       )}
       <select
         id={selectId}
-        className={`w-full rounded-lg border px-3 py-2 text-sm outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-100 ${
-          error ? "border-red-500" : "border-slate-300"
+        className={`w-full rounded-lg border bg-surface px-3 py-2 text-sm text-text outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-100 ${
+          error ? "border-red-500" : "border-border"
         } ${className}`}
         {...props}
       >
@@ -42,7 +42,7 @@ export function SelectField({
         ))}
       </select>
       {error && <p className="text-xs text-red-600">{error}</p>}
-      {hint && !error && <p className="text-xs text-slate-500">{hint}</p>}
+      {hint && !error && <p className="text-xs text-text-muted">{hint}</p>}
     </div>
   );
 }

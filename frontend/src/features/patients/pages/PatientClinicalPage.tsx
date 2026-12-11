@@ -2,20 +2,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 
-import {
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  Table,
-  useToast,
-} from "@/design-system";
+import { DashboardPage, Panel, PanelNote, RowsSkeleton } from "@/components/dashboards/DashboardKit";
+import { Button, ErrorState, Modal, Table, useToast } from "@/design-system";
 import { AllergyFormModal } from "@/features/patients/components/AllergyFormModal";
 import { AllergyAlertBanner } from "@/features/patients/components/AllergyAlertBanner";
 import { ChronicDiseaseFormModal } from "@/features/patients/components/ChronicDiseaseFormModal";
 import { ObservationFormModal } from "@/features/patients/components/ObservationFormModal";
+import { Records } from "@/features/patients/components/Records";
 import { PatientProfileShell } from "@/features/patients/components/PatientProfileShell";
 import {
   ALLERGY_SEVERITY_LABELS,
@@ -40,22 +33,24 @@ export function PatientClinicalPage() {
   const [diseaseModal, setDiseaseModal] = useState<PatientChronicDisease | null | "new">(null);
   const [observationModal, setObservationModal] = useState<PatientObservation | null | "new">(null);
 
-  const { data: patient, isLoading: patientLoading } = useQuery({
+  const [allergyToRemove, setAllergyToRemove] = useState<PatientAllergy | null>(null);
+
+  const { data: patient, isError: patientFailed, refetch: refetchPatient } = useQuery({
     queryKey: ["patient", id],
     queryFn: () => patientsService.get(patientId),
   });
 
-  const { data: allergies, isLoading: allergiesLoading, isError, refetch } = useQuery({
+  const allergies = useQuery({
     queryKey: ["patient-allergies", id],
     queryFn: () => patientsService.listAllergies(patientId),
   });
 
-  const { data: diseases } = useQuery({
+  const diseases = useQuery({
     queryKey: ["patient-chronic-diseases", id],
     queryFn: () => patientsService.listChronicDiseases(patientId),
   });
 
-  const { data: observations } = useQuery({
+  const observations = useQuery({
     queryKey: ["patient-observations", id],
     queryFn: () => patientsService.listObservations(patientId),
   });
@@ -129,154 +124,214 @@ export function PatientClinicalPage() {
     mutationFn: (allergyId: number) => patientsService.deleteAllergy(patientId, allergyId),
     onSuccess: () => {
       showToast("Alergia removida.", "success");
+      setAllergyToRemove(null);
       invalidateClinical();
     },
     onError: (error) => showToast(getApiErrorMessage(error), "error"),
   });
 
-  if (patientLoading || allergiesLoading) return <LoadingState message="A carregar ficha clínica..." />;
-  if (isError || !patient) {
-    return <ErrorState message="Não foi possível carregar a ficha clínica." onRetry={() => void refetch()} />;
+  if (!patient) {
+    return patientFailed ? (
+      <ErrorState message="Não foi possível carregar o paciente." onRetry={() => void refetchPatient()} />
+    ) : (
+      <DashboardPage>
+        <Panel title="A carregar a ficha clínica…">
+          <RowsSkeleton />
+        </Panel>
+      </DashboardPage>
+    );
   }
 
-  const allergyRows = allergies?.results ?? [];
-  const diseaseRows = diseases?.results ?? [];
-  const observationRows = observations?.results ?? [];
-  const canEditClinical = hasPermission("appointments.clinical");
-  const canEdit = canEditClinical;
+  const canEdit = hasPermission("appointments.clinical");
+  // O servidor devolve listas vazias a quem não pode ler: não confundir com «sem registos».
+  const canRead = canEdit || hasPermission("appointments.clinical_read");
 
   return (
     <PatientProfileShell patient={patient}>
-      {!canEdit && (
-        <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
-          Vista operacional: alergias visíveis para segurança no balcão. Edição clínica e conteúdo
-          médico detalhado estão reservados à equipa clínica.
-        </div>
-      )}
+      <AllergyAlertBanner allergies={allergies.data?.results ?? []} />
 
-      <AllergyAlertBanner allergies={allergyRows} />
-
-      <Card
+      <Panel
         title="Alergias"
-        footer={
+        action={
           canEdit ? (
-            <Button onClick={() => setAllergyModal("new")}>Registar alergia</Button>
-          ) : undefined
+            <Button size="sm" onClick={() => setAllergyModal("new")}>
+              Registar alergia
+            </Button>
+          ) : null
         }
       >
-        {allergyRows.length === 0 ? (
-          <EmptyState title="Sem alergias" description="Não existem alergias registadas." />
+        <Records query={allergies} failure="Não foi possível carregar as alergias.">
+          {(rows) => (
+            <Table<PatientAllergy>
+              flush
+              emptyMessage="Nenhuma alergia registada."
+              getRowKey={(row) => row.id}
+              data={rows}
+              columns={[
+                {
+                  key: "allergen",
+                  header: "Alergénio",
+                  render: (row) => <span className="font-medium">{row.allergen}</span>,
+                },
+                {
+                  key: "severity",
+                  header: "Severidade",
+                  render: (row) => (
+                    <span
+                      className={
+                        row.severity === "GRAVE" || row.severity === "ANAFILAXIA"
+                          ? "font-semibold text-red-700 dark:text-red-400"
+                          : ""
+                      }
+                    >
+                      {ALLERGY_SEVERITY_LABELS[row.severity]}
+                    </span>
+                  ),
+                },
+                { key: "reaction", header: "Reacção", render: (row) => row.reaction || "—" },
+                {
+                  key: "diagnosed_at",
+                  header: "Diagnosticada em",
+                  render: (row) => formatDisplayDate(row.diagnosed_at),
+                },
+                ...(canEdit
+                  ? [
+                      {
+                        key: "actions",
+                        header: "Acções",
+                        render: (row: PatientAllergy) => (
+                          <div className="flex gap-2">
+                            <Button size="sm" variant="outline" onClick={() => setAllergyModal(row)}>
+                              Editar
+                            </Button>
+                            <Button size="sm" variant="outline" onClick={() => setAllergyToRemove(row)}>
+                              Remover
+                            </Button>
+                          </div>
+                        ),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          )}
+        </Records>
+      </Panel>
+
+      <Panel
+        title="Doenças crónicas"
+        action={
+          canEdit ? (
+            <Button size="sm" onClick={() => setDiseaseModal("new")}>
+              Registar doença
+            </Button>
+          ) : null
+        }
+      >
+        {canRead ? (
+          <Records query={diseases} failure="Não foi possível carregar as doenças crónicas.">
+            {(rows) => (
+              <Table<PatientChronicDisease>
+                flush
+                emptyMessage="Nenhuma doença crónica registada."
+                getRowKey={(row) => row.id}
+                data={rows}
+                columns={[
+                  {
+                    key: "disease_name",
+                    header: "Doença",
+                    render: (row) => <span className="font-medium">{row.disease_name}</span>,
+                  },
+                  { key: "icd_code", header: "CID", render: (row) => row.icd_code || "—" },
+                  {
+                    key: "status",
+                    header: "Estado",
+                    render: (row) => CHRONIC_DISEASE_STATUS_LABELS[row.status],
+                  },
+                  {
+                    key: "diagnosed_at",
+                    header: "Diagnosticada em",
+                    render: (row) => formatDisplayDate(row.diagnosed_at),
+                  },
+                  ...(canEdit
+                    ? [
+                        {
+                          key: "actions",
+                          header: "Acções",
+                          render: (row: PatientChronicDisease) => (
+                            <Button size="sm" variant="outline" onClick={() => setDiseaseModal(row)}>
+                              Editar
+                            </Button>
+                          ),
+                        },
+                      ]
+                    : []),
+                ]}
+              />
+            )}
+          </Records>
         ) : (
-          <Table<PatientAllergy>
-            getRowKey={(row) => row.id}
-            data={allergyRows}
-            columns={[
-              { key: "allergen", header: "Alergénio" },
-              {
-                key: "severity",
-                header: "Severidade",
-                render: (row) => ALLERGY_SEVERITY_LABELS[row.severity],
-              },
-              { key: "reaction", header: "Reação" },
-              {
-                key: "diagnosed_at",
-                header: "Diagnosticado em",
-                render: (row) => formatDisplayDate(row.diagnosed_at),
-              },
-              {
-                key: "actions",
-                header: "Ações",
-                render: (row) =>
-                  canEdit ? (
-                    <div className="flex gap-2">
-                      <Button size="sm" variant="outline" onClick={() => setAllergyModal(row)}>
+          <PanelNote>Reservado à equipa clínica.</PanelNote>
+        )}
+      </Panel>
+
+      <Panel
+        title="Observações"
+        description={canRead ? undefined : "Só as administrativas; as restantes são reservadas à equipa clínica."}
+        action={
+          canEdit ? (
+            <Button size="sm" onClick={() => setObservationModal("new")}>
+              Nova observação
+            </Button>
+          ) : null
+        }
+      >
+        <Records query={observations} failure="Não foi possível carregar as observações.">
+          {(rows) =>
+            rows.length === 0 ? (
+              <PanelNote>Nenhuma observação registada.</PanelNote>
+            ) : (
+              <ul className="divide-y divide-border px-5">
+                {rows.map((observation) => (
+                  <li key={observation.id} className="flex items-start justify-between gap-4 py-4">
+                    <div className="min-w-0 text-sm">
+                      <p className="text-text-muted">
+                        {OBSERVATION_TYPE_LABELS[observation.observation_type]}
+                        {observation.is_pinned ? (
+                          <span className="font-medium text-text"> · Fixada</span>
+                        ) : null}
+                        {observation.created_by?.full_name ? ` · ${observation.created_by.full_name}` : ""}
+                      </p>
+                      <p className="mt-1 break-words whitespace-pre-line text-text">{observation.content}</p>
+                    </div>
+                    {canEdit ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="shrink-0"
+                        onClick={() => setObservationModal(observation)}
+                      >
                         Editar
                       </Button>
-                      <Button size="sm" variant="danger" onClick={() => deleteAllergy.mutate(row.id)}>
-                        Remover
-                      </Button>
-                    </div>
-                  ) : null,
-              },
-            ]}
-          />
-        )}
-      </Card>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )
+          }
+        </Records>
+      </Panel>
 
-      <Card
-        title="Doenças crónicas"
-        footer={
-          canEdit ? (
-            <Button onClick={() => setDiseaseModal("new")}>Registar doença</Button>
-          ) : undefined
-        }
-      >
-        {diseaseRows.length === 0 ? (
-          <EmptyState title="Sem doenças crónicas" description="Não existem registos clínicos." />
-        ) : (
-          <Table<PatientChronicDisease>
-            getRowKey={(row) => row.id}
-            data={diseaseRows}
-            columns={[
-              { key: "disease_name", header: "Doença" },
-              { key: "icd_code", header: "CID" },
-              {
-                key: "status",
-                header: "Estado",
-                render: (row) => CHRONIC_DISEASE_STATUS_LABELS[row.status],
-              },
-              {
-                key: "diagnosed_at",
-                header: "Diagnosticado em",
-                render: (row) => formatDisplayDate(row.diagnosed_at),
-              },
-              {
-                key: "actions",
-                header: "Ações",
-                render: (row) =>
-                  canEdit ? (
-                    <Button size="sm" variant="outline" onClick={() => setDiseaseModal(row)}>
-                      Editar
-                    </Button>
-                  ) : null,
-              },
-            ]}
-          />
-        )}
-      </Card>
-
-      <Card
-        title="Observações"
-        footer={
-          canEdit ? (
-            <Button onClick={() => setObservationModal("new")}>Nova observação</Button>
-          ) : undefined
-        }
-      >
-        {observationRows.length === 0 ? (
-          <EmptyState title="Sem observações" description="Ainda não foram registadas observações." />
-        ) : (
-          <div className="space-y-3">
-            {observationRows.map((observation) => (
-              <div key={observation.id} className="rounded-lg border border-slate-200 p-4">
-                <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <Badge variant="info">{OBSERVATION_TYPE_LABELS[observation.observation_type]}</Badge>
-                  {observation.is_pinned && <Badge variant="warning">Fixada</Badge>}
-                </div>
-                <p className="text-sm text-slate-700">{observation.content}</p>
-                {canEdit && (
-                  <div className="mt-3">
-                    <Button size="sm" variant="outline" onClick={() => setObservationModal(observation)}>
-                      Editar
-                    </Button>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
-
+      <Modal
+        open={allergyToRemove !== null}
+        title="Remover alergia"
+        description={`Remover a alergia a ${allergyToRemove?.allergen} da ficha de ${patient.full_name}? Deixa de aparecer nos avisos a toda a equipa.`}
+        confirmLabel={deleteAllergy.isPending ? "A remover…" : "Remover alergia"}
+        confirmVariant="danger"
+        confirmDisabled={deleteAllergy.isPending}
+        onConfirm={() => allergyToRemove && deleteAllergy.mutate(allergyToRemove.id)}
+        onClose={() => setAllergyToRemove(null)}
+      />
       <AllergyFormModal
         open={allergyModal !== null}
         initial={allergyModal && allergyModal !== "new" ? allergyModal : null}

@@ -223,9 +223,9 @@ export function PatientsListPage() {
         title="Desactivar paciente"
         description={`Confirma que quer desactivar ${deactivateTarget?.full_name}? Pode voltar a activar mais tarde.`}
         confirmLabel={deactivateMutation.isPending ? "A desactivar…" : "Desactivar"}
-        onConfirm={() => {
-          if (deactivateTarget && !deactivateMutation.isPending) deactivateMutation.mutate(deactivateTarget.id);
-        }}
+        confirmVariant="danger"
+        confirmDisabled={deactivateMutation.isPending}
+        onConfirm={() => deactivateTarget && deactivateMutation.mutate(deactivateTarget.id)}
         onClose={() => setDeactivateTarget(null)}
       />
     </DashboardPage>

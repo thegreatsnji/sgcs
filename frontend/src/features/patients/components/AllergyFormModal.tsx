@@ -67,7 +67,8 @@ export function AllergyFormModal({
       open={open}
       title={initial ? "Editar alergia" : "Registar alergia"}
       cancelLabel="Cancelar"
-      confirmLabel={isSubmitting ? "A guardar..." : "Guardar"}
+      confirmLabel={isSubmitting ? "A guardar…" : "Guardar"}
+      confirmDisabled={isSubmitting}
       onClose={onClose}
       onConfirm={handleSubmit(onSubmit)}
     >
@@ -81,7 +82,7 @@ export function AllergyFormModal({
           )}
           {...register("severity")}
         />
-        <Input label="Reação" error={errors.reaction?.message} {...register("reaction")} />
+        <Input label="Reacção" error={errors.reaction?.message} {...register("reaction")} />
         <Input
           label="Diagnosticado em"
           placeholder="DD/MM/AAAA"

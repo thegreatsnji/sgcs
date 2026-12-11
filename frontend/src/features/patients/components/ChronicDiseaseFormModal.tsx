@@ -67,7 +67,8 @@ export function ChronicDiseaseFormModal({
       open={open}
       title={initial ? "Editar doença crónica" : "Registar doença crónica"}
       cancelLabel="Cancelar"
-      confirmLabel={isSubmitting ? "A guardar..." : "Guardar"}
+      confirmLabel={isSubmitting ? "A guardar…" : "Guardar"}
+      confirmDisabled={isSubmitting}
       onClose={onClose}
       onConfirm={handleSubmit(onSubmit)}
     >

@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 
 import { Input, Modal } from "@/design-system";
@@ -38,28 +39,28 @@ export function DocumentUploadModal({
     },
   });
 
-  const submit = handleSubmit((data) => {
-    onSubmit(data);
-    reset();
-  });
+  // Limpa ao abrir, e não ao enviar: se o envio falhar, o que foi preenchido mantém-se.
+  useEffect(() => {
+    if (open) reset();
+  }, [open, reset]);
 
   return (
     <Modal
       open={open}
       title="Carregar documento"
-      description="Selecione o ficheiro e preencha os metadados."
+      description="Escolha o ficheiro e identifique o documento."
       cancelLabel="Cancelar"
-      confirmLabel={isSubmitting ? "A carregar..." : "Carregar"}
-      onClose={() => {
-        reset();
-        onClose();
-      }}
-      onConfirm={submit}
+      confirmLabel={isSubmitting ? "A carregar…" : "Carregar"}
+      confirmDisabled={isSubmitting}
+      onClose={onClose}
+      onConfirm={handleSubmit(onSubmit)}
     >
       <form className="grid gap-4" onSubmit={(event) => event.preventDefault()}>
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-slate-700">Ficheiro</label>
-          <input type="file" className="block w-full text-sm" {...register("file")} />
+          <label htmlFor="document-file" className="mb-1.5 block text-sm font-medium text-text">
+            Ficheiro
+          </label>
+          <input id="document-file" type="file" className="block w-full text-sm text-text" {...register("file")} />
           {errors.file?.message && <p className="mt-1 text-xs text-red-600">{errors.file.message}</p>}
         </div>
         <SelectField

@@ -61,7 +61,8 @@ export function ObservationFormModal({
       open={open}
       title={initial ? "Editar observação" : "Nova observação"}
       cancelLabel="Cancelar"
-      confirmLabel={isSubmitting ? "A guardar..." : "Guardar"}
+      confirmLabel={isSubmitting ? "A guardar…" : "Guardar"}
+      confirmDisabled={isSubmitting}
       onClose={onClose}
       onConfirm={handleSubmit(onSubmit)}
     >
@@ -75,16 +76,19 @@ export function ObservationFormModal({
           {...register("observation_type")}
         />
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-slate-700">Conteúdo</label>
+          <label htmlFor="observation-content" className="mb-1.5 block text-sm font-medium text-text">
+            Conteúdo
+          </label>
           <textarea
-            className={`min-h-28 w-full rounded-lg border px-3 py-2 text-sm outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-100 ${
-              errors.content ? "border-red-500" : "border-slate-300"
+            id="observation-content"
+            className={`min-h-28 w-full rounded-lg border bg-surface px-3 py-2 text-sm text-text outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-900 ${
+              errors.content ? "border-red-500" : "border-border"
             }`}
             {...register("content")}
           />
           {errors.content?.message && <p className="mt-1 text-xs text-red-600">{errors.content.message}</p>}
         </div>
-        <label className="flex items-center gap-2 text-sm text-slate-700">
+        <label className="flex items-center gap-2 text-sm text-text">
           <input type="checkbox" {...register("is_pinned")} />
           Fixar no topo
         </label>

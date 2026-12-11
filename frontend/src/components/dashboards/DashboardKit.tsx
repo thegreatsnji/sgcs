@@ -99,12 +99,15 @@ export function Panel({
   title,
   description,
   links = [],
+  action,
   className = "",
   children,
 }: {
   title: string;
   description?: string;
   links?: Array<{ to: string; label: string }>;
+  /** Botão no cabeçalho do painel. */
+  action?: ReactNode;
   className?: string;
   children: ReactNode;
 }) {
@@ -124,6 +127,7 @@ export function Panel({
             ))}
           </div>
         ) : null}
+        {action}
       </div>
       {children}
     </section>

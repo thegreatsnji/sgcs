@@ -8,6 +8,10 @@ export interface ModalProps {
   children?: ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
+  /** "danger" para acções que removem ou desactivam. */
+  confirmVariant?: "primary" | "danger";
+  /** Enquanto o pedido está a ser enviado, para não o repetir. */
+  confirmDisabled?: boolean;
   onConfirm?: () => void;
   onClose: () => void;
 }
@@ -19,6 +23,8 @@ export function Modal({
   children,
   confirmLabel = "Confirmar",
   cancelLabel = "Cancelar",
+  confirmVariant = "primary",
+  confirmDisabled = false,
   onConfirm,
   onClose,
 }: ModalProps) {
@@ -42,7 +48,7 @@ export function Modal({
             {cancelLabel}
           </Button>
           {onConfirm && (
-            <Button variant="primary" onClick={onConfirm}>
+            <Button variant={confirmVariant} disabled={confirmDisabled} onClick={onConfirm}>
               {confirmLabel}
             </Button>
           )}
