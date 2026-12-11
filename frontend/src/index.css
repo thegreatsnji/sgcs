@@ -4,6 +4,20 @@
 /* Class-based dark mode (ThemeContext toggles .dark on <html>) */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Login: duas colunas em ecrãs largos e em telemóveis na horizontal */
+@custom-variant auth-split {
+  @media (min-width: 64rem), ((min-width: 40rem) and (max-height: 35rem)) {
+    @slot;
+  }
+}
+
+/* Login: espaçamento folgado só quando há altura suficiente */
+@custom-variant auth-roomy {
+  @media ((min-width: 40rem) and (min-height: 57.5rem)), ((min-width: 64rem) and (min-height: 35rem)) {
+    @slot;
+  }
+}
+
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 
