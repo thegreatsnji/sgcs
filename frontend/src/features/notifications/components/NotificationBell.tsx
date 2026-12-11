@@ -23,7 +23,7 @@ export function NotificationBell() {
     <div className="relative">
       <button
         type="button"
-        className="relative rounded-xl p-2.5 text-slate-500 transition hover:bg-slate-100 focus-ring"
+        className="relative rounded-lg p-2.5 text-text-muted transition hover:bg-surface-muted focus-ring"
         aria-label="Notificações"
         onClick={() => setAberto((v) => !v)}
       >

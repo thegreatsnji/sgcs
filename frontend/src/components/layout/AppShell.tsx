@@ -14,7 +14,7 @@ export function AppShell({ children }: AppShellProps) {
   return (
     <div className="flex min-h-screen bg-surface-muted">
       {/* Desktop sidebar */}
-      <div className="app-chrome hidden shrink-0 lg:block">
+      <div className="app-chrome sticky top-0 hidden h-dvh shrink-0 lg:block">
         <AppSidebar collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
       </div>
 

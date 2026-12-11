@@ -2,6 +2,7 @@ import { memo, useMemo } from "react";
 import { NavLink } from "react-router-dom";
 
 import {
+  IconBell,
   IconBilling,
   IconCalendar,
   IconChevronLeft,
@@ -10,7 +11,9 @@ import {
   IconLogo,
   IconLogout,
   IconPatients,
+  IconReports,
   IconSettings,
+  IconStock,
 } from "@/components/icons";
 import { buildSidebarConfig } from "@/constants/navigation";
 import { useAuth } from "@/contexts/AuthContext";
@@ -33,7 +36,9 @@ function AppSidebarComponent({ collapsed, onToggle }: AppSidebarProps) {
       lab: <IconLab />,
       billing: <IconBilling />,
       settings: <IconSettings />,
-      bell: <IconDashboard />,
+      bell: <IconBell />,
+      reports: <IconReports />,
+      stock: <IconStock />,
     }),
     [],
   );
@@ -44,9 +49,9 @@ function AppSidebarComponent({ collapsed, onToggle }: AppSidebarProps) {
   );
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all focus-ring ${
+    `group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-ring ${
       isActive
-        ? "bg-primary-600 text-white shadow-md shadow-primary-600/25"
+        ? "bg-primary-50 font-semibold text-primary-700 dark:text-primary-300"
         : "text-text-muted hover:bg-surface-muted hover:text-text"
     } ${collapsed ? "justify-center px-2" : ""}`;
 
@@ -57,7 +62,7 @@ function AppSidebarComponent({ collapsed, onToggle }: AppSidebarProps) {
       }`}
       aria-label="Navegação principal"
     >
-      <div className={`flex items-center gap-3 border-b border-border-subtle p-4 ${collapsed ? "justify-center" : ""}`}>
+      <div className={`flex items-center h-16 shrink-0 gap-3 border-b border-border px-4 ${collapsed ? "justify-center" : ""}`}>
         <IconLogo className="h-9 w-9 shrink-0" />
         {!collapsed && (
           <div className="min-w-0">

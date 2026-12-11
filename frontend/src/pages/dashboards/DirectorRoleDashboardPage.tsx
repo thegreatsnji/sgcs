@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 
-import { Card, ErrorState } from "@/design-system";
+import { ErrorState, Skeleton } from "@/design-system";
 import { formatCurrency } from "@/features/billing/utils/formatBilling";
 import {
   dashboardService,
@@ -22,50 +22,141 @@ function formatPeriodoLabel(inicio: string, fim: string): string {
   return a === b ? a : `${a} a ${b}`;
 }
 
-function SectionCard<T>({
+const PERIODOS: ReadonlyArray<readonly [PeriodoModo, string]> = [
+  ["hoje", "Hoje"],
+  ["semana", "Esta semana"],
+  ["mes", "Este mês"],
+  ["personalizado", "Personalizado"],
+];
+
+type Tone = "default" | "warning" | "danger";
+
+const TONE_CLASS: Record<Tone, string> = {
+  default: "text-text",
+  warning: "text-amber-700 dark:text-amber-400",
+  danger: "text-red-700 dark:text-red-400",
+};
+
+/** A cor só aparece quando há algo a tratar; a zero, o número fica neutro. */
+function toneIf(value: number, tone: Tone): Tone {
+  return value > 0 ? tone : "default";
+}
+
+interface Metric {
+  label: string;
+  value: string | number;
+  hint?: string;
+  tone?: Tone;
+}
+
+/** Secção do painel: título, ligações e os três estados (a carregar, erro, dados). */
+function Panel<T>({
   title,
+  description,
+  links = [],
   section,
+  skeleton,
   children,
 }: {
   title: string;
+  description?: string;
+  links?: Array<{ to: string; label: string }>;
   section: DirectorSection<T> | undefined;
+  skeleton: ReactNode;
   children: (data: T) => ReactNode;
 }) {
-  if (!section) {
-    return (
-      <Card title={title}>
-        <p className="animate-pulse text-sm text-slate-400">A carregar…</p>
-      </Card>
-    );
-  }
-  if (!section.ok) {
-    return (
-      <Card title={title}>
-        <p className="text-sm text-slate-600">{section.error ?? "Não foi possível carregar este indicador."}</p>
-      </Card>
-    );
-  }
-  return <Card title={title}>{children(section.data)}</Card>;
+  return (
+    <section className="overflow-hidden rounded-xl border border-border bg-surface">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-border px-5 py-4">
+        <div>
+          <h2 className="text-base font-semibold text-text">{title}</h2>
+          {description ? <p className="mt-0.5 text-sm text-text-muted">{description}</p> : null}
+        </div>
+        {links.length > 0 ? (
+          <div className="flex flex-wrap gap-x-5 gap-y-1">
+            {links.map((l) => (
+              <Link
+                key={l.to}
+                to={l.to}
+                className="rounded text-sm font-medium text-primary-700 hover:underline focus-ring dark:text-primary-400"
+              >
+                {l.label}
+              </Link>
+            ))}
+          </div>
+        ) : null}
+      </div>
+      {!section ? (
+        skeleton
+      ) : section.ok ? (
+        children(section.data)
+      ) : (
+        <p className="px-5 py-6 text-sm text-text-muted">
+          {section.error ?? "Não foi possível carregar este indicador."}
+        </p>
+      )}
+    </section>
+  );
 }
 
-function KpiTile({
-  label,
-  value,
-  hint,
-  tone = "default",
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  tone?: "default" | "amber" | "emerald";
-}) {
-  const toneClass =
-    tone === "amber" ? "text-amber-800" : tone === "emerald" ? "text-emerald-800" : "text-slate-900";
+/** Indicadores lado a lado; o espaço de 1px entre células desenha as divisórias. */
+function MetricGrid({ metrics, columns }: { metrics: Metric[]; columns: 4 | 5 }) {
   return (
-    <div className="rounded-xl border border-slate-200/80 bg-white px-3 py-3 shadow-sm sm:px-4 sm:py-4">
-      <p className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase sm:text-xs">{label}</p>
-      <p className={`mt-1 text-lg font-bold tabular-nums sm:text-2xl ${toneClass}`}>{value}</p>
-      {hint ? <p className="mt-0.5 text-[11px] text-slate-500 sm:text-xs">{hint}</p> : null}
+    <dl
+      className={`grid grid-cols-2 gap-px bg-border ${columns === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}
+    >
+      {metrics.map((m) => (
+        <div
+          key={m.label}
+          className="bg-surface px-5 py-5 last:odd:col-span-2 lg:last:odd:col-span-1"
+        >
+          <dt className="text-sm text-text-muted">{m.label}</dt>
+          <dd
+            className={`mt-1 text-xl font-semibold tracking-tight tabular-nums sm:text-2xl ${TONE_CLASS[m.tone ?? "default"]}`}
+          >
+            {m.value}
+          </dd>
+          {m.hint ? <dd className="mt-1 text-xs text-text-muted">{m.hint}</dd> : null}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function MetricRows({ metrics }: { metrics: Metric[] }) {
+  return (
+    <dl className="divide-y divide-border px-5">
+      {metrics.map((m) => (
+        <div key={m.label} className="flex items-center justify-between gap-4 py-3">
+          <dt className="text-sm text-text-muted">{m.label}</dt>
+          <dd className={`text-base font-semibold tabular-nums ${TONE_CLASS[m.tone ?? "default"]}`}>
+            {m.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function GridSkeleton({ columns }: { columns: 4 | 5 }) {
+  return (
+    <div className={`grid grid-cols-2 gap-5 p-5 ${columns === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
+      {Array.from({ length: columns }, (_, i) => (
+        <div key={i}>
+          <Skeleton className="h-4 w-20" />
+          <Skeleton className="mt-2 h-7 w-28" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function RowsSkeleton() {
+  return (
+    <div className="space-y-4 p-5">
+      {Array.from({ length: 4 }, (_, i) => (
+        <Skeleton key={i} className="h-5 w-full" />
+      ))}
     </div>
   );
 }
@@ -108,81 +199,91 @@ export function DirectorRoleDashboardPage() {
       ? formatPeriodoLabel(data.periodo.data_inicio, data.periodo.data_fim)
       : null;
 
+  const aguardaDatas = modo === "personalizado" && !appliedCustom;
+  const actualizadoAs =
+    dash.dataUpdatedAt > 0
+      ? new Date(dash.dataUpdatedAt).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })
+      : null;
+
   return (
-    <div className="space-y-4 pb-8 sm:space-y-5">
-      <header className="space-y-1">
-        <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Direcção</p>
-        <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Painel de supervisão</h1>
-        <p className="text-sm text-slate-600">
-          Indicadores operacionais e financeiros. Faturado por emissão; recebido por data de pagamento.
-        </p>
-        {periodoLabel ? (
-          <p className="text-sm font-medium text-slate-800">
-            Período: <span className="tabular-nums">{periodoLabel}</span>
+    <div className="mx-auto max-w-7xl space-y-6 pb-8">
+      <header className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-text">Painel de supervisão</h1>
+          <p className="mt-1 min-h-5 text-sm text-text-muted tabular-nums">
+            {periodoLabel ? (
+              <>
+                {periodoLabel}
+                {actualizadoAs ? ` · Actualizado às ${actualizadoAs}` : null}
+              </>
+            ) : aguardaDatas ? (
+              "Indique as datas e prima Aplicar."
+            ) : null}
           </p>
-        ) : null}
+        </div>
+
+        <div
+          role="group"
+          aria-label="Período"
+          className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-surface p-1 sm:inline-flex sm:self-start xl:self-auto"
+        >
+          {PERIODOS.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={modo === id}
+              onClick={() => {
+                setModo(id);
+                if (id !== "personalizado") setAppliedCustom(null);
+              }}
+              className={`rounded-md px-3.5 py-2 text-sm font-medium transition-colors focus-ring ${
+                modo === id
+                  ? "bg-primary-600 text-white"
+                  : "text-text-muted hover:bg-surface-muted hover:text-text"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </header>
 
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            ["hoje", "Hoje"],
-            ["semana", "Esta semana"],
-            ["mes", "Este mês"],
-            ["personalizado", "Personalizado"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => {
-              setModo(id);
-              if (id !== "personalizado") setAppliedCustom(null);
-            }}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-              modo === id
-                ? "bg-slate-900 text-white"
-                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
       {modo === "personalizado" ? (
-        <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-end">
-          <label className="flex flex-1 flex-col gap-1 text-xs font-medium text-slate-600">
+        <form
+          className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 sm:flex-row sm:items-end"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setAppliedCustom({ inicio: customInicio, fim: customFim });
+          }}
+        >
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-text sm:w-52">
             Data inicial
             <input
               type="date"
               value={customInicio}
+              max={customFim || undefined}
               onChange={(e) => setCustomInicio(e.target.value)}
-              className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-900"
+              className="h-10 rounded-lg border border-border bg-surface px-3 text-sm text-text focus-ring"
             />
           </label>
-          <label className="flex flex-1 flex-col gap-1 text-xs font-medium text-slate-600">
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-text sm:w-52">
             Data final
             <input
               type="date"
               value={customFim}
+              min={customInicio || undefined}
               onChange={(e) => setCustomFim(e.target.value)}
-              className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-900"
+              className="h-10 rounded-lg border border-border bg-surface px-3 text-sm text-text focus-ring"
             />
           </label>
           <button
-            type="button"
+            type="submit"
             disabled={!customInicio || !customFim}
-            onClick={() => setAppliedCustom({ inicio: customInicio, fim: customFim })}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
+            className="h-10 rounded-lg bg-primary-600 px-5 text-sm font-medium text-white transition-colors hover:bg-primary-700 focus-ring disabled:cursor-not-allowed disabled:opacity-40"
           >
             Aplicar
           </button>
-        </div>
-      ) : null}
-
-      {modo === "personalizado" && !appliedCustom ? (
-        <p className="text-sm text-slate-600">Indique as datas e prima Aplicar.</p>
+        </form>
       ) : null}
 
       {dash.isError ? (
@@ -192,153 +293,125 @@ export function DirectorRoleDashboardPage() {
         />
       ) : null}
 
-      {/* KPIs financeiros — prioridade no 1.º ecrã */}
-      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
-        {dash.isLoading || !fin ? (
-          <>
-            {["Faturado", "Recebido", "Saldo pendente", "Reduções"].map((l) => (
-              <div key={l} className="h-[88px] animate-pulse rounded-xl bg-slate-100" />
-            ))}
-          </>
-        ) : !fin.ok ? (
-          <div className="col-span-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600 lg:col-span-4">
-            {fin.error ?? "Não foi possível carregar este indicador."}
+      {data || dash.isLoading ? (
+        <>
+          <Panel
+            title="Finanças"
+            description="Faturado por data de emissão; recebido por data de pagamento."
+            links={[
+              { to: "/billing/reducoes/pendentes", label: "Reduções pendentes" },
+              { to: "/billing/invoices", label: "Ver faturação" },
+            ]}
+            section={fin}
+            skeleton={<GridSkeleton columns={4} />}
+          >
+            {(d) => (
+              <MetricGrid
+                columns={4}
+                metrics={[
+                  { label: "Faturado", value: formatCurrency(d.total_faturado) },
+                  { label: "Recebido", value: formatCurrency(d.total_recebido) },
+                  {
+                    label: "Saldo pendente",
+                    value: formatCurrency(d.saldo_pendente),
+                    hint:
+                      d.faturas_com_saldo === 1
+                        ? "1 fatura com saldo"
+                        : `${d.faturas_com_saldo} faturas com saldo`,
+                    tone: toneIf(Number(d.saldo_pendente), "warning"),
+                  },
+                  { label: "Reduções", value: formatCurrency(d.total_reducoes) },
+                ]}
+              />
+            )}
+          </Panel>
+
+          <Panel
+            title="Atendimento"
+            links={[{ to: "/reports", label: "Ver relatórios" }]}
+            section={op}
+            skeleton={<GridSkeleton columns={5} />}
+          >
+            {(d) => (
+              <MetricGrid
+                columns={5}
+                metrics={[
+                  { label: "Utentes atendidos", value: d.utentes_atendidos, hint: "Check-ins concluídos" },
+                  { label: "Consultas", value: d.consultas },
+                  { label: "Consultas concluídas", value: d.consultas_concluidas },
+                  { label: "Em espera", value: d.consultas_em_espera, hint: "Agora" },
+                  {
+                    label: "Por concluir",
+                    value: d.consultas_por_concluir ?? 0,
+                    hint: "Abertas há mais de 3 h",
+                    tone: toneIf(d.consultas_por_concluir ?? 0, "warning"),
+                  },
+                ]}
+              />
+            )}
+          </Panel>
+
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+            <Panel title="Laboratório" section={lab} skeleton={<RowsSkeleton />}>
+              {(d) => (
+                <MetricRows
+                  metrics={[
+                    { label: "Pendentes", value: d.pedidos_pendentes },
+                    { label: "Aguardam regularização", value: d.aguardam_regularizacao },
+                    { label: "Aguardam validação", value: d.aguardam_validacao },
+                    { label: "Concluídos no período", value: d.concluidos_periodo },
+                  ]}
+                />
+              )}
+            </Panel>
+
+            <Panel
+              title="Stock de urgência"
+              links={[{ to: "/stock", label: "Ver stock" }]}
+              section={stock}
+              skeleton={<RowsSkeleton />}
+            >
+              {(d) => (
+                <MetricRows
+                  metrics={[
+                    { label: "Stock baixo", value: d.stock_baixo, tone: toneIf(d.stock_baixo, "warning") },
+                    { label: "Sem stock", value: d.sem_stock, tone: toneIf(d.sem_stock, "danger") },
+                    {
+                      label: "Próximos da validade",
+                      value: d.proximos_validade,
+                      tone: toneIf(d.proximos_validade, "warning"),
+                    },
+                    { label: "Expirados", value: d.expirados, tone: toneIf(d.expirados, "danger") },
+                  ]}
+                />
+              )}
+            </Panel>
           </div>
-        ) : (
-          <>
-            <KpiTile label="Faturado" value={formatCurrency(fin.data.total_faturado)} />
-            <KpiTile
-              label="Recebido"
-              value={formatCurrency(fin.data.total_recebido)}
-              tone="emerald"
-            />
-            <KpiTile
-              label="Saldo pendente"
-              value={formatCurrency(fin.data.saldo_pendente)}
-              hint={`${fin.data.faturas_com_saldo} faturas com saldo`}
-              tone="amber"
-            />
-            <KpiTile label="Reduções" value={formatCurrency(fin.data.total_reducoes)} />
-          </>
-        )}
-      </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
-        {dash.isLoading || !op ? (
-          <>
-            {["Utentes", "Consultas", "Concluídas", "Em espera"].map((l) => (
-              <div key={l} className="h-[72px] animate-pulse rounded-xl bg-slate-100" />
-            ))}
-          </>
-        ) : !op.ok ? (
-          <div className="col-span-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600 lg:col-span-4">
-            {op.error ?? "Não foi possível carregar este indicador."}
-          </div>
-        ) : (
-          <>
-            <KpiTile
-              label="Utentes atendidos"
-              value={String(op.data.utentes_atendidos)}
-              hint="Check-ins concluídos"
-            />
-            <KpiTile label="Consultas" value={String(op.data.consultas)} />
-            <KpiTile label="Consultas concluídas" value={String(op.data.consultas_concluidas)} />
-            <KpiTile label="Em espera" value={String(op.data.consultas_em_espera)} hint="Agora" />
-            <KpiTile
-              label="Por concluir"
-              value={String(op.data.consultas_por_concluir ?? 0)}
-              hint="Consultas abertas há mais de 3 h"
-            />
-          </>
-        )}
-      </div>
+          <Panel title="Serviços faturados" section={servicos} skeleton={<RowsSkeleton />}>
+            {(d) =>
+              d.itens.length === 0 ? (
+                <p className="px-5 py-6 text-sm text-text-muted">Sem linhas de fatura neste período.</p>
+              ) : (
+                <ul className="grid gap-x-10 px-5 py-2 sm:grid-cols-2">
+                  {d.itens.map((s) => (
+                    <li key={s.servico} className="flex items-center justify-between gap-4 py-2.5 text-sm">
+                      <span className="min-w-0 truncate text-text" title={s.servico}>
+                        {s.servico}
+                      </span>
+                      <span className="shrink-0 font-semibold text-text tabular-nums">{s.quantidade}</span>
+                    </li>
+                  ))}
+                </ul>
+              )
+            }
+          </Panel>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <SectionCard title="Laboratório" section={lab}>
-          {(d) => (
-            <dl className="grid grid-cols-2 gap-3 text-sm">
-              <div>
-                <dt className="text-slate-500">Pendentes</dt>
-                <dd className="text-lg font-semibold tabular-nums">{d.pedidos_pendentes}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Aguardam regularização</dt>
-                <dd className="text-lg font-semibold tabular-nums">{d.aguardam_regularizacao}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Aguardam validação</dt>
-                <dd className="text-lg font-semibold tabular-nums">{d.aguardam_validacao}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Concluídos no período</dt>
-                <dd className="text-lg font-semibold tabular-nums">{d.concluidos_periodo}</dd>
-              </div>
-            </dl>
-          )}
-        </SectionCard>
-
-        <SectionCard title="Stock de urgência" section={stock}>
-          {(d) => (
-            <dl className="grid grid-cols-2 gap-3 text-sm">
-              <div>
-                <dt className="text-slate-500">Stock baixo</dt>
-                <dd className="text-lg font-semibold tabular-nums">{d.stock_baixo}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Sem stock</dt>
-                <dd className="text-lg font-semibold tabular-nums">{d.sem_stock}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Próximos da validade</dt>
-                <dd className="text-lg font-semibold tabular-nums">{d.proximos_validade}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Expirados</dt>
-                <dd className="text-lg font-semibold tabular-nums text-red-700">{d.expirados}</dd>
-              </div>
-            </dl>
-          )}
-        </SectionCard>
-      </div>
-
-      <SectionCard title="Serviços faturados" section={servicos}>
-        {(d) =>
-          d.itens.length === 0 ? (
-            <p className="text-sm text-slate-500">Sem linhas de fatura neste período.</p>
-          ) : (
-            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {d.itens.map((s) => (
-                <li
-                  key={s.servico}
-                  className="flex justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm"
-                >
-                  <span className="truncate font-medium text-slate-800">{s.servico}</span>
-                  <span className="shrink-0 tabular-nums text-slate-600">{s.quantidade}×</span>
-                </li>
-              ))}
-            </ul>
-          )
-        }
-      </SectionCard>
-
-      <p className="text-xs text-slate-500">
-        Despesas e lucro não estão neste painel enquanto o fluxo de despesas não estiver validado no piloto.
-      </p>
-
-      <div className="flex flex-wrap gap-3 text-sm">
-        <Link to="/reports" className="font-medium text-primary-700 hover:underline">
-          Relatórios
-        </Link>
-        <Link to="/billing/invoices" className="font-medium text-primary-700 hover:underline">
-          Faturação
-        </Link>
-        <Link to="/billing/reducoes/pendentes" className="font-medium text-primary-700 hover:underline">
-          Reduções pendentes
-        </Link>
-        <Link to="/stock" className="font-medium text-primary-700 hover:underline">
-          Stock
-        </Link>
-      </div>
+          <p className="text-xs text-text-muted">
+            Despesas e lucro não estão neste painel enquanto o fluxo de despesas não estiver validado no piloto.
+          </p>
+        </>
+      ) : null}
     </div>
   );
 }

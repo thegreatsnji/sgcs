@@ -1,7 +1,7 @@
 import { memo, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { IconLogout, IconMenu, IconSearch, IconUser } from "@/components/icons";
+import { IconLogout, IconMenu, IconMoon, IconSearch, IconSun, IconUser } from "@/components/icons";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -21,7 +21,7 @@ function TopHeaderComponent({ onMenuClick }: TopHeaderProps) {
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-surface/90 backdrop-blur-md">
-      <div className="flex h-16 items-center gap-4 px-4 lg:px-6">
+      <div className="flex h-16 items-center gap-4 px-4 lg:px-8">
         <button
           type="button"
           onClick={onMenuClick}
@@ -43,7 +43,7 @@ function TopHeaderComponent({ onMenuClick }: TopHeaderProps) {
               }
             }}
             placeholder="Procurar pacientes, médicos ou exames..."
-            className="h-11 w-full rounded-2xl border border-border bg-surface-muted pr-4 pl-11 text-sm text-text placeholder:text-text-muted transition focus:border-primary-300 focus:bg-surface focus:ring-2 focus:ring-primary-100 focus:outline-none dark:focus:ring-primary-900"
+            className="h-10 w-full rounded-lg border border-border bg-surface-muted pr-4 pl-11 text-sm text-text placeholder:text-text-muted transition focus:border-primary-300 focus:bg-surface focus:ring-2 focus:ring-primary-100 focus:outline-none dark:focus:ring-primary-900"
             aria-label="Pesquisa global"
           />
         </div>
@@ -54,10 +54,11 @@ function TopHeaderComponent({ onMenuClick }: TopHeaderProps) {
           <button
             type="button"
             onClick={toggleTheme}
-            className="rounded-xl border border-border px-3 py-2 text-xs font-medium text-text-muted transition hover:bg-surface-muted focus-ring"
+            className="rounded-lg p-2.5 text-text-muted transition hover:bg-surface-muted focus-ring"
             aria-label={theme === "light" ? "Activar modo escuro" : "Activar modo claro"}
+            title={theme === "light" ? "Modo escuro" : "Modo claro"}
           >
-            {theme === "light" ? "Escuro" : "Claro"}
+            {theme === "light" ? <IconMoon /> : <IconSun />}
           </button>
 
           {user && (
@@ -65,7 +66,7 @@ function TopHeaderComponent({ onMenuClick }: TopHeaderProps) {
               <button
                 type="button"
                 onClick={() => setProfileOpen((v) => !v)}
-                className="flex items-center gap-3 rounded-2xl border border-border bg-surface py-1.5 pr-3 pl-1.5 transition hover:shadow-sm focus-ring"
+                className="flex items-center gap-3 rounded-lg py-1.5 pr-3 pl-1.5 transition hover:bg-surface-muted focus-ring"
                 aria-expanded={profileOpen}
                 aria-haspopup="menu"
               >

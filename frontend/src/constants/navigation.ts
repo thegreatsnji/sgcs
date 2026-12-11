@@ -34,6 +34,8 @@ export function buildSidebarConfig(
     billing: ReactNode;
     settings: ReactNode;
     bell: ReactNode;
+    reports: ReactNode;
+    stock: ReactNode;
   },
 ): SidebarConfig {
   const dashboardPath = getRoleDashboardPath(role);
@@ -49,7 +51,7 @@ export function buildSidebarConfig(
         { to: "/doctor", label: nav.doctors, icon: icons.calendar },
         { to: "/laboratory", label: nav.laboratory, icon: icons.lab },
         { to: "/billing", label: nav.billing, icon: icons.billing },
-        { to: "/reports", label: nav.reports, icon: icons.dashboard },
+        { to: "/reports", label: nav.reports, icon: icons.reports },
         { to: "/notifications", label: nav.notifications, icon: icons.bell },
       ],
       admin: {
@@ -71,7 +73,7 @@ export function buildSidebarConfig(
     return {
       main: [
         { to: dashboardPath, label: nav.dashboard, icon: icons.dashboard, end: true },
-        { to: "/reports", label: nav.reports, icon: icons.dashboard },
+        { to: "/reports", label: nav.reports, icon: icons.reports },
         ...(hasPermission("billing.view")
           ? [{ to: "/billing/invoices", label: nav.billing, icon: icons.billing }]
           : []),
@@ -79,7 +81,7 @@ export function buildSidebarConfig(
           ? [{ to: "/patients", label: nav.patients, icon: icons.patients }]
           : []),
         ...(hasPermission("pharmacy.view") || hasPermission("stock.view")
-          ? [{ to: "/stock", label: nav.pharmacyUrgent, icon: icons.lab }]
+          ? [{ to: "/stock", label: nav.pharmacyUrgent, icon: icons.stock }]
           : []),
       ],
     };
@@ -98,7 +100,7 @@ export function buildSidebarConfig(
           : []),
         { to: "/laboratory/results", label: nav.labResultsShort, icon: icons.lab },
         ...(hasPermission("pharmacy.view")
-          ? [{ to: "/stock", label: nav.pharmacyUrgent, icon: icons.lab }]
+          ? [{ to: "/stock", label: nav.pharmacyUrgent, icon: icons.stock }]
           : []),
         { to: "/consultations/history", label: nav.consultationHistory, icon: icons.calendar },
         { to: "/notifications", label: nav.notifications, icon: icons.bell },
@@ -135,7 +137,7 @@ export function buildSidebarConfig(
           ? [{ to: "/nursing/triage", label: nav.checkIn, icon: icons.patients }]
           : []),
         ...(hasPermission("pharmacy.view") || hasPermission("stock.view")
-          ? [{ to: "/stock", label: nav.pharmacyUrgent, icon: icons.lab }]
+          ? [{ to: "/stock", label: nav.pharmacyUrgent, icon: icons.stock }]
           : []),
         { to: "/patients", label: nav.patients, icon: icons.patients },
       ],
@@ -163,10 +165,10 @@ export function buildSidebarConfig(
       ...(hasPermission("laboratory.view") ? [{ to: "/laboratory", label: nav.laboratory, icon: icons.lab }] : []),
       ...(hasPermission("billing.view") ? [{ to: "/billing", label: nav.billing, icon: icons.billing }] : []),
       ...(hasPermission("pharmacy.view") || hasPermission("stock.view")
-        ? [{ to: "/stock", label: nav.pharmacyUrgent, icon: icons.lab }]
+        ? [{ to: "/stock", label: nav.pharmacyUrgent, icon: icons.stock }]
         : []),
       ...(hasPermission("finance.view") ? [{ to: "/finance", label: nav.finance, icon: icons.billing }] : []),
-      ...(hasPermission("reports.view") ? [{ to: "/reports", label: nav.reports, icon: icons.dashboard }] : []),
+      ...(hasPermission("reports.view") ? [{ to: "/reports", label: nav.reports, icon: icons.reports }] : []),
       ...(hasPermission("notifications.view") ? [{ to: "/notifications", label: nav.notifications, icon: icons.bell }] : []),
     ],
   };
