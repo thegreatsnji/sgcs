@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 
 import { IconPatients } from "@/components/icons";
 import { KpiCard } from "@/components/ui/KpiCard";
@@ -31,16 +31,29 @@ export function PatientsListPage() {
   const { showToast } = useToast();
   const { hasPermission } = usePermissions();
 
-  const [search, setSearch] = useState("");
+  const location = useLocation();
+  const headerSearch = (location.state as { search?: string } | null)?.search ?? "";
+
+  const [search, setSearch] = useState(headerSearch);
   const [gender, setGender] = useState("");
-  const [isActive, setIsActive] = useState("true");
+  const [isActive, setIsActive] = useState(headerSearch ? "" : "true");
   const [ageGroup, setAgeGroup] = useState<AgeGroup>("");
   const [page, setPage] = useState(1);
   const [deactivateTarget, setDeactivateTarget] = useState<PatientListItem | null>(null);
 
+  // Nova pesquisa na barra de topo com a lista já aberta: procurar em todos os utentes, sem filtros antigos.
+  useEffect(() => {
+    if (!headerSearch) return;
+    setSearch(headerSearch);
+    setGender("");
+    setIsActive("");
+    setAgeGroup("");
+    setPage(1);
+  }, [headerSearch, location.key]);
+
   const debouncedSearch = useDebouncedValue(search);
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, isPlaceholderData, refetch } = useQuery({
     queryKey: ["patients", page, debouncedSearch, gender, isActive],
     queryFn: () =>
       patientsService.list({
@@ -49,6 +62,8 @@ export function PatientsListPage() {
         gender: (gender as PatientListItem["gender"]) || undefined,
         is_active: isActive === "" ? undefined : isActive === "true",
       }),
+    // Mantém a lista no ecrã enquanto pesquisa; sem isto o campo perde o foco a cada letra.
+    placeholderData: keepPreviousData,
   });
 
   const { data: kpiData } = useQuery({
@@ -176,7 +191,10 @@ export function PatientsListPage() {
           />
         </div>
 
-        <div className="p-6 pt-0">
+        <div
+          className={`p-6 pt-0 transition-opacity ${isPlaceholderData ? "pointer-events-none opacity-50" : ""}`}
+          aria-busy={isPlaceholderData}
+        >
           {filteredPatients.length === 0 ? (
             <EmptyState
               title="Sem pacientes"

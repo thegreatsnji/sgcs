@@ -1,11 +1,12 @@
-import { memo, useState } from "react";
-import { Link } from "react-router-dom";
+import { memo, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
 import { IconLogout, IconMenu, IconMoon, IconSearch, IconSun, IconUser } from "@/components/icons";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { Avatar } from "@/design-system";
+import { usePermissions } from "@/hooks/usePermissions";
 
 import { ROLE_LABELS } from "@/constants/roles";
 
@@ -16,8 +17,19 @@ interface TopHeaderProps {
 function TopHeaderComponent({ onMenuClick }: TopHeaderProps) {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { hasPermission } = usePermissions();
+  const navigate = useNavigate();
   const [profileOpen, setProfileOpen] = useState(false);
   const [search, setSearch] = useState("");
+
+  const handleSearch = (event: FormEvent) => {
+    event.preventDefault();
+    const term = search.trim();
+    if (!term) return;
+    // Vai no estado da navegação, não no URL, para o nome do utente não ficar no histórico do browser.
+    navigate("/patients", { state: { search: term } });
+    setSearch("");
+  };
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-surface/90 backdrop-blur-md">
@@ -31,22 +43,20 @@ function TopHeaderComponent({ onMenuClick }: TopHeaderProps) {
           <IconMenu />
         </button>
 
-        <div className="relative hidden max-w-xl flex-1 md:block">
-          <IconSearch className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-text-muted" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && search.trim()) {
-                window.location.href = `/patients`;
-              }
-            }}
-            placeholder="Procurar pacientes, médicos ou exames..."
-            className="h-10 w-full rounded-lg border border-border bg-surface-muted pr-4 pl-11 text-sm text-text placeholder:text-text-muted transition focus:border-primary-300 focus:bg-surface focus:ring-2 focus:ring-primary-100 focus:outline-none dark:focus:ring-primary-900"
-            aria-label="Pesquisa global"
-          />
-        </div>
+        {hasPermission("patients.view") && (
+          <form role="search" onSubmit={handleSearch} className="relative hidden max-w-xl flex-1 md:block">
+            <IconSearch className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-text-muted" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              enterKeyHint="search"
+              placeholder="Procurar paciente por nome, telefone ou n.º de processo"
+              className="h-10 w-full rounded-lg border border-border bg-surface-muted pr-4 pl-11 text-sm text-ellipsis text-text placeholder:text-text-muted transition focus:border-primary-300 focus:bg-surface focus:ring-2 focus:ring-primary-100 focus:outline-none dark:focus:ring-primary-900"
+              aria-label="Procurar pacientes"
+            />
+          </form>
+        )}
 
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
           <NotificationBell />
