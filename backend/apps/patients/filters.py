@@ -32,9 +32,9 @@ class PatientFilter(django_filters.FilterSet):
 
     def filter_search(self, queryset, name, value):
         return queryset.filter(
-            Q(full_name__icontains=value)
-            | Q(first_name__icontains=value)
-            | Q(last_name__icontains=value)
+            Q(full_name__unaccent__icontains=value)
+            | Q(first_name__unaccent__icontains=value)
+            | Q(last_name__unaccent__icontains=value)
             | Q(document_number__icontains=value)
             | Q(phone__icontains=value)
             | Q(patient_number__icontains=value)

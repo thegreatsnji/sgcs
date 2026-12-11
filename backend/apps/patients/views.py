@@ -59,9 +59,9 @@ class PatientViewSet(PatientPermissionMixin, viewsets.ModelViewSet):
     pagination_class = StandardPagination
     filterset_class = PatientFilter
     search_fields = [
-        "full_name",
-        "first_name",
-        "last_name",
+        "full_name__unaccent",
+        "first_name__unaccent",
+        "last_name__unaccent",
         "document_number",
         "phone",
         "patient_number",

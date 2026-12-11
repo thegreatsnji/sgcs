@@ -34,7 +34,7 @@ class PedidoLaboratorialFilter(django_filters.FilterSet):
             return queryset
         return queryset.filter(
             Q(numero_pedido__icontains=term)
-            | Q(paciente__full_name__icontains=term)
+            | Q(paciente__full_name__unaccent__icontains=term)
             | Q(paciente__patient_number__icontains=term)
             | Q(exames__nome_exame__icontains=term)
         ).distinct()

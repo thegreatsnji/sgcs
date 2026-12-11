@@ -1,8 +1,16 @@
 """Deteção de pacientes duplicados."""
 
+import unicodedata
+
 from django.db.models import Q
 
 from apps.patients.models import Patient
+
+
+def _normalize_name(value: str) -> str:
+    """Minúsculas e sem acentos: «José» e «jose» são o mesmo nome."""
+    decomposed = unicodedata.normalize("NFKD", value.strip())
+    return "".join(c for c in decomposed if not unicodedata.combining(c)).lower()
 
 
 class DuplicateService:
@@ -26,14 +34,14 @@ class DuplicateService:
                 return [DuplicateService._to_match(p, 1.0) for p in doc_match[:5]]
 
         matches = queryset.filter(
-            Q(first_name__iexact=first_name.strip())
-            | Q(last_name__iexact=last_name.strip())
+            Q(first_name__unaccent__iexact=first_name.strip())
+            | Q(last_name__unaccent__iexact=last_name.strip())
             | Q(phone=phone)
         )
         if birth_date:
             matches = queryset.filter(birth_date=birth_date).filter(
-                Q(first_name__iexact=first_name.strip())
-                | Q(last_name__iexact=last_name.strip())
+                Q(first_name__unaccent__iexact=first_name.strip())
+                | Q(last_name__unaccent__iexact=last_name.strip())
                 | Q(phone=phone)
             )
         matches = matches[:10]
@@ -52,9 +60,9 @@ class DuplicateService:
     @staticmethod
     def _similarity_score(patient, first_name, last_name, birth_date, phone) -> float:
         score = 0.0
-        if patient.first_name.lower() == first_name.strip().lower():
+        if _normalize_name(patient.first_name) == _normalize_name(first_name):
             score += 0.35
-        if patient.last_name.lower() == last_name.strip().lower():
+        if _normalize_name(patient.last_name) == _normalize_name(last_name):
             score += 0.35
         if patient.birth_date == birth_date:
             score += 0.2
