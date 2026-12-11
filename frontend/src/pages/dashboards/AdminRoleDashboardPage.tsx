@@ -1,315 +1,250 @@
-import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-import { RoleDashboardHero } from "@/components/dashboards/RoleDashboardHero";
-import { KpiCard } from "@/components/ui/KpiCard";
-import { Badge, Card, ErrorState, SkeletonCard } from "@/design-system";
+import {
+  ActionLink,
+  DashboardHeader,
+  DashboardPage,
+  GridSkeleton,
+  MetricGrid,
+  MetricRows,
+  Panel,
+  PanelNote,
+  RowsSkeleton,
+} from "@/components/dashboards/DashboardKit";
+import type { Metric } from "@/components/dashboards/metrics";
 import { ROLE_LABELS } from "@/constants/roles";
+import { ErrorState } from "@/design-system";
 import { dashboardService } from "@/services/dashboard";
 import { settingsService } from "@/services/settings/settings.service";
-import type { AdminDashboardData } from "@/types/user-management";
 
-function statusLabel(ok: boolean | undefined) {
-  if (ok === true) return { text: "Operacional", variant: "success" as const };
-  if (ok === false) return { text: "Com falha", variant: "danger" as const };
-  return { text: "Indisponível", variant: "warning" as const };
-}
-
-function readCheck(value: unknown): { ok?: boolean; status?: string } {
-  if (value && typeof value === "object" && !Array.isArray(value)) {
-    return value as { ok?: boolean; status?: string };
-  }
-  return {};
+function statusMetric(label: string, value: unknown): Metric {
+  const check = value && typeof value === "object" ? (value as { ok?: boolean }) : {};
+  if (check.ok === true) return { label, value: "Operacional" };
+  if (check.ok === false) return { label, value: "Com falha", tone: "danger" };
+  return { label, value: "Indisponível", tone: "warning" };
 }
 
 function formatBackupDate(value: unknown): string {
-  if (typeof value === "string" && value) {
-    try {
-      return new Date(value).toLocaleString("pt-PT", {
-        day: "2-digit",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-    } catch {
-      return value;
-    }
-  }
-  return "Sem registos";
+  if (typeof value !== "string" || !value) return "Sem registos";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString("pt-PT", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
-const ROLE_COLORS = ["#2563eb", "#0ea5e9", "#10b981", "#f59e0b", "#8b5cf6", "#64748b"];
-
-const QUICK_LINKS = [
-  { to: "/admin/users", label: "Utilizadores", desc: "Criar e gerir contas" },
-  { to: "/admin/permissions", label: "Perfis e permissões", desc: "Controlo de acesso" },
-  { to: "/settings/system", label: "Monitorização", desc: "Saúde do sistema" },
-  { to: "/admin/audit", label: "Auditoria", desc: "Registo de acções" },
-  { to: "/settings/backups", label: "Cópias de segurança", desc: "Restauro e arquivo" },
-  { to: "/settings/feature-flags", label: "Funcionalidades", desc: "Activar módulos" },
-];
+function text(value: unknown): string {
+  return typeof value === "string" && value ? value : "—";
+}
 
 export function AdminRoleDashboardPage() {
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isError, refetch, dataUpdatedAt } = useQuery({
     queryKey: ["admin-dashboard"],
     queryFn: dashboardService.getAdminSummary,
     refetchInterval: 60_000,
   });
 
-  const { data: system } = useQuery({
+  const { data: system, isError: systemError } = useQuery({
     queryKey: ["settings-system-dashboard"],
     queryFn: settingsService.getSystemDashboard,
-    enabled: !isLoading,
+    refetchInterval: 60_000,
   });
 
-  if (isLoading || !data) {
-    return (
-      <div className="space-y-6">
-        <SkeletonCard />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <SkeletonCard key={i} />
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (isError) {
-    return (
-      <ErrorState
-        message="Não foi possível carregar o painel de administração."
-        onRetry={() => void refetch()}
-      />
-    );
-  }
-
   const monitor = system?.monitorizacao ?? {};
-  const database = readCheck(monitor.database);
-  const redis = readCheck(monitor.redis);
-  const celery = readCheck(monitor.celery);
-  const health = typeof monitor.health === "string" ? monitor.health : "—";
-  const version = typeof monitor.versao === "string" ? monitor.versao : "—";
-  const ambiente = typeof monitor.ambiente === "string" ? monitor.ambiente : "—";
 
-  const lastBackup = system?.backups_recentes?.[0];
-  const lastBackupLabel = formatBackupDate(lastBackup?.created_at);
-  const flagsActivas = (system?.feature_flags ?? []).filter((f) => f.activo).length;
-
-  const roleChartData = data.users_by_role.map((item) => ({
-    name: ROLE_LABELS[item.role] ?? item.role,
-    total: item.count,
-  }));
-
-  const loginChartData = (data.logins_by_day ?? []).slice(-7).map((item) => ({
-    name: item.date.slice(5),
-    total: item.count,
-  }));
+  const loginChartData = (data?.logins_by_day ?? []).slice(-7).map((item) => {
+    const [, month, day] = item.date.slice(0, 10).split("-");
+    return { name: `${day}/${month}`, total: item.count };
+  });
 
   return (
-    <div className="space-y-6">
-      <RoleDashboardHero
-        tone="slate"
-        eyebrow="Administração do sistema"
+    <DashboardPage>
+      <DashboardHeader
         title="Painel do administrador"
-        description="Utilizadores, sessões, monitorização e segurança da plataforma SauVida."
-        primaryAction={{ to: "/admin/users", label: "Gerir utilizadores" }}
-        secondaryAction={{ to: "/settings/system", label: "Monitorização" }}
+        updatedAt={dataUpdatedAt}
+        stale={isError}
+        actions={
+          <ActionLink to="/admin/users" variant="primary">
+            Gerir utilizadores
+          </ActionLink>
+        }
       />
 
-      {/* System health strip */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          { label: "Base de dados", check: database },
-          { label: "Cache", check: redis },
-          { label: "Tarefas em fundo", check: celery },
-          {
-            label: "Estado geral",
-            check: { ok: health === "ok", status: health === "ok" ? "saudável" : health },
-          },
-        ].map((item) => {
-          const badge = statusLabel(item.check.ok);
-          return (
-            <div
-              key={item.label}
-              className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm"
-            >
-              <div>
-                <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">{item.label}</p>
-                <p className="mt-1 text-sm font-semibold text-slate-900 capitalize">
-                  {item.check.status ?? badge.text}
-                </p>
-              </div>
-              <Badge variant={badge.variant}>{badge.text}</Badge>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* KPIs */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard
-          label="Utilizadores"
-          value={data.cards.total_users}
-          badge={{ text: `${data.cards.active_users} activos`, variant: "success" }}
-          trend={`${data.cards.new_users_week} novos esta semana`}
-        />
-        <KpiCard
-          label="Sessões em linha"
-          value={data.cards.active_sessions}
-          badge={{ text: "Agora", variant: "info" }}
-        />
-        <KpiCard
-          label="Pacientes"
-          value={data.cards.total_patients}
-          badge={{ text: `+${data.cards.new_patients_week} esta semana`, variant: "success" }}
-        />
-        <KpiCard
-          label="Cópias de segurança"
-          value={system?.backups_recentes?.length ?? 0}
-          badge={{ text: "Recentes", variant: "default" }}
-          trend={`Última: ${lastBackupLabel}`}
-        />
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-5">
-        {/* Login trend */}
-        <Card title="Acessos (7 dias)" className="lg:col-span-3">
-          {loginChartData.length === 0 ? (
-            <p className="py-10 text-center text-sm text-slate-500">Sem dados de acesso recentes.</p>
-          ) : (
-            <div className="h-56">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={loginChartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
-                  <Tooltip
-                    contentStyle={{
-                      borderRadius: 12,
-                      border: "1px solid #e2e8f0",
-                      boxShadow: "0 4px 12px rgb(15 23 42 / 0.08)",
-                    }}
-                  />
-                  <Bar dataKey="total" name="Acessos" fill="#2563eb" radius={[8, 8, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </Card>
-
-        {/* Roles */}
-        <Card title="Utilizadores por perfil" className="lg:col-span-2">
-          {roleChartData.length === 0 ? (
-            <p className="py-10 text-center text-sm text-slate-500">Sem perfis registados.</p>
-          ) : (
-            <div className="h-56">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={roleChartData} layout="vertical" margin={{ top: 4, right: 12, left: 8, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
-                  <XAxis type="number" allowDecimals={false} hide />
-                  <YAxis
-                    type="category"
-                    dataKey="name"
-                    width={96}
-                    tick={{ fontSize: 11, fill: "#64748b" }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      borderRadius: 12,
-                      border: "1px solid #e2e8f0",
-                    }}
-                  />
-                  <Bar dataKey="total" name="Contas" radius={[0, 6, 6, 0]}>
-                    {roleChartData.map((_, index) => (
-                      <Cell key={index} fill={ROLE_COLORS[index % ROLE_COLORS.length]} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </Card>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-5">
-        <Card title="Acesso rápido" className="lg:col-span-3">
-          <div className="grid gap-3 sm:grid-cols-2">
-            {QUICK_LINKS.map((link) => (
-              <Link
-                key={link.to}
-                to={link.to}
-                className="group rounded-xl border border-slate-200/80 bg-slate-50/50 px-4 py-3 transition hover:border-primary-200 hover:bg-primary-50/60"
-              >
-                <p className="text-sm font-semibold text-slate-900 group-hover:text-primary-700">{link.label}</p>
-                <p className="mt-0.5 text-xs text-slate-500">{link.desc}</p>
-              </Link>
-            ))}
-          </div>
-        </Card>
-
-        <Card title="Plataforma" className="lg:col-span-2">
-          <dl className="space-y-3 text-sm">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
-              <dt className="text-slate-500">Versão</dt>
-              <dd className="font-semibold text-slate-900">{version}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
-              <dt className="text-slate-500">Ambiente</dt>
-              <dd className="font-semibold capitalize text-slate-900">{ambiente}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
-              <dt className="text-slate-500">Funcionalidades activas</dt>
-              <dd className="font-semibold text-slate-900">{flagsActivas}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-slate-500">Contas inactivas</dt>
-              <dd className="font-semibold text-slate-900">{data.cards.inactive_users}</dd>
-            </div>
-          </dl>
-        </Card>
-      </div>
-
-      <Card title="Últimos acessos">
-        {data.recent_logins.length === 0 ? (
-          <p className="py-6 text-center text-sm text-slate-500">Sem acessos recentes.</p>
+      <Panel title="Estado do sistema" links={[{ to: "/settings/system", label: "Monitorização" }]}>
+        {system && !systemError ? (
+          <MetricGrid
+            columns={4}
+            metrics={[
+              statusMetric("Estado geral", { ok: monitor.health === "ok" }),
+              statusMetric("Base de dados", monitor.database),
+              statusMetric("Cache", monitor.redis),
+              statusMetric("Tarefas em fundo", monitor.celery),
+            ]}
+          />
+        ) : systemError ? (
+          <PanelNote>Não foi possível verificar o estado do sistema.</PanelNote>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase">
-                  <th className="pb-3 pr-4">Utilizador</th>
-                  <th className="pb-3 pr-4">E-mail</th>
-                  <th className="pb-3 pr-4">Endereço IP</th>
-                  <th className="pb-3 text-right">Data</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.recent_logins.slice(0, 8).map((item: AdminDashboardData["recent_logins"][number], index) => (
-                  <tr key={index} className="border-b border-slate-50 last:border-0">
-                    <td className="py-3 pr-4 font-medium text-slate-900">{item.user}</td>
-                    <td className="py-3 pr-4 text-slate-500">{item.email || "—"}</td>
-                    <td className="py-3 pr-4 text-slate-500">{item.ip_address || "—"}</td>
-                    <td className="py-3 text-right text-slate-500">{item.created_at}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <GridSkeleton columns={4} />
         )}
-      </Card>
-    </div>
+      </Panel>
+
+      {isError && !data ? (
+        <ErrorState
+          message="Não foi possível carregar o painel de administração."
+          onRetry={() => void refetch()}
+        />
+      ) : (
+        <>
+          <Panel title="Utilização">
+            {data ? (
+              <MetricGrid
+                columns={4}
+                metrics={[
+                  {
+                    label: "Utilizadores activos",
+                    value: data.cards.active_users,
+                    hint: `${data.cards.total_users} no total · ${data.cards.inactive_users} inactivos`,
+                  },
+                  { label: "Sessões em linha", value: data.cards.active_sessions, hint: "Agora" },
+                  {
+                    label: "Pacientes",
+                    value: data.cards.total_patients.toLocaleString("pt-PT"),
+                    hint: `${data.cards.new_patients_week} novos esta semana`,
+                  },
+                  {
+                    label: "Novos utilizadores",
+                    value: data.cards.new_users_week,
+                    hint: "Esta semana",
+                  },
+                ]}
+              />
+            ) : (
+              <GridSkeleton columns={4} />
+            )}
+          </Panel>
+
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+            <Panel title="Acessos nos últimos 7 dias" links={[{ to: "/admin/audit", label: "Auditoria" }]}>
+              {!data ? (
+                <RowsSkeleton />
+              ) : loginChartData.length === 0 ? (
+                <PanelNote>Sem dados de acesso recentes.</PanelNote>
+              ) : (
+                <div className="h-64 px-3 py-5">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={loginChartData} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
+                      <CartesianGrid vertical={false} stroke="var(--color-border)" />
+                      <XAxis
+                        dataKey="name"
+                        tick={{ fontSize: 12, fill: "var(--color-text-muted)" }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        allowDecimals={false}
+                        tick={{ fontSize: 12, fill: "var(--color-text-muted)" }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <Tooltip
+                        cursor={{ fill: "var(--color-surface-muted)" }}
+                        contentStyle={{
+                          borderRadius: 8,
+                          border: "1px solid var(--color-border)",
+                          background: "var(--color-surface-elevated)",
+                          color: "var(--color-text)",
+                        }}
+                      />
+                      <Bar
+                        dataKey="total"
+                        name="Acessos"
+                        fill="var(--color-primary-600)"
+                        radius={[4, 4, 0, 0]}
+                        maxBarSize={40}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+            </Panel>
+
+            <Panel
+              title="Utilizadores por perfil"
+              links={[{ to: "/admin/permissions", label: "Perfis e permissões" }]}
+            >
+              {!data ? (
+                <RowsSkeleton />
+              ) : data.users_by_role.length === 0 ? (
+                <PanelNote>Sem perfis registados.</PanelNote>
+              ) : (
+                <MetricRows
+                  metrics={data.users_by_role.map((item) => ({
+                    label: ROLE_LABELS[item.role as keyof typeof ROLE_LABELS] ?? item.role,
+                    value: item.count,
+                  }))}
+                />
+              )}
+            </Panel>
+          </div>
+
+          <Panel title="Últimos acessos">
+            {!data ? (
+              <RowsSkeleton />
+            ) : data.recent_logins.length === 0 ? (
+              <PanelNote>Sem acessos recentes.</PanelNote>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-border text-text-muted">
+                      <th className="px-5 py-3 font-medium">Utilizador</th>
+                      <th className="px-5 py-3 font-medium">E-mail</th>
+                      <th className="px-5 py-3 font-medium">Endereço IP</th>
+                      <th className="px-5 py-3 text-right font-medium">Data</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {data.recent_logins.slice(0, 8).map((item, index) => (
+                      <tr key={index}>
+                        <td className="px-5 py-3 font-medium whitespace-nowrap text-text">{item.user}</td>
+                        <td className="px-5 py-3 text-text-muted">{item.email || "—"}</td>
+                        <td className="px-5 py-3 text-text-muted tabular-nums">{item.ip_address || "—"}</td>
+                        <td className="px-5 py-3 text-right whitespace-nowrap text-text-muted tabular-nums">
+                          {item.created_at}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Panel>
+        </>
+      )}
+
+      {system ? (
+        <Panel
+          title="Plataforma"
+          links={[
+            { to: "/settings/backups", label: "Cópias de segurança" },
+            { to: "/settings/feature-flags", label: "Funcionalidades" },
+          ]}
+        >
+          <MetricRows
+            metrics={[
+              { label: "Versão", value: text(monitor.versao) },
+              { label: "Ambiente", value: text(monitor.ambiente) },
+              {
+                label: "Funcionalidades activas",
+                value: (system.feature_flags ?? []).filter((f) => f.activo).length,
+              },
+              {
+                label: "Última cópia feita na aplicação",
+                value: formatBackupDate(system.backups_recentes?.[0]?.created_at),
+              },
+            ]}
+          />
+        </Panel>
+      ) : null}
+    </DashboardPage>
   );
 }

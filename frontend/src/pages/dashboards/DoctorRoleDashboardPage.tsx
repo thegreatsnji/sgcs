@@ -1,20 +1,29 @@
-import { PaymentStatusBadge } from "@/features/appointments/components/PaymentStatusBadge";
-import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 
-import { RoleDashboardHero } from "@/components/dashboards/RoleDashboardHero";
-import { IconCalendar, IconPatients } from "@/components/icons";
-import { KpiCard } from "@/components/ui/KpiCard";
-import { Badge, Button, Card, ErrorState, SkeletonCard } from "@/design-system";
+import {
+  ActionLink,
+  DashboardHeader,
+  DashboardPage,
+  GridSkeleton,
+  MetricGrid,
+  Panel,
+  PanelNote,
+  RowsSkeleton,
+  TextLink,
+} from "@/components/dashboards/DashboardKit";
+import { toneIf } from "@/components/dashboards/metrics";
+import { APPOINTMENT_STATUS_LABELS } from "@/constants/appointments";
+import { Badge, Button, ErrorState } from "@/design-system";
+import { PaymentStatusBadge } from "@/features/appointments/components/PaymentStatusBadge";
 import { appointmentsService } from "@/services/appointments/appointments.service";
 import { laboratoryService } from "@/services/laboratory";
-import { APPOINTMENT_STATUS_LABELS } from "@/constants/appointments";
 import { formatDisplayDateTime } from "@/utils/date";
 
 export function DoctorRoleDashboardPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { data, isLoading, isError, refetch, dataUpdatedAt, isFetching } = useQuery({
+  const { data, isError, refetch, dataUpdatedAt } = useQuery({
     queryKey: ["consultas-dashboard"],
     queryFn: appointmentsService.getDashboard,
     refetchInterval: 20_000,
@@ -38,171 +47,143 @@ export function DoctorRoleDashboardPage() {
     },
   });
 
-  if (isLoading || !data) {
+  const header = (
+    <DashboardHeader
+      title="Painel médico"
+      updatedAt={dataUpdatedAt}
+      stale={isError}
+      actions={
+        <>
+          <ActionLink to="/consultations">Registos clínicos</ActionLink>
+          <ActionLink to="/consultations/queue" variant="primary">
+            Fila de consultas
+          </ActionLink>
+        </>
+      }
+    />
+  );
+
+  if (!data) {
     return (
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <SkeletonCard key={i} />
-        ))}
-      </div>
+      <DashboardPage>
+        {header}
+        {isError ? (
+          <ErrorState message="Não foi possível carregar o painel médico." onRetry={() => void refetch()} />
+        ) : (
+          <>
+            <Panel title="Próximo paciente">
+              <RowsSkeleton />
+            </Panel>
+            <Panel title="Hoje">
+              <GridSkeleton columns={5} />
+            </Panel>
+          </>
+        )}
+      </DashboardPage>
     );
   }
 
-  if (isError) {
-    return <ErrorState message="Não foi possível carregar o painel médico." onRetry={() => void refetch()} />;
-  }
-
-  const indicadores = data.indicadores;
+  const { indicadores, proxima_consulta: proxima } = data;
   const fila = data.queue_preview ?? [];
+  const porConcluir = data.consultas_por_concluir ?? [];
+  const porValidar = lab?.resultados?.resultados_pendentes;
 
   return (
-    <div className="space-y-6">
-      <RoleDashboardHero
-        tone="violet"
-        eyebrow="Área clínica"
-        title="Painel médico"
-        description="Pacientes de hoje, fila e próximo atendimento."
-        primaryAction={{ to: "/consultations/queue", label: "Fila de consultas" }}
-        secondaryAction={{ to: "/consultations", label: "Registos clínicos" }}
-        footer={
-          dataUpdatedAt > 0
-            ? isFetching
-              ? "A actualizar…"
-              : `Actualizado às ${new Date(dataUpdatedAt).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}`
-            : undefined
-        }
-      />
+    <DashboardPage>
+      {header}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard
-          label="Pacientes hoje"
-          value={indicadores.consultas_do_dia}
-          badge={{ text: "Consultas agendadas", variant: "info" }}
-          icon={<IconPatients />}
-        />
-        <KpiCard
-          label="Em espera"
-          value={indicadores.consultas_em_espera}
-          badge={{ text: "Prontos para consulta", variant: "warning" }}
-          icon={<IconPatients />}
-        />
-        <KpiCard
-          label="Concluídas"
-          value={indicadores.consultas_concluidas}
-          badge={{ text: "Hoje", variant: "success" }}
-          icon={<IconCalendar />}
-        />
-        <KpiCard
-          label="Em consulta"
-          value={indicadores.consultas_em_curso}
-          badge={{ text: "Activas agora", variant: "info" }}
-        />
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card
-          className="lg:col-span-2"
-          title="Próximo paciente"
-          description="Atendimento imediato na fila"
-        >
-          {data.proxima_consulta ? (
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-xl font-bold text-text">{data.proxima_consulta.patient}</p>
-                <p className="flex flex-wrap items-center gap-2 text-sm text-text-muted">
-                  {data.proxima_consulta.appointment_number}
-                  <PaymentStatusBadge status={data.proxima_consulta.pagamento_hoje} />
-                </p>
-                {data.proxima_consulta.doctor && (
-                  <p className="mt-1 text-xs text-text-muted">Médico: {data.proxima_consulta.doctor}</p>
-                )}
-                <p className="mt-2 text-sm font-medium text-primary-600">
-                  {formatDisplayDateTime(data.proxima_consulta.scheduled_at)}
-                </p>
-              </div>
-              <Button
-                variant="primary"
-                disabled={startMutation.isPending}
-                onClick={() => startMutation.mutate(data.proxima_consulta!.id)}
-              >
-                Atender agora
-              </Button>
+      <Panel title="Próximo paciente">
+        {proxima ? (
+          <div className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-xl font-semibold text-text">{proxima.patient}</p>
+              <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-muted tabular-nums">
+                {formatDisplayDateTime(proxima.scheduled_at)}
+                <span>{proxima.appointment_number}</span>
+                {proxima.doctor ? <span>Médico: {proxima.doctor}</span> : null}
+                <PaymentStatusBadge status={proxima.pagamento_hoje} />
+              </p>
             </div>
-          ) : (
-            <p className="text-sm text-text-muted">Nenhum paciente na fila neste momento.</p>
-          )}
-        </Card>
+            <Button size="lg" disabled={startMutation.isPending} onClick={() => startMutation.mutate(proxima.id)}>
+              Atender agora
+            </Button>
+          </div>
+        ) : (
+          <PanelNote>Nenhum paciente na fila neste momento.</PanelNote>
+        )}
+      </Panel>
 
-        <Card title="Laboratório">
-          <p className="text-3xl font-bold tabular-nums text-text">
-            {lab?.resultados?.resultados_pendentes ?? 0}
-          </p>
-          <p className="mt-1 text-sm text-text-muted">Resultados pendentes de validação</p>
-          <Link
-            to="/laboratory/results"
-            className="mt-4 inline-block text-sm font-semibold text-primary-600 hover:text-primary-700"
-          >
-            Ver resultados →
-          </Link>
-        </Card>
-      </div>
+      <Panel title="Hoje">
+        <MetricGrid
+          columns={5}
+          metrics={[
+            { label: "Pacientes hoje", value: indicadores.consultas_do_dia, hint: "Consultas agendadas" },
+            { label: "Em espera", value: indicadores.consultas_em_espera, hint: "Prontos para consulta" },
+            { label: "Em consulta", value: indicadores.consultas_em_curso, hint: "Agora" },
+            { label: "Concluídas", value: indicadores.consultas_concluidas },
+            {
+              label: "Resultados por validar",
+              value: porValidar ?? "—",
+              hint: "Laboratório",
+              tone: toneIf(porValidar ?? 0, "warning"),
+              to: "/laboratory/results",
+            },
+          ]}
+        />
+      </Panel>
 
-      {(data.consultas_por_concluir ?? []).length > 0 && (
-        <Card
+      {porConcluir.length > 0 && (
+        <Panel
           title="Consultas por concluir"
-          description="Ficaram abertas (mais de 3 h ou de outro dia). Abra cada uma e clique em «Concluir consulta»."
+          description="Ficaram abertas mais de 3 h ou de outro dia. Abra cada uma e clique em «Concluir consulta»."
         >
           <ul className="divide-y divide-border">
-            {(data.consultas_por_concluir ?? []).map((c) => (
-              <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            {porConcluir.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3">
                 <div>
-                  <p className="font-medium text-text">{c.patient}</p>
-                  <p className="text-xs text-text-muted">
+                  <p className="text-sm font-medium text-text">{c.patient}</p>
+                  <p className="mt-0.5 text-xs text-text-muted tabular-nums">
                     {c.appointment_number}
                     {c.started_at ? ` · iniciada ${formatDisplayDateTime(c.started_at)}` : ""}
                     {c.doctor ? ` · ${c.doctor}` : ""}
                   </p>
                 </div>
-                <Link
-                  to={`/consultations/${c.id}`}
-                  className="text-sm font-semibold text-primary-600 hover:text-primary-700"
-                >
-                  Abrir e concluir
-                </Link>
+                <TextLink to={`/consultations/${c.id}`}>Abrir e concluir</TextLink>
               </li>
             ))}
           </ul>
-        </Card>
+        </Panel>
       )}
 
       {fila.length > 0 && (
-        <Card title="Consultas em espera" description={`${fila.length} na fila`}>
+        <Panel
+          title="Consultas em espera"
+          description={`${fila.length} na fila`}
+          links={[{ to: "/consultations/queue", label: "Ver fila" }]}
+        >
           <ul className="divide-y divide-border">
             {fila.slice(0, 8).map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <li
+                key={item.id}
+                className="grid items-center gap-x-6 gap-y-2 px-5 py-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
+              >
                 <div>
-                  <p className="font-medium text-text">{item.patient__full_name}</p>
-                  <p className="text-xs text-text-muted">{item.patient__patient_number}</p>
+                  <p className="text-sm font-medium text-text">{item.patient__full_name}</p>
+                  <p className="mt-0.5 text-xs text-text-muted tabular-nums">{item.patient__patient_number}</p>
                 </div>
-                <span className="flex items-center gap-2">
-                  <Badge variant="warning">
+                <span className="flex flex-wrap items-center gap-2">
+                  <Badge>
                     {APPOINTMENT_STATUS_LABELS[item.status as keyof typeof APPOINTMENT_STATUS_LABELS] ??
                       item.status}
                   </Badge>
                   <PaymentStatusBadge status={item.pagamento_hoje} />
                 </span>
-                <Link
-                  to={`/consultations/${item.id}`}
-                  className="text-sm font-semibold text-primary-600 hover:text-primary-700"
-                >
-                  Abrir
-                </Link>
+                <TextLink to={`/consultations/${item.id}`}>Abrir</TextLink>
               </li>
             ))}
           </ul>
-        </Card>
+        </Panel>
       )}
-
-    </div>
+    </DashboardPage>
   );
 }

@@ -1,8 +1,5 @@
-import { Link } from "react-router-dom";
-
-import { IconPatients } from "@/components/icons";
+import { Panel, PanelNote } from "@/components/dashboards/DashboardKit";
 import { UI_COPY } from "@/constants/uiCopy";
-import { Button, Card, EmptyState } from "@/design-system";
 import { ReceptionQueuePreviewList } from "@/features/reception/components/ReceptionQueuePreviewList";
 import type { ReceptionQueuePreviewEntry } from "@/features/reception/components/ReceptionQueuePreviewList";
 
@@ -14,25 +11,16 @@ export function ReceptionQueueNowCard({
   const copy = UI_COPY.reception;
 
   return (
-    <Card
-      title={copy.queueSection}
-      footer={
-        entries.length > 0 ? (
-          <Link to="/reception/queue">
-            <Button type="button" variant="ghost" size="sm">{copy.openQueue}</Button>
-          </Link>
-        ) : undefined
-      }
-    >
+    <Panel title={copy.queueSection} links={[{ to: "/reception/queue", label: copy.openQueue }]}>
       {entries.length === 0 ? (
-        <EmptyState
-          title={copy.queueEmpty}
-          description={copy.queueEmptyHint}
-          icon={<IconPatients className="mx-auto h-10 w-10 opacity-40" />}
-        />
+        <PanelNote>
+          {copy.queueEmpty} {copy.queueEmptyHint}
+        </PanelNote>
       ) : (
-        <ReceptionQueuePreviewList entries={entries.slice(0, 8)} />
+        <div className="px-5 py-4">
+          <ReceptionQueuePreviewList entries={entries.slice(0, 8)} />
+        </div>
       )}
-    </Card>
+    </Panel>
   );
 }

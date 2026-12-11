@@ -1,8 +1,19 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 
-import { ErrorState, Skeleton } from "@/design-system";
+import {
+  DashboardHeader,
+  DashboardPage,
+  GridSkeleton,
+  MetricGrid,
+  MetricRows,
+  Panel,
+  PanelNote,
+  RowsSkeleton,
+  SegmentedControl,
+} from "@/components/dashboards/DashboardKit";
+import { toneIf } from "@/components/dashboards/metrics";
+import { ErrorState } from "@/design-system";
 import { formatCurrency } from "@/features/billing/utils/formatBilling";
 import {
   dashboardService,
@@ -22,41 +33,19 @@ function formatPeriodoLabel(inicio: string, fim: string): string {
   return a === b ? a : `${a} a ${b}`;
 }
 
-const PERIODOS: ReadonlyArray<readonly [PeriodoModo, string]> = [
-  ["hoje", "Hoje"],
-  ["semana", "Esta semana"],
-  ["mes", "Este mês"],
-  ["personalizado", "Personalizado"],
+const PERIODOS: ReadonlyArray<{ id: PeriodoModo; label: string }> = [
+  { id: "hoje", label: "Hoje" },
+  { id: "semana", label: "Esta semana" },
+  { id: "mes", label: "Este mês" },
+  { id: "personalizado", label: "Personalizado" },
 ];
 
-type Tone = "default" | "warning" | "danger";
-
-const TONE_CLASS: Record<Tone, string> = {
-  default: "text-text",
-  warning: "text-amber-700 dark:text-amber-400",
-  danger: "text-red-700 dark:text-red-400",
-};
-
-/** A cor só aparece quando há algo a tratar; a zero, o número fica neutro. */
-function toneIf(value: number, tone: Tone): Tone {
-  return value > 0 ? tone : "default";
-}
-
-interface Metric {
-  label: string;
-  value: string | number;
-  hint?: string;
-  tone?: Tone;
-}
-
-/** Secção do painel: título, ligações e os três estados (a carregar, erro, dados). */
-function Panel<T>({
-  title,
-  description,
-  links = [],
+/** Painel ligado a uma secção da resposta: a carregar, erro ou dados. */
+function SectionPanel<T>({
   section,
   skeleton,
   children,
+  ...panel
 }: {
   title: string;
   description?: string;
@@ -66,98 +55,15 @@ function Panel<T>({
   children: (data: T) => ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-surface">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-border px-5 py-4">
-        <div>
-          <h2 className="text-base font-semibold text-text">{title}</h2>
-          {description ? <p className="mt-0.5 text-sm text-text-muted">{description}</p> : null}
-        </div>
-        {links.length > 0 ? (
-          <div className="flex flex-wrap gap-x-5 gap-y-1">
-            {links.map((l) => (
-              <Link
-                key={l.to}
-                to={l.to}
-                className="rounded text-sm font-medium text-primary-700 hover:underline focus-ring dark:text-primary-400"
-              >
-                {l.label}
-              </Link>
-            ))}
-          </div>
-        ) : null}
-      </div>
+    <Panel {...panel}>
       {!section ? (
         skeleton
       ) : section.ok ? (
         children(section.data)
       ) : (
-        <p className="px-5 py-6 text-sm text-text-muted">
-          {section.error ?? "Não foi possível carregar este indicador."}
-        </p>
+        <PanelNote>{section.error ?? "Não foi possível carregar este indicador."}</PanelNote>
       )}
-    </section>
-  );
-}
-
-/** Indicadores lado a lado; o espaço de 1px entre células desenha as divisórias. */
-function MetricGrid({ metrics, columns }: { metrics: Metric[]; columns: 4 | 5 }) {
-  return (
-    <dl
-      className={`grid grid-cols-2 gap-px bg-border ${columns === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}
-    >
-      {metrics.map((m) => (
-        <div
-          key={m.label}
-          className="bg-surface px-5 py-5 last:odd:col-span-2 lg:last:odd:col-span-1"
-        >
-          <dt className="text-sm text-text-muted">{m.label}</dt>
-          <dd
-            className={`mt-1 text-xl font-semibold tracking-tight tabular-nums sm:text-2xl ${TONE_CLASS[m.tone ?? "default"]}`}
-          >
-            {m.value}
-          </dd>
-          {m.hint ? <dd className="mt-1 text-xs text-text-muted">{m.hint}</dd> : null}
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function MetricRows({ metrics }: { metrics: Metric[] }) {
-  return (
-    <dl className="divide-y divide-border px-5">
-      {metrics.map((m) => (
-        <div key={m.label} className="flex items-center justify-between gap-4 py-3">
-          <dt className="text-sm text-text-muted">{m.label}</dt>
-          <dd className={`text-base font-semibold tabular-nums ${TONE_CLASS[m.tone ?? "default"]}`}>
-            {m.value}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function GridSkeleton({ columns }: { columns: 4 | 5 }) {
-  return (
-    <div className={`grid grid-cols-2 gap-5 p-5 ${columns === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
-      {Array.from({ length: columns }, (_, i) => (
-        <div key={i}>
-          <Skeleton className="h-4 w-20" />
-          <Skeleton className="mt-2 h-7 w-28" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function RowsSkeleton() {
-  return (
-    <div className="space-y-4 p-5">
-      {Array.from({ length: 4 }, (_, i) => (
-        <Skeleton key={i} className="h-5 w-full" />
-      ))}
-    </div>
+    </Panel>
   );
 }
 
@@ -200,53 +106,26 @@ export function DirectorRoleDashboardPage() {
       : null;
 
   const aguardaDatas = modo === "personalizado" && !appliedCustom;
-  const actualizadoAs =
-    dash.dataUpdatedAt > 0
-      ? new Date(dash.dataUpdatedAt).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })
-      : null;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 pb-8">
-      <header className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-text">Painel de supervisão</h1>
-          <p className="mt-1 min-h-5 text-sm text-text-muted tabular-nums">
-            {periodoLabel ? (
-              <>
-                {periodoLabel}
-                {actualizadoAs ? ` · Actualizado às ${actualizadoAs}` : null}
-              </>
-            ) : aguardaDatas ? (
-              "Indique as datas e prima Aplicar."
-            ) : null}
-          </p>
-        </div>
-
-        <div
-          role="group"
-          aria-label="Período"
-          className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-surface p-1 sm:inline-flex sm:self-start xl:self-auto"
-        >
-          {PERIODOS.map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={modo === id}
-              onClick={() => {
-                setModo(id);
-                if (id !== "personalizado") setAppliedCustom(null);
-              }}
-              className={`rounded-md px-3.5 py-2 text-sm font-medium transition-colors focus-ring ${
-                modo === id
-                  ? "bg-primary-600 text-white"
-                  : "text-text-muted hover:bg-surface-muted hover:text-text"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </header>
+    <DashboardPage>
+      <DashboardHeader
+        title="Painel de supervisão"
+        subtitle={periodoLabel ?? (aguardaDatas ? "Indique as datas e prima Aplicar." : undefined)}
+        updatedAt={data ? dash.dataUpdatedAt : 0}
+        stale={dash.isError}
+        actions={
+          <SegmentedControl
+            label="Período"
+            options={PERIODOS}
+            value={modo}
+            onChange={(id) => {
+              setModo(id);
+              if (id !== "personalizado") setAppliedCustom(null);
+            }}
+          />
+        }
+      />
 
       {modo === "personalizado" ? (
         <form
@@ -286,7 +165,7 @@ export function DirectorRoleDashboardPage() {
         </form>
       ) : null}
 
-      {dash.isError ? (
+      {dash.isError && !data ? (
         <ErrorState
           message="Não foi possível carregar o painel."
           onRetry={() => void dash.refetch()}
@@ -295,7 +174,7 @@ export function DirectorRoleDashboardPage() {
 
       {data || dash.isLoading ? (
         <>
-          <Panel
+          <SectionPanel
             title="Finanças"
             description="Faturado por data de emissão; recebido por data de pagamento."
             links={[
@@ -324,9 +203,9 @@ export function DirectorRoleDashboardPage() {
                 ]}
               />
             )}
-          </Panel>
+          </SectionPanel>
 
-          <Panel
+          <SectionPanel
             title="Atendimento"
             links={[{ to: "/reports", label: "Ver relatórios" }]}
             section={op}
@@ -349,10 +228,10 @@ export function DirectorRoleDashboardPage() {
                 ]}
               />
             )}
-          </Panel>
+          </SectionPanel>
 
           <div className="grid items-start gap-6 lg:grid-cols-2">
-            <Panel title="Laboratório" section={lab} skeleton={<RowsSkeleton />}>
+            <SectionPanel title="Laboratório" section={lab} skeleton={<RowsSkeleton />}>
               {(d) => (
                 <MetricRows
                   metrics={[
@@ -363,9 +242,9 @@ export function DirectorRoleDashboardPage() {
                   ]}
                 />
               )}
-            </Panel>
+            </SectionPanel>
 
-            <Panel
+            <SectionPanel
               title="Stock de urgência"
               links={[{ to: "/stock", label: "Ver stock" }]}
               section={stock}
@@ -385,13 +264,13 @@ export function DirectorRoleDashboardPage() {
                   ]}
                 />
               )}
-            </Panel>
+            </SectionPanel>
           </div>
 
-          <Panel title="Serviços faturados" section={servicos} skeleton={<RowsSkeleton />}>
+          <SectionPanel title="Serviços faturados" section={servicos} skeleton={<RowsSkeleton />}>
             {(d) =>
               d.itens.length === 0 ? (
-                <p className="px-5 py-6 text-sm text-text-muted">Sem linhas de fatura neste período.</p>
+                <PanelNote>Sem linhas de fatura neste período.</PanelNote>
               ) : (
                 <ul className="grid gap-x-10 px-5 py-2 sm:grid-cols-2">
                   {d.itens.map((s) => (
@@ -405,13 +284,13 @@ export function DirectorRoleDashboardPage() {
                 </ul>
               )
             }
-          </Panel>
+          </SectionPanel>
 
           <p className="text-xs text-text-muted">
             Despesas e lucro não estão neste painel enquanto o fluxo de despesas não estiver validado no piloto.
           </p>
         </>
       ) : null}
-    </div>
+    </DashboardPage>
   );
 }
