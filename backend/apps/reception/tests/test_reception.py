@@ -165,6 +165,18 @@ class TestWaitingQueue:
         assert response.status_code == status.HTTP_200_OK
         assert response.data["data"]["count"] == 1
 
+    @pytest.mark.parametrize("params", [{}, {"unassigned": "true"}])
+    def test_list_queue_includes_visit_purpose(self, api_client, receptionist_user, patient, params):
+        """A fila leva o tipo de visita para a fatura sugerir o serviço certo."""
+        _check_in(api_client, receptionist_user, patient.pk)
+        entry = WaitingQueue.objects.get(patient=patient)
+        entry.check_in.visit_purpose = "CONTROLE"
+        entry.check_in.save(update_fields=["visit_purpose"])
+        api_client.force_authenticate(user=receptionist_user)
+        response = api_client.get("/api/v1/reception/queue/", params)
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["data"]["results"][0]["visit_purpose"] == "CONTROLE"
+
     def test_update_queue_status(self, api_client, receptionist_user, patient):
         _check_in(api_client, receptionist_user, patient.pk)
         entry = WaitingQueue.objects.get(patient=patient)

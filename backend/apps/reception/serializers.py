@@ -91,6 +91,7 @@ class WaitingQueueSerializer(serializers.ModelSerializer):
     priority = serializers.CharField(source="check_in.priority", read_only=True)
     triage_color = serializers.CharField(source="check_in.triage_color", read_only=True)
     symptoms = serializers.CharField(source="check_in.symptoms", read_only=True)
+    visit_purpose = serializers.CharField(source="check_in.visit_purpose", read_only=True)
     check_in_time = serializers.DateTimeField(source="check_in.check_in_time", read_only=True)
     receptionist = UserSummarySerializer(source="check_in.receptionist", read_only=True)
     check_in_id = serializers.IntegerField(source="check_in.id", read_only=True)
@@ -109,6 +110,7 @@ class WaitingQueueSerializer(serializers.ModelSerializer):
             "priority",
             "triage_color",
             "symptoms",
+            "visit_purpose",
             "check_in_time",
             "receptionist",
             "assigned_doctor",

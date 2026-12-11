@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 
 import { TRIAGE_COLOR_LABELS } from "@/constants/reception";
 import { Button, Table } from "@/design-system";
+import { buildAtendimentoUrl } from "@/features/reception/constants/atendimentoSteps";
 import { QUEUE_OPERATIONAL_LABELS } from "@/features/reception/components/QueueStatusBadge";
 import { formatEstimatedWaitLabel } from "@/features/reception/utils/formatQueueDisplay";
 import type { QueuePriority, QueueStatus, TriageColor, WaitingQueueEntry } from "@/types/reception";
@@ -140,6 +141,21 @@ export function QueueTable({ entries, emptyMessage, onAssign, onCall, callingId 
                   <Button size="sm" disabled={callingId !== null} onClick={() => onCall(row)}>
                     {callingId === row.id ? "A chamar…" : "Chamar"}
                   </Button>
+                ) : null}
+                {/* Já na consulta: o pagamento e o encaminhamento estão feitos. */}
+                {row.status === "WAITING" || row.status === "CALLED" ? (
+                  <Link
+                    to={buildAtendimentoUrl({
+                      passo: 3,
+                      paciente: row.patient.id,
+                      queue: row.id,
+                      tipo: row.visit_purpose,
+                    })}
+                    aria-label={`Continuar o atendimento de ${row.patient.full_name}`}
+                    className="inline-flex items-center rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text transition focus-ring hover:border-primary-300 hover:bg-surface-muted"
+                  >
+                    Continuar
+                  </Link>
                 ) : null}
                 {canAssign ? (
                   <Button size="sm" variant="outline" onClick={() => onAssign(row)}>

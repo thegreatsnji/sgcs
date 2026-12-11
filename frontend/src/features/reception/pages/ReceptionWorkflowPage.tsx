@@ -218,8 +218,7 @@ export function ReceptionWorkflowPage() {
         <Panel title="Nenhum utente seleccionado">
           <div className="space-y-4 p-5">
             <p className="text-sm text-text-muted">
-              Escolha o utente para iniciar. Se já fez a triagem, continue a partir da fila no painel da
-              receção.
+              Escolha o utente para iniciar. Se já fez a triagem, abra a fila e escolha «Continuar».
             </p>
             <Button type="button" onClick={() => goToStep(1)}>
               Escolher utente

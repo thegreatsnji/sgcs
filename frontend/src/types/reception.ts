@@ -34,6 +34,7 @@ export interface WaitingQueueEntry {
   priority: QueuePriority;
   triage_color?: TriageColor | "";
   symptoms?: string;
+  visit_purpose?: VisitPurpose;
   check_in_time: string;
   receptionist: ReceptionUserSummary;
   assigned_doctor?: ReceptionUserSummary | null;
