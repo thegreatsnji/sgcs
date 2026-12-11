@@ -1,19 +1,20 @@
-import { Link, NavLink, useLocation, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 
-import { usePermissions } from "@/hooks/usePermissions";
+import { PillSubNav } from "@/components/layout/PillSubNav";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePermissions } from "@/hooks/usePermissions";
 
 interface TabItem {
   label: string;
   to: string;
   end?: boolean;
-  external?: boolean;
   permission?: string;
+  /** Papéis que têm a permissão mas não usam este separador. */
+  hiddenFor?: string;
 }
 
 export function PatientSubNav() {
   const { id } = useParams();
-  const location = useLocation();
   const { hasPermission } = usePermissions();
   const { user } = useAuth();
 
@@ -23,49 +24,35 @@ export function PatientSubNav() {
       label: "Alertas clínicos",
       to: `/patients/${id}/clinical`,
       permission: "appointments.clinical",
+      hiddenFor: "ENFERMEIRO",
     },
-    { label: "Consultas", to: "/appointments/list", external: true, permission: "appointments.view" },
-    { label: "Laboratório", to: "/laboratory/results", external: true, permission: "laboratory.results.view" },
-    { label: "Pagamentos", to: `/billing/history?paciente=${id}`, external: true, permission: "billing.view" },
+    {
+      label: "Consultas",
+      to: `/appointments/list?paciente=${id}`,
+      permission: "appointments.view",
+      hiddenFor: "ENFERMEIRO",
+    },
+    {
+      label: "Laboratório",
+      to: `/laboratory/results/history?paciente=${id}`,
+      permission: "laboratory.results.view",
+    },
+    {
+      label: "Pagamentos",
+      to: `/billing/history?paciente=${id}`,
+      permission: "billing.view",
+      hiddenFor: "MEDICO",
+    },
     { label: "Documentos", to: `/patients/${id}/documents` },
+    { label: "Histórico", to: `/patients/${id}/history` },
   ];
 
-  const visibleTabs = tabs.filter(
-    (tab) =>
-      !(tab.label === "Pagamentos" && user?.role === "MEDICO") &&
-      !(tab.label === "Consultas" && user?.role === "ENFERMEIRO") &&
-      !(tab.label === "Alertas clínicos" && user?.role === "ENFERMEIRO") &&
-      (!tab.permission || hasPermission(tab.permission)),
-  );
-
-  const tabClass = (isActive: boolean) =>
-    `shrink-0 rounded-xl px-4 py-2.5 text-sm font-medium transition focus-ring ${
-      isActive
-        ? "bg-primary-600 text-white shadow-md shadow-primary-600/20"
-        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-    }`;
-
   return (
-    <nav
-      className="flex gap-1 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-sm"
-      aria-label="Secções do paciente"
-    >
-      {visibleTabs.map((tab) => {
-        if (tab.external) {
-          const isActive = location.pathname.startsWith(tab.to);
-          return (
-            <Link key={tab.label} to={tab.to} className={tabClass(isActive)}>
-              {tab.label}
-            </Link>
-          );
-        }
-
-        return (
-          <NavLink key={tab.label} to={tab.to} end={tab.end} className={({ isActive }) => tabClass(isActive)}>
-            {tab.label}
-          </NavLink>
-        );
-      })}
-    </nav>
+    <PillSubNav
+      ariaLabel="Secções da ficha do paciente"
+      tabs={tabs.filter(
+        (tab) => tab.hiddenFor !== user?.role && (!tab.permission || hasPermission(tab.permission)),
+      )}
+    />
   );
 }

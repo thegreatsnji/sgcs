@@ -1,4 +1,3 @@
-import { Badge } from "@/design-system";
 import { ALLERGY_SEVERITY_LABELS } from "@/constants/patients";
 import type { PatientAllergy } from "@/types/patient";
 
@@ -14,15 +13,14 @@ export function AllergyAlertBanner({ allergies }: AllergyAlertBannerProps) {
   if (severe.length === 0) return null;
 
   return (
-    <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-      <p className="text-sm font-semibold text-red-900">Alergias graves registadas</p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {severe.map((allergy) => (
-          <Badge key={allergy.id} variant="danger">
-            {allergy.allergen}: {ALLERGY_SEVERITY_LABELS[allergy.severity]}
-          </Badge>
-        ))}
-      </div>
+    <div
+      role="alert"
+      className="rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
+    >
+      <p className="font-semibold">{severe.length === 1 ? "Alergia grave" : "Alergias graves"}</p>
+      <p className="mt-0.5">
+        {severe.map((item) => `${item.allergen} (${ALLERGY_SEVERITY_LABELS[item.severity].toLowerCase()})`).join(", ")}
+      </p>
     </div>
   );
 }

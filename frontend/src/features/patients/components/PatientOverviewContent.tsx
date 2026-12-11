@@ -1,129 +1,152 @@
-import { Link } from "react-router-dom";
+import type { ReactNode } from "react";
 
-import { Badge, Card } from "@/design-system";
+import { Panel, PanelNote, TextLink } from "@/components/dashboards/DashboardKit";
 import {
+  ALLERGY_SEVERITY_LABELS,
+  BLOOD_TYPE_LABELS,
   DOCUMENT_TYPE_LABELS,
   EMERGENCY_RELATIONSHIP_LABELS,
-  PATIENT_GENDER_LABELS,
+  MARITAL_STATUS_LABELS,
 } from "@/constants/patients";
 import type { PatientAllergy, PatientDetail } from "@/types/patient";
 import { formatDisplayDate } from "@/utils/date";
 
-interface PatientOverviewContentProps {
-  patient: PatientDetail;
-  allergies: PatientAllergy[];
+function Details({ items }: { items: Array<[label: string, value: ReactNode]> }) {
+  return (
+    <dl className="grid gap-x-6 gap-y-4 p-5 sm:grid-cols-2">
+      {items.map(([label, value]) => (
+        <div key={label} className="min-w-0">
+          <dt className="text-sm text-text-muted">{label}</dt>
+          <dd className="mt-0.5 text-sm font-medium break-words text-text">{value || "—"}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 
-export function PatientOverviewContent({ patient, allergies }: PatientOverviewContentProps) {
+function AllergyList({ allergies, failed }: { allergies?: PatientAllergy[]; failed: boolean }) {
+  if (failed) {
+    return <span className="text-red-700 dark:text-red-400">Não foi possível carregar</span>;
+  }
+  if (!allergies) return "A carregar…";
+  if (allergies.length === 0) return "Nenhuma registada";
   return (
-    <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Card title="Resumo clínico">
-          <div className="flex flex-wrap gap-2">
-            <Badge variant="info">{patient.allergies_count ?? 0} alergias</Badge>
-            <Badge variant="info">{patient.chronic_diseases_count ?? 0} doenças crónicas</Badge>
-          </div>
-          {allergies.length > 0 && (
-            <p className="mt-3 text-sm text-slate-600">
-              Alergias registadas: {allergies.map((a) => a.allergen).join(", ")}
-            </p>
-          )}
-          <Link
-            to={`/patients/${patient.id}/clinical`}
-            className="mt-4 inline-block text-sm font-medium text-primary-600 hover:text-primary-700"
-          >
-            Ver ficha clínica completa →
-          </Link>
-        </Card>
+    <ul className="space-y-1">
+      {allergies.map((allergy) => (
+        <li key={allergy.id}>
+          {allergy.allergen}{" "}
+          <span className="font-normal text-text-muted">
+            ({ALLERGY_SEVERITY_LABELS[allergy.severity].toLowerCase()})
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
-        <Card title="Linha do tempo">
-          <p className="text-sm text-slate-600">
-            Consulte o histórico completo de eventos clínicos e administrativos.
-          </p>
-          <Link
-            to={`/patients/${patient.id}/history`}
-            className="mt-4 inline-block text-sm font-medium text-primary-600 hover:text-primary-700"
-          >
-            Ver histórico →
-          </Link>
-        </Card>
-      </div>
+interface PatientOverviewContentProps {
+  patient: PatientDetail;
+  /** Indefinido enquanto carrega: não confundir com «sem alergias». */
+  allergies?: PatientAllergy[];
+  allergiesFailed: boolean;
+}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Dados pessoais">
-          <dl className="grid gap-4 text-sm">
-            <div className="flex justify-between gap-4 border-b border-slate-50 pb-3">
-              <dt className="text-slate-500">Documento</dt>
-              <dd className="text-right font-medium text-slate-900">
-                {patient.document_type ? DOCUMENT_TYPE_LABELS[patient.document_type] : "—"}{" "}
-                {patient.document_number ?? ""}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-4 border-b border-slate-50 pb-3">
-              <dt className="text-slate-500">Género</dt>
-              <dd className="font-medium">{patient.gender ? PATIENT_GENDER_LABELS[patient.gender] : "—"}</dd>
-            </div>
-            <div className="flex justify-between gap-4 border-b border-slate-50 pb-3">
-              <dt className="text-slate-500">Data de nascimento</dt>
-              <dd className="font-medium">{formatDisplayDate(patient.birth_date)}</dd>
-            </div>
-            <div className="flex justify-between gap-4 border-b border-slate-50 pb-3">
-              <dt className="text-slate-500">Idade</dt>
-              <dd className="font-medium">{patient.age ?? "—"}</dd>
-            </div>
-            <div className="flex justify-between gap-4 border-b border-slate-50 pb-3">
-              <dt className="text-slate-500">Nacionalidade</dt>
-              <dd className="font-medium">{patient.nationality ?? "—"}</dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-slate-500">Profissão</dt>
-              <dd className="font-medium">{patient.occupation ?? "—"}</dd>
-            </div>
-          </dl>
-        </Card>
+export function PatientOverviewContent({ patient, allergies, allergiesFailed }: PatientOverviewContentProps) {
+  const contacts = patient.emergency_contacts ?? [];
+  const address = [
+    patient.address_street,
+    patient.address_city,
+    patient.address_region,
+    patient.address_country,
+  ];
 
-        <Card title="Morada e contactos">
-          <dl className="grid gap-4 text-sm">
-            <div className="flex justify-between gap-4 border-b border-slate-50 pb-3">
-              <dt className="text-slate-500">Telefone</dt>
-              <dd className="font-medium">{patient.phone ?? "—"}</dd>
-            </div>
-            <div className="flex justify-between gap-4 border-b border-slate-50 pb-3">
-              <dt className="text-slate-500">E-mail</dt>
-              <dd className="font-medium">{patient.email ?? "—"}</dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-slate-500">Morada</dt>
-              <dd className="text-right font-medium">
-                {[patient.address_street, patient.address_city, patient.address_region]
-                  .filter(Boolean)
-                  .join(", ") || "—"}
-              </dd>
-            </div>
-          </dl>
-        </Card>
-      </div>
+  return (
+    <div className="grid items-start gap-6 lg:grid-cols-2">
+      <Panel
+        title="Resumo clínico"
+        links={[{ to: `/patients/${patient.id}/clinical`, label: "Ver ficha clínica" }]}
+      >
+        <Details
+          items={[
+            ["Alergias", <AllergyList allergies={allergies} failed={allergiesFailed} />],
+            [
+              "Doenças crónicas",
+              patient.chronic_diseases_count
+                ? `${patient.chronic_diseases_count} ${patient.chronic_diseases_count === 1 ? "registada" : "registadas"}`
+                : "Nenhuma registada",
+            ],
+            ["Grupo sanguíneo", patient.blood_type ? BLOOD_TYPE_LABELS[patient.blood_type] : null],
+          ]}
+        />
+      </Panel>
 
-      <Card title="Contactos de emergência">
-        {patient.emergency_contacts && patient.emergency_contacts.length > 0 ? (
-          <ul className="divide-y divide-slate-100">
-            {patient.emergency_contacts.map((contact) => (
-              <li key={contact.id} className="flex items-start justify-between gap-4 py-4 first:pt-0 last:pb-0">
-                <div>
-                  <p className="font-medium text-slate-900">{contact.name}</p>
-                  <p className="text-sm text-slate-600">
-                    {EMERGENCY_RELATIONSHIP_LABELS[contact.relationship]} · {contact.phone}
-                  </p>
-                  {contact.email && <p className="text-sm text-slate-500">{contact.email}</p>}
-                </div>
-                {contact.is_primary && <Badge variant="success">Principal</Badge>}
+      <Panel title="Contactos de emergência">
+        {contacts.length > 0 ? (
+          <ul className="divide-y divide-border px-5">
+            {contacts.map((contact) => (
+              <li key={contact.id} className="py-4 text-sm">
+                <p className="font-medium text-text">
+                  {contact.name}
+                  {contact.is_primary && contacts.length > 1 ? (
+                    <span className="font-normal text-text-muted"> · principal</span>
+                  ) : null}
+                </p>
+                <p className="mt-0.5 text-text-muted tabular-nums">
+                  {EMERGENCY_RELATIONSHIP_LABELS[contact.relationship]} · {contact.phone}
+                </p>
+                {contact.email ? <p className="mt-0.5 break-all text-text-muted">{contact.email}</p> : null}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-slate-500">Sem contactos registados.</p>
+          <PanelNote>Sem contactos registados.</PanelNote>
         )}
-      </Card>
+      </Panel>
+
+      <Panel title="Dados pessoais">
+        <Details
+          items={[
+            ["Data de nascimento", formatDisplayDate(patient.birth_date)],
+            [
+              "Documento",
+              patient.document_number
+                ? [patient.document_type ? DOCUMENT_TYPE_LABELS[patient.document_type] : null, patient.document_number]
+                    .filter(Boolean)
+                    .join(" ")
+                : null,
+            ],
+            ["Nacionalidade", patient.nationality],
+            ["Estado civil", patient.marital_status ? MARITAL_STATUS_LABELS[patient.marital_status] : null],
+            ["Profissão", patient.occupation],
+          ]}
+        />
+      </Panel>
+
+      <Panel title="Contacto e morada">
+        <Details
+          items={[
+            ["Telefone", patient.phone],
+            ["E-mail", patient.email],
+            ["Morada", address.filter(Boolean).join(", ")],
+          ]}
+        />
+      </Panel>
+    </div>
+  );
+}
+
+/** A lista de alergias falhou: dizê-lo, em vez de parecer que não há nenhuma. */
+export function AllergyLoadWarning({ patientId }: { patientId: number }) {
+  return (
+    <div
+      role="alert"
+      className="rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
+    >
+      <p className="font-semibold">Não foi possível verificar as alergias deste paciente.</p>
+      <p className="mt-0.5">
+        Confirme com o paciente ou abra a{" "}
+        <TextLink to={`/patients/${patientId}/clinical`}>ficha clínica</TextLink>.
+      </p>
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 
 import { ErrorState, LoadingState } from "@/design-system";
 import { AllergyAlertBanner } from "@/features/patients/components/AllergyAlertBanner";
-import { PatientOverviewContent } from "@/features/patients/components/PatientOverviewContent";
+import { AllergyLoadWarning, PatientOverviewContent } from "@/features/patients/components/PatientOverviewContent";
 import { PatientProfileShell } from "@/features/patients/components/PatientProfileShell";
 import { PatientTimeline } from "@/features/patients/components/PatientTimeline";
 import { patientsService } from "@/services/patients";
@@ -17,7 +17,7 @@ export function PatientDetailPage() {
     queryFn: () => patientsService.get(patientId),
   });
 
-  const { data: allergiesData } = useQuery({
+  const { data: allergiesData, isError: allergiesError } = useQuery({
     queryKey: ["patient-allergies", id],
     queryFn: () => patientsService.listAllergies(patientId),
     enabled: Boolean(id),
@@ -28,18 +28,18 @@ export function PatientDetailPage() {
     return <ErrorState message="Não foi possível carregar o paciente." onRetry={() => void refetch()} />;
   }
 
-  const allergies = allergiesData?.results ?? [];
+  const allergies = allergiesData?.results;
+  const allergiesFailed = allergiesError && !allergies;
 
   return (
     <PatientProfileShell patient={patient}>
-      <AllergyAlertBanner allergies={allergies} />
-      <PatientOverviewContent patient={patient} allergies={allergies} />
-      <section className="mt-8" aria-labelledby="patient-timeline-heading">
-        <h2 id="patient-timeline-heading" className="mb-4 text-lg font-semibold text-text">
-          Linha temporal
-        </h2>
-        <PatientTimeline patientId={patient.id} />
-      </section>
+      {allergiesFailed ? (
+        <AllergyLoadWarning patientId={patient.id} />
+      ) : (
+        <AllergyAlertBanner allergies={allergies ?? []} />
+      )}
+      <PatientOverviewContent patient={patient} allergies={allergies} allergiesFailed={allergiesFailed} />
+      <PatientTimeline patientId={patient.id} />
     </PatientProfileShell>
   );
 }
