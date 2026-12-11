@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 
-import { IconLogo } from "@/components/icons";
+import { BrandSymbol } from "@/components/icons";
 import { Button } from "@/design-system";
 
 export interface ErrorPageProps {
@@ -27,7 +27,7 @@ export function ErrorPageLayout({
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-surface px-4 py-12 text-center text-text">
       <div className="mb-8 flex flex-col items-center gap-3">
-        <IconLogo className="h-12 w-12 text-primary-600" />
+        <BrandSymbol className="h-16 w-16" />
         <p className="text-sm font-semibold tracking-wide text-primary-800 uppercase dark:text-primary-300">
           Clínica SauVida
         </p>

@@ -2,13 +2,13 @@ import { memo, useMemo } from "react";
 import { NavLink } from "react-router-dom";
 
 import {
+  BrandSymbol,
   IconBell,
   IconBilling,
   IconCalendar,
   IconChevronLeft,
   IconDashboard,
   IconLab,
-  IconLogo,
   IconLogout,
   IconPatients,
   IconReports,
@@ -63,7 +63,7 @@ function AppSidebarComponent({ collapsed, onToggle }: AppSidebarProps) {
       aria-label="Navegação principal"
     >
       <div className={`flex items-center h-16 shrink-0 gap-3 border-b border-border px-4 ${collapsed ? "justify-center" : ""}`}>
-        <IconLogo className="h-9 w-9 shrink-0" />
+        <BrandSymbol className="h-10 w-10 shrink-0" />
         {!collapsed && (
           <div className="min-w-0">
             <p className="truncate text-base font-bold text-text">SauVida</p>

@@ -2,15 +2,16 @@ import type { SVGProps } from "react";
 
 type IconProps = SVGProps<SVGSVGElement>;
 
-export function IconLogo({ className = "h-8 w-8", ...props }: IconProps) {
+/** Símbolo da SauVida (coração do logótipo). Em modo escuro leva fundo branco, para se ler bem. */
+export function BrandSymbol({ className = "h-10 w-10" }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 32 32" fill="none" aria-hidden {...props}>
-      <rect width="32" height="32" rx="10" className="fill-primary-600" />
-      <path
-        d="M21.2 12.1c-.4-1.4-1.6-2.3-3.4-2.3-1.9 0-3.2 1-3.2 2.5 0 1.4 1.1 2.1 2.9 2.6l1.2.3c2.4.6 3.9 1.8 3.9 4 0 2.6-2.2 4.3-5.4 4.3-3 0-5.1-1.5-5.6-3.9h2.7c.3 1.2 1.5 1.9 2.9 1.9 1.7 0 2.8-.9 2.8-2.3 0-1.4-1-2.1-3-2.6l-1.2-.3c-2.4-.6-3.8-1.9-3.8-4.1 0-2.5 2.1-4.2 5.1-4.2 2.8 0 4.7 1.4 5.2 3.6h-2.7z"
-        fill="white"
-      />
-    </svg>
+    <img
+      src="/branding/sauvida-simbolo.png"
+      alt=""
+      width={40}
+      height={40}
+      className={`object-contain dark:rounded-lg dark:bg-white dark:p-1 ${className}`}
+    />
   );
 }
 
