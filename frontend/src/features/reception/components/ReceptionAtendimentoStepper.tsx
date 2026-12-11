@@ -12,55 +12,35 @@ export function ReceptionAtendimentoStepper({
   onStepClick,
 }: ReceptionAtendimentoStepperProps) {
   return (
-    <nav aria-label="Passos do atendimento" className="rounded-2xl border border-border bg-surface p-3 shadow-sm sm:p-4">
-      <ol className="flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-0">
-        {RECEPTION_ATENDIMENTO_STEPS.map((step, index) => {
-          const isComplete = step.id < current;
+    <nav aria-label="Passos do atendimento">
+      <ol className="grid grid-cols-4 gap-2 sm:gap-3">
+        {RECEPTION_ATENDIMENTO_STEPS.map((step) => {
           const isCurrent = step.id === current;
+          const isComplete = step.id < current;
           const canNavigate = step.id <= maxReachable && onStepClick;
 
           return (
-            <li
-              key={step.id}
-              className={`flex min-w-[4.5rem] flex-1 items-center ${index < RECEPTION_ATENDIMENTO_STEPS.length - 1 ? "sm:flex-1" : ""}`}
-            >
+            <li key={step.id}>
               <button
                 type="button"
                 disabled={!canNavigate}
                 onClick={() => canNavigate && onStepClick(step.id)}
-                className={`flex w-full flex-col items-center gap-1 rounded-lg px-1 py-1 text-center transition focus-ring disabled:cursor-default ${
-                  canNavigate ? "hover:bg-surface-muted" : ""
-                }`}
                 aria-current={isCurrent ? "step" : undefined}
+                className={`w-full border-t-2 pt-2 pb-1 text-left transition-colors focus-ring disabled:cursor-default ${
+                  isCurrent || isComplete ? "border-primary-600" : "border-border"
+                } ${canNavigate && !isCurrent ? "hover:border-primary-400" : ""}`}
               >
-                <span
-                  className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold ${
-                    isComplete
-                      ? "bg-emerald-600 text-white"
-                      : isCurrent
-                        ? "bg-primary-600 text-white ring-2 ring-primary-200"
-                        : step.id <= maxReachable
-                          ? "bg-surface-muted text-text"
-                          : "bg-surface-muted/60 text-text-muted"
-                  }`}
-                >
-                  {isComplete ? "✓" : step.id}
+                <span className="block text-xs text-text-muted">
+                  Passo {step.id}
+                  {isComplete ? " ✓" : ""}
                 </span>
                 <span
-                  className={`text-[10px] font-semibold leading-tight sm:text-xs ${
-                    isCurrent ? "text-text" : "text-text-muted"
-                  }`}
+                  className={`block text-sm ${isCurrent ? "font-semibold text-text" : "text-text-muted"}`}
                 >
                   <span className="sm:hidden">{step.short}</span>
                   <span className="hidden sm:inline">{step.label}</span>
                 </span>
               </button>
-              {index < RECEPTION_ATENDIMENTO_STEPS.length - 1 && (
-                <div
-                  className={`mx-1 hidden h-0.5 flex-1 sm:block ${step.id < current ? "bg-emerald-500" : "bg-border"}`}
-                  aria-hidden
-                />
-              )}
             </li>
           );
         })}

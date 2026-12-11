@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
-import { Button, Card, useToast } from "@/design-system";
+import { Panel, PanelNote, RowsSkeleton } from "@/components/dashboards/DashboardKit";
+import { Button, useToast } from "@/design-system";
 import { receptionService } from "@/services/reception";
 import type { DoctorAssignmentOption } from "@/types/reception";
 import { getApiErrorMessage } from "@/utils/api-error";
@@ -103,26 +104,26 @@ export function ReceptionDoctorNotifyPanel({
 
   if (!paymentConfirmed) {
     return (
-      <Card title="4. Encaminhar para médico" description="Pagamento em falta">
-        <p className="text-sm text-text-muted">
-          Registe o pagamento e imprima o recibo no <strong>passo 3</strong> antes de encaminhar para o médico.
-        </p>
-      </Card>
+      <Panel title="Encaminhar para médico">
+        <PanelNote>Registe o pagamento e imprima o recibo antes de encaminhar para o médico.</PanelNote>
+      </Panel>
     );
   }
 
   if (!queueEntryId) {
     return (
-      <Card title="4. Encaminhar para médico" description="Conclua a triagem e o pagamento antes deste passo.">
-        <p className="text-sm text-text-muted">
-          Sem registo na fila. Volte à <strong>triagem</strong> ou continue a partir do painel da receção.
-        </p>
-        {onSkip ? (
-          <Button type="button" variant="outline" className="mt-4" onClick={onSkip}>
-            Voltar
-          </Button>
-        ) : null}
-      </Card>
+      <Panel title="Encaminhar para médico">
+        <div className="space-y-4 p-5">
+          <p className="text-sm text-text-muted">
+            Este utente não tem entrada na fila. Volte à triagem ou continue a partir do painel da receção.
+          </p>
+          {onSkip ? (
+            <Button type="button" variant="outline" onClick={onSkip}>
+              Voltar
+            </Button>
+          ) : null}
+        </div>
+      </Panel>
     );
   }
 
@@ -133,35 +134,39 @@ export function ReceptionDoctorNotifyPanel({
 
   if (assigned && !reassign && !changing) {
     return (
-      <Card title="4. Médico" description={`${patientName} já foi encaminhado na triagem.`}>
-        <p className="text-sm text-text-muted">
-          Médico: <strong className="text-text">{assigned.full_name}</strong>
-          <span className="text-emerald-700 dark:text-emerald-400"> · utente na fila do médico</span>
-        </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => callMutation.mutate()}
-            disabled={callMutation.isPending}
-          >
-            {callMutation.isPending ? "A chamar…" : "Chamar utente"}
-          </Button>
-          {assigned.can_reassign ? (
-            <Button type="button" variant="outline" onClick={() => setChanging(true)}>
-              Alterar médico
+      <Panel title="Médico" description={`${patientName} já foi encaminhado na triagem.`}>
+        <div className="space-y-4 p-5">
+          <div>
+            <p className="text-base font-semibold text-text">{assigned.full_name}</p>
+            <p className="mt-0.5 text-sm text-text-muted">O utente está na fila deste médico.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => callMutation.mutate()}
+              disabled={callMutation.isPending}
+            >
+              {callMutation.isPending ? "A chamar…" : "Chamar utente"}
             </Button>
-          ) : (
-            <p className="text-xs text-text-muted">A consulta já começou. O médico não pode ser alterado.</p>
-          )}
+            {assigned.can_reassign ? (
+              <Button type="button" variant="outline" onClick={() => setChanging(true)}>
+                Alterar médico
+              </Button>
+            ) : (
+              <p className="text-sm text-text-muted">
+                A consulta já começou. O médico não pode ser alterado.
+              </p>
+            )}
+          </div>
         </div>
-      </Card>
+      </Panel>
     );
   }
 
   return (
-    <Card
-      title={isReassign ? "4. Alterar médico" : "4. Encaminhar para médico"}
+    <Panel
+      title={isReassign ? "Alterar médico" : "Encaminhar para médico"}
       description={
         paidFirst
           ? `${patientName} já pagou. Escolha o médico disponível que vai atender.`
@@ -169,27 +174,14 @@ export function ReceptionDoctorNotifyPanel({
       }
     >
       {doctorsLoading ? (
-        <p className="text-sm text-text-muted">A carregar médicos…</p>
+        <RowsSkeleton />
       ) : (
-        <div className="space-y-4">
-          <p className="text-sm text-text-muted">
-            Há vários médicos no sistema. A receção escolhe manualmente conforme a disponibilidade
-            {availableCount > 0 ? (
-              <>
-                {" "}
-                (<span className="font-medium text-emerald-700 dark:text-emerald-400">
-                  ({availableCount} disponível{availableCount === 1 ? "" : "eis"} agora)
-                </span>
-              </>
-            ) : null}
-            .
-          </p>
-
+        <div className="space-y-4 p-5">
           {scheduled ? (
             <p className="text-sm text-text-muted">
               Médico da marcação: <strong className="text-text">{scheduled.full_name}</strong>
               {scheduled.available ? (
-                <span className="text-emerald-700 dark:text-emerald-400"> · disponível</span>
+                <span> · disponível</span>
               ) : (
                 <span className="text-amber-700 dark:text-amber-300">
                   · indisponível: seleccione outro médico
@@ -200,7 +192,7 @@ export function ReceptionDoctorNotifyPanel({
             <p className="text-sm text-text-muted">
               Médico habitual: <strong className="text-text">{preferred.full_name}</strong>
               {preferred.available ? (
-                <span className="text-emerald-700 dark:text-emerald-400"> · disponível</span>
+                <span> · disponível</span>
               ) : (
                 <span className="text-amber-700 dark:text-amber-300">
                   · indisponível: escolha outro médico
@@ -210,14 +202,14 @@ export function ReceptionDoctorNotifyPanel({
           ) : null}
 
           {sortedDoctors.length === 0 ? (
-            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
               Não há médicos activos no sistema. O utente permanece na fila — o pagamento já registado
               não se perde. Encaminhe quando houver médico disponível.
             </p>
           ) : null}
 
           {sortedDoctors.length > 0 && availableCount === 0 ? (
-            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
               Todos os médicos estão em consulta. O utente permanece na fila; volte a encaminhar quando
               houver disponibilidade.
             </p>
@@ -225,7 +217,9 @@ export function ReceptionDoctorNotifyPanel({
 
           {sortedDoctors.length > 0 ? (
             <fieldset className="space-y-2">
-              <legend className="mb-1 text-sm font-medium text-text">Seleccionar médico</legend>
+              <legend className="mb-2 text-sm text-text-muted">
+                {availableCount} {availableCount === 1 ? "médico disponível" : "médicos disponíveis"} agora
+              </legend>
               <ul className="space-y-2">
                 {sortedDoctors.map((doc) => {
                   const selected = doctorId === doc.id;
@@ -236,31 +230,31 @@ export function ReceptionDoctorNotifyPanel({
                     <li key={doc.id}>
                       <label
                         className={[
-                          "flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-3 transition",
+                          "flex items-start gap-3 rounded-lg border px-4 py-3 transition-colors",
                           !doc.available
                             ? "cursor-not-allowed border-border bg-surface-muted/40 opacity-70"
                             : selected
-                              ? "border-primary-500 bg-primary-50/80 ring-2 ring-primary-100 dark:bg-primary-950/30"
-                              : "border-border bg-surface hover:border-primary-300",
+                              ? "cursor-pointer border-primary-600 bg-primary-50/60 dark:bg-primary-950/30"
+                              : "cursor-pointer border-border bg-surface hover:bg-surface-muted",
                         ].join(" ")}
                       >
                         <input
                           type="radio"
                           name="doctor_id"
-                          className="mt-1"
+                          className="mt-0.5 h-4 w-4 accent-primary-600"
                           value={doc.id}
                           checked={selected}
                           disabled={!doc.available}
                           onChange={() => setDoctorId(doc.id)}
                         />
                         <span className="min-w-0 flex-1">
-                          <span className="block font-medium text-text">{doc.full_name}</span>
+                          <span className="block text-sm font-medium text-text">{doc.full_name}</span>
                           <span className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-text-muted">
                             <span
                               className={
                                 doc.available
-                                  ? "font-semibold text-emerald-700 dark:text-emerald-400"
-                                  : "font-semibold text-amber-700 dark:text-amber-300"
+                                  ? "text-text-muted"
+                                  : "font-medium text-amber-700 dark:text-amber-300"
                               }
                             >
                               {label}
@@ -279,7 +273,7 @@ export function ReceptionDoctorNotifyPanel({
         </div>
       )}
 
-      <div className="mt-6 flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-3 border-t border-border px-5 py-4">
         {changing ? (
           <Button type="button" variant="ghost" onClick={() => setChanging(false)}>
             Cancelar
@@ -308,6 +302,6 @@ export function ReceptionDoctorNotifyPanel({
               : "Encaminhar para médico"}
         </Button>
       </div>
-    </Card>
+    </Panel>
   );
 }

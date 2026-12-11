@@ -91,6 +91,7 @@ export function ReceptionQueuePreviewList({ entries }: { entries: ReceptionQueue
                   passo: 3,
                   paciente: entry.patient__id,
                   queue: entry.id,
+                  tipo: entry.check_in__visit_purpose,
                 })}
                 className="inline-flex"
               >

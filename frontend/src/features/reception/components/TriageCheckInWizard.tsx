@@ -58,6 +58,8 @@ export interface TriageCheckInWizardProps {
   /** Não reinicia o assistente após check-in (fluxo de atendimento). */
   onCheckInSuccess?: (result: import("@/types/reception").CheckInResponse) => void;
   hideProgressNav?: boolean;
+  /** Se definido, trocar de utente é tratado pela página e não dentro do assistente. */
+  onChangePatient?: () => void;
   /** Perfil ENFERMEIRO: formulário focado em vitais (sem deep-links de Receção). */
   nursingMode?: boolean;
 }
@@ -109,6 +111,7 @@ export function TriageCheckInWizard({
   initialPatientSummary = null,
   onCheckInSuccess,
   hideProgressNav = false,
+  onChangePatient,
   nursingMode = false,
 }: TriageCheckInWizardProps = {}) {
   const { showToast } = useToast();
@@ -275,6 +278,8 @@ export function TriageCheckInWizard({
       showToast(message, "error");
     },
   });
+
+  const changePatient = onChangePatient ?? (() => setStep("search"));
 
   const resetWizard = () => {
     setStep("search");
@@ -543,7 +548,7 @@ export function TriageCheckInWizard({
                 {hasPermission("patients.edit") ? (
                   <TextLink to={`/patients/${selectedPatient.id}/edit`}>Editar ficha</TextLink>
                 ) : null}
-                <Button type="button" variant="secondary" size="sm" onClick={() => setStep("search")}>
+                <Button type="button" variant="secondary" size="sm" onClick={changePatient}>
                   Alterar utente
                 </Button>
               </div>
@@ -817,7 +822,7 @@ export function TriageCheckInWizard({
           ) : null}
 
           <div className="flex flex-wrap gap-3">
-            <Button type="button" variant="secondary" onClick={() => setStep("search")}>
+            <Button type="button" variant="secondary" onClick={changePatient}>
               Voltar
             </Button>
             <Button type="submit" disabled={checkInMutation.isPending} className="min-w-[220px]">

@@ -1,5 +1,5 @@
 export const RECEPTION_ATENDIMENTO_STEPS = [
-  { id: 1, label: "Paciente", short: "Utente" },
+  { id: 1, label: "Utente", short: "Utente" },
   { id: 2, label: "Triagem", short: "Triagem" },
   { id: 3, label: "Pagamento", short: "Pagar" },
   { id: 4, label: "Médico", short: "Médico" },
@@ -19,11 +19,14 @@ export function buildAtendimentoUrl(params: {
   passo: ReceptionAtendimentoStepId;
   paciente?: number | null;
   queue?: number | null;
+  /** Tipo de visita registado na triagem; define o serviço sugerido na fatura. */
+  tipo?: string | null;
 }): string {
   const sp = new URLSearchParams();
   sp.set("passo", String(params.passo));
   if (params.paciente) sp.set("paciente", String(params.paciente));
   if (params.queue) sp.set("fila", String(params.queue));
+  if (params.tipo) sp.set("tipo", params.tipo);
   return `/reception/atendimento?${sp.toString()}`;
 }
 
