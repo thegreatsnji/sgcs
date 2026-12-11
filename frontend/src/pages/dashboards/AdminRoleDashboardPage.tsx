@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
+import { DailyBarChart } from "@/components/dashboards/DailyBarChart";
 import {
   ActionLink,
   DashboardHeader,
@@ -129,41 +129,7 @@ export function AdminRoleDashboardPage() {
               ) : loginChartData.length === 0 ? (
                 <PanelNote>Sem dados de acesso recentes.</PanelNote>
               ) : (
-                <div className="h-64 px-3 py-5">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={loginChartData} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-                      <CartesianGrid vertical={false} stroke="var(--color-border)" />
-                      <XAxis
-                        dataKey="name"
-                        tick={{ fontSize: 12, fill: "var(--color-text-muted)" }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        allowDecimals={false}
-                        tick={{ fontSize: 12, fill: "var(--color-text-muted)" }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <Tooltip
-                        cursor={{ fill: "var(--color-surface-muted)" }}
-                        contentStyle={{
-                          borderRadius: 8,
-                          border: "1px solid var(--color-border)",
-                          background: "var(--color-surface-elevated)",
-                          color: "var(--color-text)",
-                        }}
-                      />
-                      <Bar
-                        dataKey="total"
-                        name="Acessos"
-                        fill="var(--color-primary-600)"
-                        radius={[4, 4, 0, 0]}
-                        maxBarSize={40}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
+                <DailyBarChart data={loginChartData} seriesName="Acessos" />
               )}
             </Panel>
 

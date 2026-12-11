@@ -10,6 +10,8 @@ export interface TableProps<T> {
   columns: TableColumn<T>[];
   data: T[];
   emptyMessage?: string;
+  /** Sem moldura própria, para usar dentro de um painel. */
+  flush?: boolean;
   getRowKey: (row: T) => string | number;
 }
 
@@ -17,18 +19,19 @@ export function Table<T>({
   columns,
   data,
   emptyMessage = "Sem registos.",
+  flush = false,
   getRowKey,
 }: TableProps<T>) {
   if (data.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-text-muted">
+      <div className={`p-8 text-center text-sm text-text-muted ${flush ? "" : "rounded-lg border border-dashed border-border"}`}>
         {emptyMessage}
       </div>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
+    <div className={`overflow-x-auto ${flush ? "" : "rounded-lg border border-border"}`}>
       <table className="min-w-full divide-y divide-border text-sm">
         <thead className="bg-surface-muted">
           <tr>
