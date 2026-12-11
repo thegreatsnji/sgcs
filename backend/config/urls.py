@@ -24,6 +24,7 @@ urlpatterns = [
     path(f"{_admin_path}/", admin.site.urls),
     path("api/v1/auth/", include("apps.authentication.urls")),
     path("api/v1/users/", include("apps.users.urls")),
+    path("api/v1/files/", include("apps.files.urls")),
     path("api/v1/patients/", include("apps.patients.urls")),
     path("api/v1/reception/", include("apps.reception.urls")),
     path("api/v1/appointments/", include("apps.appointments.urls")),
@@ -68,7 +69,3 @@ if settings.DEBUG:
         ] + urlpatterns
     except ImportError:
         pass
-
-    from django.conf.urls.static import static
-
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

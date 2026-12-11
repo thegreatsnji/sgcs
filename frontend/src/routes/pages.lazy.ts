@@ -10,7 +10,6 @@ function lazyNamed<M extends Record<string, ComponentType<unknown>>>(
 
 export const PatientClinicalPage = lazyNamed(() => import("@/features/patients/pages/PatientClinicalPage"), "PatientClinicalPage");
 export const PatientDetailPage = lazyNamed(() => import("@/features/patients/pages/PatientDetailPage"), "PatientDetailPage");
-export const PatientDocumentsPage = lazyNamed(() => import("@/features/patients/pages/PatientDocumentsPage"), "PatientDocumentsPage");
 export const PatientFormPage = lazyNamed(() => import("@/features/patients/pages/PatientFormPage"), "PatientFormPage");
 export const PatientHistoryPage = lazyNamed(() => import("@/features/patients/pages/PatientHistoryPage"), "PatientHistoryPage");
 export const PatientsListPage = lazyNamed(() => import("@/features/patients/pages/PatientsListPage"), "PatientsListPage");

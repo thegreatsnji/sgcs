@@ -28,7 +28,6 @@ LABORATORY_RESULT_PERMISSION_MAP = {
     "template": "laboratory.results.create",
     "save_template": "laboratory.results.edit",
     "publish": "laboratory.results.publish",
-    "attachments": "laboratory.results.create",
     "add_parameter": "laboratory.results.edit",
     "download": "laboratory.results.download",
 }

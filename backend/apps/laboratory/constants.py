@@ -87,12 +87,5 @@ class TipoAnexoResultado(models.TextChoices):
     DOCX = "DOCX", "DOCX"
 
 
-ALLOWED_ATTACHMENT_MIMES = {
-    "application/pdf": TipoAnexoResultado.PDF,
-    "image/png": TipoAnexoResultado.PNG,
-    "image/jpeg": TipoAnexoResultado.JPEG,
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": TipoAnexoResultado.DOCX,
-}
-
 CACHE_KEY_LAB_SUMMARY = "sgcs:laboratory:summary"
 CACHE_KEY_LAB_RESULTS = "sgcs:laboratory:results"

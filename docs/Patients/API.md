@@ -1068,6 +1068,8 @@ POST /api/v1/patients/1/chronic-diseases/
 
 ## 12. Documentos
 
+> **Desactivado (Dezembro de 2026):** a clínica não usa carregamento de documentos. Este recurso só aceita `GET`; os pedidos de escrita descritos abaixo devolvem 405.
+
 Base: `/api/v1/patients/{patient_id}/documents/`
 
 ### Upload de documento
@@ -1124,6 +1126,8 @@ Content-Type: multipart/form-data
 ---
 
 ## 13. Fotografias
+
+> **Desactivado (Dezembro de 2026):** a clínica não usa carregamento de documentos. Este recurso só aceita `GET`; os pedidos de escrita descritos abaixo devolvem 405.
 
 Base: `/api/v1/patients/{patient_id}/photos/`
 

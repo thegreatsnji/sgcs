@@ -447,7 +447,8 @@ class PatientChronicDiseaseViewSet(BaseNestedPatientViewSet):
 class PatientDocumentViewSet(BaseNestedPatientViewSet):
     queryset = PatientDocument.objects.filter(is_active=True).select_related("stored_file")
     serializer_class = PatientDocumentSerializer
-    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+    # A clínica não usa carregamento de documentos: só consulta.
+    http_method_names = ["get", "head", "options"]
 
     def get_queryset(self):
         queryset = super().get_queryset()
@@ -460,17 +461,8 @@ class PatientDocumentViewSet(BaseNestedPatientViewSet):
 class PatientPhotoViewSet(BaseNestedPatientViewSet):
     queryset = PatientPhoto.objects.filter(is_active=True).select_related("stored_file")
     serializer_class = PatientPhotoSerializer
-    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
-
-    @extend_schema(request=None, tags=["Pacientes — Documentos"])
-    @action(detail=True, methods=["post"], url_path="set-primary")
-    def set_primary(self, request, patient_pk=None, pk=None):
-        photo = self.get_object()
-        PatientService.clear_primary_photos(photo.patient, exclude_id=photo.pk)
-        photo.is_primary = True
-        photo.save(update_fields=["is_primary", "updated_at"])
-        serializer = self.get_serializer(photo)
-        return success_response(data=serializer.data, message="Fotografia principal definida.")
+    # A clínica não usa carregamento de documentos: só consulta.
+    http_method_names = ["get", "head", "options"]
 
 
 @extend_schema_view(list=extend_schema(tags=["Pacientes — Histórico"]))

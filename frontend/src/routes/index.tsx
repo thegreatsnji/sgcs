@@ -3,7 +3,6 @@ import { createBrowserRouter, Navigate } from "react-router-dom";
 import {
   PatientClinicalPage,
   PatientDetailPage,
-  PatientDocumentsPage,
   PatientFormPage,
   PatientHistoryPage,
   PatientsListPage,
@@ -145,7 +144,6 @@ export const router = createBrowserRouter([
               { path: "patients", element: <PatientsListPage /> },
               { path: "patients/:id/edit", element: <PatientFormPage /> },
               { path: "patients/:id/clinical", element: <PatientClinicalPage /> },
-              { path: "patients/:id/documents", element: <PatientDocumentsPage /> },
               { path: "patients/:id/history", element: <PatientHistoryPage /> },
               { path: "patients/:id", element: <PatientDetailPage /> },
             ],

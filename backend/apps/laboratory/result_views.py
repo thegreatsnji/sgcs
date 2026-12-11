@@ -10,7 +10,6 @@ from apps.laboratory.models import AnexoResultado, ResultadoLaboratorial
 from apps.laboratory.permissions import LaboratoryResultPermissionMixin
 from apps.laboratory.result_filters import ResultadoLaboratorialFilter
 from apps.laboratory.result_serializers import (
-    AnexoResultadoSerializer,
     ParametroCreateSerializer,
     ResultadoCreateSerializer,
     ResultadoLaboratorialSerializer,
@@ -28,7 +27,6 @@ from core.responses import error_response, success_response
     partial_update=extend_schema(tags=["Resultados Laboratoriais"]),
     validate_result=extend_schema(tags=["Resultados Laboratoriais"]),
     publish=extend_schema(tags=["Resultados Laboratoriais"]),
-    attachments=extend_schema(tags=["Resultados Laboratoriais"]),
     download=extend_schema(tags=["Resultados Laboratoriais"]),
 )
 class LaboratoryResultViewSet(LaboratoryResultPermissionMixin, viewsets.ModelViewSet):
@@ -186,33 +184,6 @@ class LaboratoryResultViewSet(LaboratoryResultPermissionMixin, viewsets.ModelVie
         return success_response(
             data=ResultadoLaboratorialSerializer(resultado, context={"request": request}).data,
             message="Parâmetro adicionado com sucesso.",
-            status=status.HTTP_201_CREATED,
-        )
-
-    @action(detail=True, methods=["post"], parser_classes=[MultiPartParser, FormParser])
-    def attachments(self, request, pk=None):
-        upload = request.FILES.get("file")
-        if not upload:
-            return error_response("Ficheiro em falta.", status=status.HTTP_400_BAD_REQUEST)
-        try:
-            anexo = LaboratoryResultService.anexar_documento(
-                int(pk),
-                request.user,
-                upload,
-                descricao=request.data.get("descricao", ""),
-                request=request,
-            )
-            resultado = ResultadoLaboratorial.objects.get(pk=pk)
-        except ResultadoLaboratorial.DoesNotExist:
-            return error_response("Resultado não encontrado.", status=status.HTTP_404_NOT_FOUND)
-        except ValueError as exc:
-            return error_response(str(exc), status=status.HTTP_400_BAD_REQUEST)
-        return success_response(
-            data={
-                "resultado": ResultadoLaboratorialSerializer(resultado, context={"request": request}).data,
-                "anexo": AnexoResultadoSerializer(anexo, context={"request": request}).data,
-            },
-            message="Anexo adicionado com sucesso.",
             status=status.HTTP_201_CREATED,
         )
 

@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 
 import { Button, Card, Table } from "@/design-system";
 import { ResultadoStatusBadge } from "@/features/laboratory/results/components/ResultadoStatusBadge";
-import { laboratoryResultsService } from "@/services/laboratory";
 import type { ClinicalLaboratoryResult } from "@/types/laboratoryResult";
 import { formatDisplayDateTime } from "@/utils/date";
 
@@ -59,16 +58,6 @@ export function ResultadosLaboratorioTab({ resultados }: ResultadosLaboratorioTa
                     Visualizar
                   </Button>
                 </Link>
-                {row.anexos?.[0] && (
-                  <a
-                    href={laboratoryResultsService.downloadUrl(row.id, row.anexos[0].id)}
-                    className="inline-flex items-center text-sm text-primary-700 hover:underline"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Download
-                  </a>
-                )}
               </div>
             ),
           },

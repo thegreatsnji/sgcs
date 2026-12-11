@@ -617,6 +617,8 @@ flowchart TB
 
 ## 9. Documentos
 
+> **Removido (Dezembro de 2026):** a clínica não usa carregamento de documentos. A página e o separador já não existem; esta secção fica como registo.
+
 **Rota:** `/patients/:id/documents`  
 **API:** `GET/POST /api/v1/patients/{id}/documents/`
 

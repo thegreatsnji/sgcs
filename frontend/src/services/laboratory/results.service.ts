@@ -89,19 +89,4 @@ export const laboratoryResultsService = {
     );
     return unwrapApiData(data);
   },
-
-  uploadAttachment: async (id: number, file: File, descricao?: string) => {
-    const form = new FormData();
-    form.append("file", file);
-    if (descricao) form.append("descricao", descricao);
-    const { data } = await api.post<ApiEnvelope<{ resultado: LaboratoryResult; anexo: unknown }>>(
-      `/laboratory/results/${id}/attachments/`,
-      form,
-      { headers: { "Content-Type": "multipart/form-data" } },
-    );
-    return unwrapApiData(data);
-  },
-
-  downloadUrl: (resultId: number, anexoId: number) =>
-    `/api/v1/laboratory/results/${resultId}/download/?anexo_id=${anexoId}`,
 };

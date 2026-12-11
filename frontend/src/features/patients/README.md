@@ -20,7 +20,6 @@ Módulo de gestão de utentes — **implementado na Sprint 4**.
 - `/patients/:id` — Detalhes
 - `/patients/:id/edit` — Editar
 - `/patients/:id/clinical` — Ficha clínica
-- `/patients/:id/documents` — Documentos
 - `/patients/:id/history` — Histórico
 
 ## Documentação

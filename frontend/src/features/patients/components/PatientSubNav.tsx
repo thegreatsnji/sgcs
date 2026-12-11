@@ -43,7 +43,6 @@ export function PatientSubNav() {
       permission: "billing.view",
       hiddenFor: "MEDICO",
     },
-    { label: "Documentos", to: `/patients/${id}/documents` },
     { label: "Histórico", to: `/patients/${id}/history` },
   ];
 

@@ -172,30 +172,6 @@ export interface PatientChronicDisease extends BaseEntity {
   recorded_by?: UserSummary | null;
 }
 
-export interface PatientDocument extends BaseEntity {
-  document_type: PatientDocumentType;
-  title: string;
-  document_number?: string | null;
-  description?: string | null;
-  issued_at?: string | null;
-  expires_at?: string | null;
-  is_active: boolean;
-  file_url?: string | null;
-  mime_type?: string | null;
-  size?: number | null;
-  uploaded_by?: UserSummary | null;
-}
-
-export interface PatientPhoto extends BaseEntity {
-  title?: string | null;
-  is_primary: boolean;
-  is_active: boolean;
-  file_url?: string | null;
-  mime_type?: string | null;
-  size?: number | null;
-  uploaded_by?: UserSummary | null;
-}
-
 export interface PatientObservation extends BaseEntity {
   observation_type: ObservationType;
   content: string;

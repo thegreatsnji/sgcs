@@ -7,7 +7,6 @@ import type {
   PatientAllergy,
   PatientChronicDisease,
   PatientDetail,
-  PatientDocument,
   PatientEmergencyContact,
   PatientFilters,
   PatientHistoryEntry,
@@ -15,7 +14,6 @@ import type {
   PatientListItem,
   PatientObservation,
   PatientPayload,
-  PatientPhoto,
 } from "@/types/patient";
 import { unwrapApiData } from "@/utils/api-response";
 import { normalizePatientCreatePayload, normalizePatientPayload } from "@/utils/patientPayload";
@@ -131,40 +129,6 @@ export const patientsService = {
     );
     return data;
   },
-
-  listDocuments: async (patientId: number, params?: Record<string, unknown>) =>
-    getPaginated<PatientDocument>(`${patientPath(patientId)}/documents/`, params),
-
-  uploadDocument: async (patientId: number, formData: FormData) => {
-    const { data } = await api.post<ApiEnvelope<PatientDocument>>(
-      `${patientPath(patientId)}/documents/`,
-      formData,
-      { headers: { "Content-Type": "multipart/form-data" } },
-    );
-    return unwrapApiData(data);
-  },
-
-  deleteDocument: async (patientId: number, id: number) => {
-    const { data } = await api.delete<ApiEnvelope<null>>(
-      `${patientPath(patientId)}/documents/${id}/`,
-    );
-    return data;
-  },
-
-  listPhotos: async (patientId: number, params?: Record<string, unknown>) =>
-    getPaginated<PatientPhoto>(`${patientPath(patientId)}/photos/`, params),
-
-  uploadPhoto: async (patientId: number, formData: FormData) => {
-    const { data } = await api.post<ApiEnvelope<PatientPhoto>>(
-      `${patientPath(patientId)}/photos/`,
-      formData,
-      { headers: { "Content-Type": "multipart/form-data" } },
-    );
-    return unwrapApiData(data);
-  },
-
-  setPrimaryPhoto: async (patientId: number, id: number) =>
-    postOne<PatientPhoto>(`${patientPath(patientId)}/photos/${id}/set-primary/`),
 
   listObservations: async (patientId: number, params?: Record<string, unknown>) =>
     getPaginated<PatientObservation>(`${patientPath(patientId)}/observations/`, params),

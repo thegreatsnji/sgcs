@@ -13,7 +13,6 @@ import {
 import { ParametroResultsTable } from "@/features/laboratory/results/components/ParametroResultsTable";
 import { ResultadoStatusBadge } from "@/features/laboratory/results/components/ResultadoStatusBadge";
 import { ResultadoTimeline } from "@/features/laboratory/results/components/ResultadoTimeline";
-import { UploadResultado } from "@/features/laboratory/results/components/UploadResultado";
 import { usePermissions } from "@/hooks/usePermissions";
 import { laboratoryResultsService } from "@/services/laboratory";
 import { getApiErrorMessage } from "@/utils/api-error";
@@ -74,16 +73,6 @@ export function ResultDetailPage() {
     mutationFn: () => laboratoryResultsService.saveTemplate(resultId),
     onSuccess: (m) =>
       showToast(`Modelo de «${m.nome_exame}» guardado. O próximo resultado deste exame já abre com estas linhas.`, "success"),
-    onError: (e) => showToast(getApiErrorMessage(e), "error"),
-  });
-
-  const uploadMutation = useMutation({
-    mutationFn: ({ file, descricao }: { file: File; descricao: string }) =>
-      laboratoryResultsService.uploadAttachment(resultId, file, descricao),
-    onSuccess: () => {
-      showToast("Anexo adicionado.", "success");
-      invalidate();
-    },
     onError: (e) => showToast(getApiErrorMessage(e), "error"),
   });
 
@@ -224,28 +213,6 @@ export function ResultDetailPage() {
         />
       </div>
 
-      {data.anexos.length > 0 && (
-        <Card title="Anexos" className="print:hidden">
-          <ul className="divide-y divide-slate-100">
-            {data.anexos.map((anexo) => (
-              <li key={anexo.id} className="flex items-center justify-between gap-2 py-3 first:pt-0">
-                <span className="text-sm text-slate-700">
-                  {anexo.nome_ficheiro || anexo.descricao || anexo.tipo}
-                </span>
-                <a
-                  href={laboratoryResultsService.downloadUrl(resultId, anexo.id)}
-                  className="text-sm font-medium text-primary-600 hover:text-primary-700"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Descarregar
-                </a>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-
       {data.correccoes.length > 0 && (
         <Card title="Histórico de correcções" className="print:hidden">
           <ul className="divide-y divide-slate-100">
@@ -294,15 +261,6 @@ export function ResultDetailPage() {
           onChange={(e) => setMotivo(e.target.value)}
         />
       </Modal>
-
-      {canEdit && hasPermission("laboratory.results.create") && (
-        <Card title="Anexar documento" className="print:hidden">
-          <UploadResultado
-            onUpload={(file, descricao) => uploadMutation.mutate({ file, descricao })}
-            isPending={uploadMutation.isPending}
-          />
-        </Card>
-      )}
 
       {isValidated && (
         <div className="hidden print:block">

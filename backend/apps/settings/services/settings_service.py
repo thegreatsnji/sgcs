@@ -1,5 +1,7 @@
 """Serviço principal de configurações."""
 
+from django.core.files.storage import default_storage
+
 from apps.audit_logs.models import AuditAction
 from apps.audit_logs.services import AuditService
 from apps.settings.constants import (
@@ -25,6 +27,17 @@ from core.events.event_bus import event_bus
 from core.events.events import EventNames
 
 
+def _with_file_links(data: dict) -> dict:
+    """Troca os nomes dos ficheiros por ligações, que têm prazo e não podem ficar em cache."""
+    return {
+        **data,
+        **{
+            field: default_storage.url(data[field]) if data.get(field) else None
+            for field in ("logotipo", "assinatura_digital")
+        },
+    }
+
+
 class SettingsService:
     @staticmethod
     def _log(action, user, request, resource_type, resource_id, description, metadata=None):
@@ -42,7 +55,7 @@ class SettingsService:
     def get_clinic_profile():
         cached = SettingsCacheService.get_clinic()
         if cached:
-            return cached
+            return _with_file_links(cached)
         profile, _ = PerfilClinica.objects.get_or_create(pk=1, defaults={"nome": "SauVida Clínica"})
         data = {
             "id": profile.pk,
@@ -61,11 +74,11 @@ class SettingsService:
             "horario_funcionamento": profile.horario_funcionamento,
             "dias_uteis": profile.dias_uteis,
             "mensagem_rodape": profile.mensagem_rodape,
-            "logotipo": profile.logotipo.url if profile.logotipo else None,
-            "assinatura_digital": profile.assinatura_digital.url if profile.assinatura_digital else None,
+            "logotipo": profile.logotipo.name if profile.logotipo else None,
+            "assinatura_digital": profile.assinatura_digital.name if profile.assinatura_digital else None,
         }
         SettingsCacheService.set_clinic(data)
-        return data
+        return _with_file_links(data)
 
     @staticmethod
     def update_clinic_profile(data: dict, user=None, request=None):
@@ -265,7 +278,7 @@ class SettingsService:
     def get_system_dashboard():
         cached = SettingsCacheService.get_system_dashboard()
         if cached:
-            return cached
+            return {**cached, "clinica": SettingsService.get_clinic_profile()}
         from apps.settings.services.backup_service import BackupService
 
         data = {

@@ -10,14 +10,11 @@ from apps.audit_logs.models import AuditAction
 from apps.audit_logs.services import AuditService
 from apps.authentication.models import UserRole
 from apps.laboratory.constants import (
-    ALLOWED_ATTACHMENT_MIMES,
     InterpretacaoParametro,
     PedidoLaboratorialEstado,
     ResultadoLaboratorialEstado,
-    TipoAnexoResultado,
 )
 from apps.laboratory.models import (
-    AnexoResultado,
     ParametroResultado,
     PedidoLaboratorial,
     ResultadoCorreccao,
@@ -475,50 +472,6 @@ class LaboratoryResultService:
         pedido = resultado.pedido_laboratorial
         LaboratoryCacheService.invalidate_all(patient_id=pedido.paciente_id, consulta_id=pedido.consulta_id)
         return resultado
-
-    @staticmethod
-    @transaction.atomic
-    def anexar_documento(resultado_id: int, user, upload, *, descricao: str = "", request=None):
-        LaboratoryResultService._ensure_laboratorio(user)
-        from apps.files.models import StoredFile
-
-        resultado = (
-            ResultadoLaboratorial.objects.select_for_update(of=("self",))
-            .select_related("pedido_laboratorial")
-            .get(pk=resultado_id)
-        )
-        if not resultado.is_editavel:
-            raise ValueError("Não é possível anexar ficheiros a um resultado validado.")
-
-        mime = getattr(upload, "content_type", "")
-        tipo = ALLOWED_ATTACHMENT_MIMES.get(mime)
-        if not tipo:
-            raise ValueError("Tipo de ficheiro não permitido. Use PDF, PNG, JPEG ou DOCX.")
-
-        stored = StoredFile.objects.create(
-            name=upload.name,
-            file=upload,
-            mime_type=mime,
-            size=upload.size,
-            uploaded_by=user,
-        )
-        anexo = AnexoResultado.objects.create(
-            resultado=resultado,
-            ficheiro=stored,
-            tipo=tipo,
-            descricao=descricao,
-        )
-
-        LaboratoryResultService._log(
-            AuditAction.ANEXO_RESULTADO,
-            user,
-            request,
-            resultado,
-            f"Anexo {tipo} adicionado ao resultado.",
-            metadata={"anexo_id": anexo.pk},
-        )
-        event_bus.publish(EventNames.FILE_UPLOADED, {"stored_file_id": stored.pk, "module": "laboratory"})
-        return anexo
 
     @staticmethod
     def registar_download(resultado_id: int, user, request=None):
