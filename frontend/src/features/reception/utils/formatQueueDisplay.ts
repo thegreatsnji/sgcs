@@ -1,11 +1,5 @@
 /** Formatação de apresentação da fila (sem alterar cálculos). */
 
-/** Ex.: 1 → "1.º na fila" */
-export function formatQueuePosition(position: number): string {
-  if (!Number.isFinite(position) || position < 1) return String(position);
-  return `${Math.trunc(position)}.º na fila`;
-}
-
 /**
  * Tempo estimado aproximado, em Português institucional.
  * Não altera o valor em minutos — só a apresentação.

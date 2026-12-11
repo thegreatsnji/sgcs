@@ -1,124 +1,155 @@
 import { Link } from "react-router-dom";
 
+import { TRIAGE_COLOR_LABELS } from "@/constants/reception";
 import { Button, Table } from "@/design-system";
-import { PriorityBadge } from "@/features/reception/components/PriorityBadge";
-import { QueueStatusBadge } from "@/features/reception/components/QueueStatusBadge";
-import { TriageBadge } from "@/features/reception/components/TriageBadge";
-import {
-  formatEstimatedWaitLabel,
-  formatQueuePosition,
-} from "@/features/reception/utils/formatQueueDisplay";
-import type { WaitingQueueEntry } from "@/types/reception";
+import { QUEUE_OPERATIONAL_LABELS } from "@/features/reception/components/QueueStatusBadge";
+import { formatEstimatedWaitLabel } from "@/features/reception/utils/formatQueueDisplay";
+import type { QueuePriority, QueueStatus, TriageColor, WaitingQueueEntry } from "@/types/reception";
 import { formatDisplayDateTime } from "@/utils/date";
+
+const TRIAGE_DOT: Record<TriageColor, string> = {
+  GREEN: "bg-emerald-500",
+  YELLOW: "bg-amber-400",
+  RED: "bg-red-500",
+};
+
+/** Só as prioridades que pedem atenção são assinaladas. */
+const PRIORITY_ALERT: Partial<Record<QueuePriority, { label: string; className: string }>> = {
+  HIGH: { label: "Prioridade alta", className: "text-amber-700 dark:text-amber-400" },
+  EMERGENCY: { label: "Emergência", className: "text-red-700 dark:text-red-400" },
+};
+
+const STATUS_CLASS: Partial<Record<QueueStatus, string>> = {
+  CALLED: "font-semibold text-primary-700 dark:text-primary-400",
+  IN_SERVICE: "font-semibold text-emerald-700 dark:text-emerald-400",
+};
+
+const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
+
+/** Entradas de hoje mostram só a hora; as de outro dia mostram também a data. */
+function formatEntry(iso: string): string {
+  return isToday(iso)
+    ? new Date(iso).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })
+    : formatDisplayDateTime(iso);
+}
 
 interface QueueTableProps {
   entries: WaitingQueueEntry[];
-  onAssign?: (entry: WaitingQueueEntry) => void;
-  onUpdateStatus?: (entry: WaitingQueueEntry) => void;
-  showActions?: boolean;
+  emptyMessage: string;
+  onAssign: (entry: WaitingQueueEntry) => void;
+  onCall: (entry: WaitingQueueEntry) => void;
+  /** Entrada cuja chamada está a ser enviada. */
+  callingId: number | null;
 }
 
-export function QueueTable({ entries, onAssign, onUpdateStatus, showActions = true }: QueueTableProps) {
+export function QueueTable({ entries, emptyMessage, onAssign, onCall, callingId }: QueueTableProps) {
   return (
     <Table<WaitingQueueEntry>
+      flush
       data={entries}
       getRowKey={(row) => row.id}
-      emptyMessage="Nenhum utente na fila de espera."
+      emptyMessage={emptyMessage}
       columns={[
         {
           key: "position",
-          header: "Posição",
-          render: (row) => (
-            <span className="font-medium text-slate-900">{formatQueuePosition(row.position)}</span>
-          ),
+          header: "N.º",
+          render: (row) => <span className="font-semibold tabular-nums">{row.position}</span>,
         },
         {
           key: "patient",
-          header: "Paciente",
+          header: "Utente",
           render: (row) => (
-            <div className="min-w-0 max-w-[16rem]">
+            <div className="min-w-40">
               <Link
                 to={`/patients/${row.patient.id}`}
-                className="break-words font-medium text-primary-700 hover:underline"
+                className="rounded font-medium text-text hover:underline focus-ring"
               >
                 {row.patient.full_name}
               </Link>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Utente: <span className="font-mono">{row.patient.patient_number}</span>
-              </p>
+              <p className="mt-0.5 text-xs text-text-muted tabular-nums">{row.patient.patient_number}</p>
             </div>
           ),
+        },
+        {
+          key: "triage",
+          header: "Triagem",
+          render: (row) => {
+            const alert = PRIORITY_ALERT[row.priority];
+            return (
+              <div className="whitespace-nowrap">
+                {row.triage_color ? (
+                  <span className="flex items-center gap-2">
+                    <span
+                      className={`h-2.5 w-2.5 shrink-0 rounded-full ${TRIAGE_DOT[row.triage_color]}`}
+                      aria-hidden
+                    />
+                    {TRIAGE_COLOR_LABELS[row.triage_color]}
+                  </span>
+                ) : alert ? null : (
+                  <span className="text-text-muted">—</span>
+                )}
+                {alert ? (
+                  <span className={`mt-0.5 block text-xs font-semibold ${alert.className}`}>{alert.label}</span>
+                ) : null}
+              </div>
+            );
+          },
         },
         {
           key: "doctor",
           header: "Médico",
           render: (row) =>
-            row.assigned_doctor?.full_name ? (
-              <span className="text-sm text-slate-800">{row.assigned_doctor.full_name}</span>
-            ) : (
-              <span className="text-sm text-amber-700">Por atribuir</span>
+            row.assigned_doctor?.full_name ?? (
+              <span className="whitespace-nowrap font-medium text-amber-700 dark:text-amber-400">
+                Por atribuir
+              </span>
             ),
-        },
-        {
-          key: "triage",
-          header: "Triagem",
-          render: (row) => (
-            <div className="flex flex-wrap gap-1">
-              <TriageBadge color={row.triage_color} />
-              {!row.triage_color && <PriorityBadge priority={row.priority} />}
-            </div>
-          ),
-        },
-        {
-          key: "priority",
-          header: "Prioridade",
-          render: (row) => <PriorityBadge priority={row.priority} />,
         },
         {
           key: "status",
           header: "Estado",
-          render: (row) => <QueueStatusBadge status={row.status} />,
-        },
-        {
-          key: "estimated_wait_minutes",
-          header: "Espera estimada",
-          render: (row) => formatEstimatedWaitLabel(row.estimated_wait_minutes),
+          render: (row) => (
+            <div className="whitespace-nowrap">
+              <span className={STATUS_CLASS[row.status] ?? ""}>{QUEUE_OPERATIONAL_LABELS[row.status]}</span>
+              {row.status === "WAITING" ? (
+                <p className="mt-0.5 text-xs text-text-muted">
+                  {formatEstimatedWaitLabel(row.estimated_wait_minutes)}
+                </p>
+              ) : null}
+            </div>
+          ),
         },
         {
           key: "check_in_time",
           header: "Entrada",
-          render: (row) => formatDisplayDateTime(row.check_in_time),
+          render: (row) => (
+            <span className="whitespace-nowrap tabular-nums">{formatEntry(row.check_in_time)}</span>
+          ),
         },
-        ...(showActions
-          ? [
-              {
-                key: "actions",
-                header: "Acções",
-                render: (row: WaitingQueueEntry) => {
-                  const canAssign =
-                    onAssign &&
-                    row.status !== "COMPLETED" &&
-                    row.status !== "CANCELLED" &&
-                    (row.can_reassign_doctor !== false || !row.assigned_doctor);
-                  const label = row.assigned_doctor ? "Alterar médico" : "Atribuir médico";
-                  return (
-                    <div className="flex flex-wrap gap-2">
-                      {canAssign ? (
-                        <Button size="sm" variant="primary" onClick={() => onAssign(row)}>
-                          {label}
-                        </Button>
-                      ) : null}
-                      {onUpdateStatus && row.status === "WAITING" && (
-                        <Button size="sm" variant="secondary" onClick={() => onUpdateStatus(row)}>
-                          Chamar
-                        </Button>
-                      )}
-                    </div>
-                  );
-                },
-              },
-            ]
-          : []),
+        {
+          key: "actions",
+          header: "Acções",
+          render: (row) => {
+            const canAssign =
+              row.status !== "COMPLETED" &&
+              row.status !== "CANCELLED" &&
+              (row.can_reassign_doctor !== false || !row.assigned_doctor);
+            return (
+              <div className="flex gap-2 whitespace-nowrap">
+                {row.status === "WAITING" ? (
+                  <Button size="sm" disabled={callingId !== null} onClick={() => onCall(row)}>
+                    {callingId === row.id ? "A chamar…" : "Chamar"}
+                  </Button>
+                ) : null}
+                {canAssign ? (
+                  <Button size="sm" variant="outline" onClick={() => onAssign(row)}>
+                    {row.assigned_doctor ? "Alterar médico" : "Atribuir médico"}
+                  </Button>
+                ) : null}
+              </div>
+            );
+          },
+        },
       ]}
     />
   );

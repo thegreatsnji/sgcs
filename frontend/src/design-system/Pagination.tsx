@@ -19,7 +19,7 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
       >
         Anterior
       </Button>
-      <span className="text-sm text-slate-600">
+      <span className="text-sm text-text-muted">
         Página {page} de {totalPages}
       </span>
       <Button

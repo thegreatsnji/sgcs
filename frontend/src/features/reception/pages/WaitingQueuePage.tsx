@@ -1,18 +1,16 @@
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 
 import {
-  Card,
-  ErrorState,
-  LoadingState,
-  Modal,
-  Pagination,
-  useToast,
-} from "@/design-system";
+  ActionLink,
+  DashboardHeader,
+  DashboardPage,
+  RowsSkeleton,
+} from "@/components/dashboards/DashboardKit";
 import { RECEPTION_PAGE_SIZE } from "@/constants/reception";
+import { ErrorState, Modal, Pagination, useToast } from "@/design-system";
 import { QueueTable } from "@/features/reception/components/QueueTable";
 import { ReceptionDoctorNotifyPanel } from "@/features/reception/components/ReceptionDoctorNotifyPanel";
-import { ReceptionSubNav } from "@/features/reception/components/ReceptionSubNav";
 import { useReceptionQueue } from "@/features/reception/hooks/useReceptionQueue";
 import { receptionService } from "@/services/reception";
 import type { WaitingQueueEntry } from "@/types/reception";
@@ -33,7 +31,7 @@ export function WaitingQueuePage() {
         ? { page, unassigned: true as const }
         : { page, doctor: doctorFilter };
 
-  const { data, isLoading, isError, refetch } = useReceptionQueue(queueParams);
+  const { data, isError, dataUpdatedAt, refetch } = useReceptionQueue(queueParams);
 
   const { data: doctorOptions } = useQuery({
     queryKey: ["reception-queue-doctor-filter"],
@@ -43,43 +41,54 @@ export function WaitingQueuePage() {
     },
   });
 
-  const callMutationStatus = async (entry: WaitingQueueEntry) => {
-    try {
-      await receptionService.updateQueueEntry(entry.id, { status: "CALLED" });
-      showToast("Utente chamado.", "success");
+  const callMutation = useMutation({
+    mutationFn: (entry: WaitingQueueEntry) =>
+      receptionService.updateQueueEntry(entry.id, { status: "CALLED" }),
+    onSuccess: (_result, entry) => {
+      showToast(`${entry.patient.full_name} foi chamado.`, "success");
       void refetch();
-    } catch (error) {
-      showToast(getApiErrorMessage(error), "error");
-    }
-  };
+    },
+    onError: (error) => showToast(getApiErrorMessage(error), "error"),
+  });
 
-  const entries = data?.results ?? [];
-  const totalPages = Math.max(1, Math.ceil((data?.count ?? 0) / RECEPTION_PAGE_SIZE));
+  // A fila encolhe enquanto o ecrã está aberto: a página actual pode deixar de existir.
+  useEffect(() => {
+    if (isError && page > 1) setPage(1);
+  }, [isError, page]);
+
+  const count = data?.count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(count / RECEPTION_PAGE_SIZE));
+  const filtered = doctorFilter !== "all";
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-slate-900">Fila de espera</h2>
-        <p className="mt-1 text-slate-600">Gestão da fila de utentes em espera de atendimento.</p>
-      </div>
+    <DashboardPage>
+      <DashboardHeader
+        title="Fila de espera"
+        subtitle={data && !filtered ? `${count} ${count === 1 ? "utente" : "utentes"} na fila` : undefined}
+        updatedAt={dataUpdatedAt}
+        stale={isError}
+        actions={
+          <ActionLink to="/reception/atendimento?passo=1" variant="primary">
+            Novo atendimento
+          </ActionLink>
+        }
+      />
 
-      <ReceptionSubNav />
-
-      <Card>
-        <div className="mb-4 flex flex-wrap items-end gap-3">
-          <div className="min-w-[14rem]">
-            <label htmlFor="queue-doctor-filter" className="mb-1 block text-sm font-medium text-slate-700">
-              Filtrar por médico
+      <section className="overflow-hidden rounded-xl border border-border bg-surface">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-border px-5 py-4">
+          <h2 className="text-base font-semibold text-text">Utentes</h2>
+          <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 sm:w-auto">
+            <label htmlFor="queue-doctor-filter" className="text-sm text-text-muted">
+              Médico
             </label>
             <select
               id="queue-doctor-filter"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
-              value={doctorFilter === "all" || doctorFilter === "unassigned" ? doctorFilter : String(doctorFilter)}
+              className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-100 sm:w-64 dark:focus:ring-primary-900"
+              value={String(doctorFilter)}
               onChange={(e) => {
                 const v = e.target.value;
                 setPage(1);
-                if (v === "all" || v === "unassigned") setDoctorFilter(v);
-                else setDoctorFilter(Number(v));
+                setDoctorFilter(v === "all" || v === "unassigned" ? v : Number(v));
               }}
             >
               <option value="all">Todos os médicos</option>
@@ -93,24 +102,31 @@ export function WaitingQueuePage() {
           </div>
         </div>
 
-        {isLoading ? (
-          <LoadingState message="A carregar fila..." />
-        ) : isError ? (
-          <ErrorState message="Não foi possível carregar a fila." onRetry={() => void refetch()} />
-        ) : (
+        {data ? (
           <>
             <QueueTable
-              entries={entries}
-              onAssign={(entry) => setAssignTarget(entry)}
-              onUpdateStatus={(entry) => void callMutationStatus(entry)}
+              entries={data.results}
+              emptyMessage={
+                filtered ? "Nenhum utente na fila com este filtro." : "Nenhum utente na fila de espera."
+              }
+              onAssign={setAssignTarget}
+              onCall={(entry) => callMutation.mutate(entry)}
+              callingId={callMutation.isPending ? callMutation.variables.id : null}
             />
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-              <span className="text-sm text-slate-600">Total: {data?.count ?? 0}</span>
-              <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
-            </div>
+            {totalPages > 1 ? (
+              <div className="border-t border-border px-5 py-3">
+                <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+              </div>
+            ) : null}
           </>
+        ) : isError ? (
+          <div className="p-5">
+            <ErrorState message="Não foi possível carregar a fila." onRetry={() => void refetch()} />
+          </div>
+        ) : (
+          <RowsSkeleton />
         )}
-      </Card>
+      </section>
 
       <Modal
         open={Boolean(assignTarget)}
@@ -125,6 +141,7 @@ export function WaitingQueuePage() {
       >
         {assignTarget ? (
           <ReceptionDoctorNotifyPanel
+            embedded
             queueEntryId={assignTarget.id}
             patientId={assignTarget.patient.id}
             patientName={assignTarget.patient.full_name}
@@ -139,6 +156,6 @@ export function WaitingQueuePage() {
           />
         ) : null}
       </Modal>
-    </div>
+    </DashboardPage>
   );
 }

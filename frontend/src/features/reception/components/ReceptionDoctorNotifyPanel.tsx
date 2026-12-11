@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { Panel, PanelNote, RowsSkeleton } from "@/components/dashboards/DashboardKit";
 import { Button, useToast } from "@/design-system";
@@ -18,8 +18,29 @@ export interface ReceptionDoctorNotifyPanelProps {
   paymentConfirmed?: boolean;
   /** Já existe médico atribuído (reatribuição). */
   reassign?: boolean;
+  /** Dentro de uma janela que já tem título: sem moldura nem cabeçalho próprios. */
+  embedded?: boolean;
   onNotified?: () => void;
   onSkip?: () => void;
+}
+
+function Frame({
+  embedded,
+  title,
+  description,
+  children,
+}: {
+  embedded: boolean;
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
+  if (embedded) return <div className="-mx-6 -my-4">{children}</div>;
+  return (
+    <Panel title={title} description={description}>
+      {children}
+    </Panel>
+  );
 }
 
 function sortDoctorsForDesk(doctors: DoctorAssignmentOption[]): DoctorAssignmentOption[] {
@@ -38,6 +59,7 @@ export function ReceptionDoctorNotifyPanel({
   paidFirst = false,
   paymentConfirmed = true,
   reassign = false,
+  embedded = false,
   onNotified,
   onSkip,
 }: ReceptionDoctorNotifyPanelProps) {
@@ -104,15 +126,15 @@ export function ReceptionDoctorNotifyPanel({
 
   if (!paymentConfirmed) {
     return (
-      <Panel title="Encaminhar para médico">
+      <Frame embedded={embedded} title="Encaminhar para médico">
         <PanelNote>Registe o pagamento e imprima o recibo antes de encaminhar para o médico.</PanelNote>
-      </Panel>
+      </Frame>
     );
   }
 
   if (!queueEntryId) {
     return (
-      <Panel title="Encaminhar para médico">
+      <Frame embedded={embedded} title="Encaminhar para médico">
         <div className="space-y-4 p-5">
           <p className="text-sm text-text-muted">
             Este utente não tem entrada na fila. Volte à triagem ou continue a partir do painel da receção.
@@ -123,7 +145,7 @@ export function ReceptionDoctorNotifyPanel({
             </Button>
           ) : null}
         </div>
-      </Panel>
+      </Frame>
     );
   }
 
@@ -134,7 +156,7 @@ export function ReceptionDoctorNotifyPanel({
 
   if (assigned && !reassign && !changing) {
     return (
-      <Panel title="Médico" description={`${patientName} já foi encaminhado na triagem.`}>
+      <Frame embedded={embedded} title="Médico" description={`${patientName} já foi encaminhado na triagem.`}>
         <div className="space-y-4 p-5">
           <div>
             <p className="text-base font-semibold text-text">{assigned.full_name}</p>
@@ -160,12 +182,13 @@ export function ReceptionDoctorNotifyPanel({
             )}
           </div>
         </div>
-      </Panel>
+      </Frame>
     );
   }
 
   return (
-    <Panel
+    <Frame
+      embedded={embedded}
       title={isReassign ? "Alterar médico" : "Encaminhar para médico"}
       description={
         paidFirst
@@ -302,6 +325,6 @@ export function ReceptionDoctorNotifyPanel({
               : "Encaminhar para médico"}
         </Button>
       </div>
-    </Panel>
+    </Frame>
   );
 }
