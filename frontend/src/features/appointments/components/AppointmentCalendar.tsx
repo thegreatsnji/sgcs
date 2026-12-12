@@ -1,7 +1,7 @@
 import type { Appointment } from "@/types/appointment";
 import { APPOINTMENT_STATUS_LABELS } from "@/constants/appointments";
 import { Avatar } from "@/design-system";
-import { formatDisplayDateTime } from "@/utils/date";
+import { apiDateTime, apiDateToIsoDay, formatDisplayDateTime, parseApiDate } from "@/utils/date";
 
 interface AppointmentCalendarProps {
   appointments: Appointment[];
@@ -10,7 +10,7 @@ interface AppointmentCalendarProps {
 
 export function AppointmentCalendar({ appointments, onSelect }: AppointmentCalendarProps) {
   const grouped = appointments.reduce<Record<string, Appointment[]>>((acc, item) => {
-    const key = item.consultation_date ?? item.scheduled_at.slice(0, 10);
+    const key = apiDateToIsoDay(item.scheduled_at);
     acc[key] = acc[key] ? [...acc[key], item] : [item];
     return acc;
   }, {});
@@ -31,7 +31,7 @@ export function AppointmentCalendar({ appointments, onSelect }: AppointmentCalen
         <section key={day}>
           <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-900">
             <span className="h-2 w-2 rounded-full bg-primary-500" aria-hidden />
-            {new Date(day).toLocaleDateString("pt-PT", {
+            {parseApiDate(day)?.toLocaleDateString("pt-PT", {
               weekday: "long",
               day: "numeric",
               month: "long",
@@ -39,7 +39,7 @@ export function AppointmentCalendar({ appointments, onSelect }: AppointmentCalen
           </h3>
           <ul className="space-y-2">
             {grouped[day]
-              .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime())
+              .sort((a, b) => apiDateTime(a.scheduled_at) - apiDateTime(b.scheduled_at))
               .map((appointment) => (
                 <li key={appointment.id}>
                   <button

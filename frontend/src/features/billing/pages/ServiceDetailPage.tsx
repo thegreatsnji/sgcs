@@ -7,6 +7,7 @@ import { BillingSubNav } from "@/features/billing/components/BillingSubNav";
 import { usePermissions } from "@/hooks/usePermissions";
 import { billingService } from "@/services/billing/billing.service";
 import { getApiErrorMessage } from "@/utils/api-error";
+import { formatDisplayDateTime } from "@/utils/date";
 
 export interface PriceHistoryRow {
   id: number;
@@ -116,7 +117,7 @@ export function ServiceDetailPage() {
               {
                 key: "created_at",
                 header: "Data",
-                render: (r) => new Date(r.created_at).toLocaleString("pt-PT"),
+                render: (r) => formatDisplayDateTime(r.created_at),
               },
               { key: "preco_anterior", header: "Anterior", render: (r) => `${r.preco_anterior} FCFA` },
               { key: "preco_novo", header: "Novo", render: (r) => `${r.preco_novo} FCFA` },

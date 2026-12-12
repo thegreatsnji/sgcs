@@ -162,7 +162,14 @@ REST_FRAMEWORK = {
     "DATETIME_FORMAT": "%d/%m/%Y %H:%M",
     "DATE_FORMAT": "%d/%m/%Y",
     "DATE_INPUT_FORMATS": ["%d/%m/%Y", "%Y-%m-%d"],
-    "DATETIME_INPUT_FORMATS": ["%d/%m/%Y %H:%M", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S"],
+    # "%Y-%m-%dT%H:%M" é o que o campo data/hora do navegador envia (sem segundos).
+    "DATETIME_INPUT_FORMATS": [
+        "%d/%m/%Y %H:%M",
+        "%Y-%m-%dT%H:%M",
+        "%Y-%m-%dT%H:%M:%S",
+        "%Y-%m-%d %H:%M:%S",
+        "iso-8601",
+    ],
 }
 
 SIMPLE_JWT = {

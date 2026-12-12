@@ -26,7 +26,7 @@ export function PedidosLaboratorio({ pedidos, disabled, onAdd, isPending }: Pedi
   const [observacoes, setObservacoes] = useState("");
   const [freeText, setFreeText] = useState("");
 
-  const { data: catalog = [], isLoading: catalogLoading } = useQuery({
+  const { data: catalog = [], isLoading: catalogLoading, isError: catalogFailed, refetch: refetchCatalog } = useQuery({
     queryKey: ["laboratory-catalog"],
     queryFn: () => appointmentsService.getLaboratoryCatalog(),
     staleTime: 60_000,
@@ -141,6 +141,13 @@ export function PedidosLaboratorio({ pedidos, disabled, onAdd, isPending }: Pedi
 
             {catalogLoading ? (
               <p className="text-sm text-slate-500">A carregar catálogo…</p>
+            ) : catalogFailed ? (
+              <p className="text-sm text-red-700">
+                Não foi possível carregar o catálogo.{" "}
+                <button type="button" className="font-medium underline" onClick={() => void refetchCatalog()}>
+                  Tentar novamente
+                </button>
+              </p>
             ) : filtered.length === 0 ? (
               <p className="text-sm text-amber-800">
                 Nenhum exame no catálogo. Use texto livre abaixo ou peça à direcção para activar

@@ -1,5 +1,6 @@
 import { QUEUE_PRIORITY_LABELS, QUEUE_STATUS_LABELS, TRIAGE_COLOR_LABELS } from "@/constants/reception";
 import type { QueuePriority, QueueStatus } from "@/types/reception";
+import { parseApiDate } from "@/utils/date";
 
 export interface ReceptionActivityItem {
   action: string;
@@ -67,18 +68,8 @@ export function formatReceptionActivityDescription(description: string): string 
 }
 
 export function formatReceptionActivityTime(value: string): string {
-  const match = value.match(/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/);
-  const date = match
-    ? new Date(
-        Number(match[3]),
-        Number(match[2]) - 1,
-        Number(match[1]),
-        Number(match[4]),
-        Number(match[5]),
-      )
-    : new Date(value);
-
-  if (Number.isNaN(date.getTime())) return value;
+  const date = parseApiDate(value);
+  if (!date) return value;
 
   const now = new Date();
   const isToday =

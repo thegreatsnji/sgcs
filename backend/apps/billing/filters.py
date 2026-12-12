@@ -10,6 +10,16 @@ from apps.billing.models import Fatura, Orcamento, Pagamento, Recibo, Servico
 from apps.billing.period import datetime_bounds, parse_iso_date, resolve_periodo
 
 
+def servicos_operacionais(queryset):
+    """Serviços que a receção pode cobrar: catálogo activo com preço confirmado."""
+    return (
+        queryset.filter(activo=True, arquivado=False, versao_catalogo=CATALOGO_VERSAO_ATIVA)
+        .exclude(categoria__in=EXCLUDED_SERVICE_CATEGORIES)
+        .exclude(codigo__in=EXCLUDED_SERVICE_CODES)
+        .filter(preco_confirmado=True)
+    )
+
+
 class ServicoFilter(django_filters.FilterSet):
     categoria = django_filters.CharFilter()
     activo = django_filters.BooleanFilter()
@@ -37,12 +47,7 @@ class ServicoFilter(django_filters.FilterSet):
     def filter_operacional(self, queryset, name, value):
         if str(value).lower() not in ("1", "true", "sim", "yes"):
             return queryset
-        return (
-            queryset.filter(activo=True, arquivado=False, versao_catalogo=CATALOGO_VERSAO_ATIVA)
-            .exclude(categoria__in=EXCLUDED_SERVICE_CATEGORIES)
-            .exclude(codigo__in=EXCLUDED_SERVICE_CODES)
-            .filter(preco_confirmado=True)
-        )
+        return servicos_operacionais(queryset)
 
     def filter_sem_preco_confirmado(self, queryset, name, value):
         if not value:

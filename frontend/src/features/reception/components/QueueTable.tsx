@@ -6,7 +6,7 @@ import { buildAtendimentoUrl } from "@/features/reception/constants/atendimentoS
 import { QUEUE_OPERATIONAL_LABELS } from "@/features/reception/components/QueueStatusBadge";
 import { formatEstimatedWaitLabel } from "@/features/reception/utils/formatQueueDisplay";
 import type { QueuePriority, QueueStatus, TriageColor, WaitingQueueEntry } from "@/types/reception";
-import { formatDisplayDateTime } from "@/utils/date";
+import { formatDisplayDateTime, formatDisplayTime, isToday } from "@/utils/date";
 
 const TRIAGE_DOT: Record<TriageColor, string> = {
   GREEN: "bg-emerald-500",
@@ -25,13 +25,9 @@ const STATUS_CLASS: Partial<Record<QueueStatus, string>> = {
   IN_SERVICE: "font-semibold text-emerald-700 dark:text-emerald-400",
 };
 
-const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
-
 /** Entradas de hoje mostram só a hora; as de outro dia mostram também a data. */
-function formatEntry(iso: string): string {
-  return isToday(iso)
-    ? new Date(iso).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })
-    : formatDisplayDateTime(iso);
+function formatEntry(value: string): string {
+  return isToday(value) ? formatDisplayTime(value) : formatDisplayDateTime(value);
 }
 
 interface QueueTableProps {

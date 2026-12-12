@@ -4,6 +4,7 @@ import type { Notificacao } from "@/types/notifications";
 import { getNotificationHref } from "@/features/notifications/utils/notificationLinks";
 
 import { NotificationStatusBadge } from "./NotificationStatusBadge";
+import { formatDisplayDateTime } from "@/utils/date";
 
 interface NotificationCardProps {
   notificacao: Notificacao;
@@ -32,7 +33,7 @@ export function NotificationCard({ notificacao, onRead }: NotificationCardProps)
           )}
           <p className="mt-1 text-sm text-text-muted">{notificacao.mensagem}</p>
           <p className="mt-2 text-xs text-text-muted/80">
-            {new Date(notificacao.created_at).toLocaleString("pt-PT")}
+            {formatDisplayDateTime(notificacao.created_at)}
           </p>
         </div>
         <NotificationStatusBadge estado={notificacao.estado} lida={notificacao.lida} />

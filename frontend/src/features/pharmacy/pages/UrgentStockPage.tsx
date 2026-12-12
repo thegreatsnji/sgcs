@@ -13,7 +13,7 @@ import {
   type UrgentMedicine,
 } from "@/services/pharmacy/pharmacy.service";
 import { getApiErrorMessage } from "@/utils/api-error";
-import { formatDisplayDate } from "@/utils/date";
+import { apiDateToIsoDay, formatDisplayDate } from "@/utils/date";
 
 const FILTERS = [
   { id: "todos", label: "Todos" },
@@ -202,7 +202,7 @@ export function UrgentStockPage() {
     setInitialForm({
       quantidade: "",
       stock_minimo: String(row.stock_minimo),
-      validade: row.validade ? row.validade.slice(0, 10) : "",
+      validade: apiDateToIsoDay(row.validade),
       unidade: row.unidade,
     });
     setModal(kind);

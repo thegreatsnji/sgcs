@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Input, Modal, useToast } from "@/design-system";
 import { pharmacyService, type UrgentMedicine } from "@/services/pharmacy/pharmacy.service";
 import { getApiErrorMessage } from "@/utils/api-error";
+import { apiDateToIsoDay } from "@/utils/date";
 
 interface EditStockItemModalProps {
   item: UrgentMedicine | null;
@@ -31,7 +32,7 @@ export function EditStockItemModal({ item, onClose, onSaved }: EditStockItemModa
       stock_minimo: String(item.stock_minimo),
       unidade: item.unidade,
       forma_apresentacao: item.forma_apresentacao,
-      validade: item.validade ?? "",
+      validade: apiDateToIsoDay(item.validade),
       observacoes: item.observacoes,
     });
   }, [item]);

@@ -4,6 +4,7 @@ import type { Notificacao } from "@/types/notifications";
 import { getNotificationHref } from "@/features/notifications/utils/notificationLinks";
 
 import { NotificationStatusBadge } from "./NotificationStatusBadge";
+import { formatDisplayDateTime } from "@/utils/date";
 
 interface NotificationTableProps {
   notificacoes: Notificacao[];
@@ -56,7 +57,7 @@ export function NotificationTable({ notificacoes, onRead }: NotificationTablePro
                 <td className="py-2 pr-4">
                   <NotificationStatusBadge estado={n.estado} lida={n.lida} />
                 </td>
-                <td className="py-2 pr-4">{new Date(n.created_at).toLocaleString("pt-PT")}</td>
+                <td className="py-2 pr-4">{formatDisplayDateTime(n.created_at)}</td>
                 <td className="py-2">
                   {!n.lida && onRead && (
                     <button type="button" className="text-primary-600 hover:underline" onClick={() => onRead(n.id)}>

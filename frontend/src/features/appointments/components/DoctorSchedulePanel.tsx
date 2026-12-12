@@ -4,14 +4,14 @@ import { memo } from "react";
 import { Avatar, Badge, Skeleton } from "@/design-system";
 import { APPOINTMENT_STATUS_LABELS } from "@/constants/appointments";
 import { appointmentsService } from "@/services/appointments";
-import { formatDisplayDateTime } from "@/utils/date";
+import { formatDisplayDateTime, toIsoDay } from "@/utils/date";
 
 interface DoctorSchedulePanelProps {
   date?: string;
 }
 
 function DoctorSchedulePanelComponent({ date }: DoctorSchedulePanelProps) {
-  const scheduleDate = date ?? new Date().toISOString().slice(0, 10);
+  const scheduleDate = date ?? toIsoDay(new Date());
 
   const { data, isLoading } = useQuery({
     queryKey: ["appointments-doctor-schedule", scheduleDate],

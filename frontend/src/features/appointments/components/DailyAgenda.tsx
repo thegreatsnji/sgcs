@@ -3,7 +3,7 @@ import { memo } from "react";
 import { Avatar } from "@/design-system";
 import { APPOINTMENT_STATUS_LABELS } from "@/constants/appointments";
 import type { Appointment } from "@/types/appointment";
-import { formatDisplayDateTime } from "@/utils/date";
+import { apiDateTime, formatDisplayDateTime } from "@/utils/date";
 
 interface DailyAgendaProps {
   appointments: Appointment[];
@@ -13,7 +13,7 @@ interface DailyAgendaProps {
 
 function DailyAgendaComponent({ appointments, onSelect, title = "Agenda do dia" }: DailyAgendaProps) {
   const sorted = [...appointments].sort(
-    (a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime(),
+    (a, b) => apiDateTime(a.scheduled_at) - apiDateTime(b.scheduled_at),
   );
 
   return (

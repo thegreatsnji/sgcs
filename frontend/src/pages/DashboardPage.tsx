@@ -17,6 +17,7 @@ import { KpiCard } from "@/components/ui/KpiCard";
 import { Button, Card, EmptyState, LoadingState, SkeletonCard } from "@/design-system";
 import { usePermissions } from "@/hooks/usePermissions";
 import { dashboardService } from "@/services/dashboard";
+import { apiDateToIsoDay, toIsoDay } from "@/utils/date";
 
 const diasSemana = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
@@ -26,8 +27,8 @@ function buildWeeklyTrend(activityDates: string[]) {
   for (let i = 6; i >= 0; i--) {
     const d = new Date(today);
     d.setDate(today.getDate() - i);
-    const key = d.toISOString().slice(0, 10);
-    counts[6 - i] = activityDates.filter((a) => a.startsWith(key)).length;
+    const key = toIsoDay(d);
+    counts[6 - i] = activityDates.filter((a) => apiDateToIsoDay(a) === key).length;
   }
   return counts.map((count, i) => {
     const d = new Date(today);

@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
+from apps.billing.constants import CATALOGO_VERSAO_ATIVA
 from apps.billing.models import (
     Fatura,
     ItemFatura,
@@ -105,6 +106,8 @@ class ServicoSerializer(serializers.ModelSerializer):
 
         if user and user_pode_alterar_preco(user) and validated_data.get("preco", 0) > 0:
             validated_data["preco_confirmado"] = True
+        # Sem a versão activa, a receção nunca veria o serviço ao faturar.
+        validated_data["versao_catalogo"] = CATALOGO_VERSAO_ATIVA
         return super().create(validated_data)
 
     def update(self, instance, validated_data):

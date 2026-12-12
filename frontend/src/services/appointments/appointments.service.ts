@@ -7,7 +7,6 @@ import type {
   ConsultasDashboardData,
 } from "@/types/appointment";
 import type { ClinicalRecord, LaboratoryCatalogItem } from "@/types/clinicalRecord";
-import { billingService } from "@/services/billing/billing.service";
 import { unwrapApiData } from "@/utils/api-response";
 
 async function getPaginated<T>(url: string, params?: object) {
@@ -125,18 +124,8 @@ export const appointmentsService = {
     return unwrapApiData(data);
   },
 
-  getLaboratoryCatalog: async (): Promise<LaboratoryCatalogItem[]> => {
-    const page = await billingService.listServices({
-      categoria: "LABORATORIO",
-      activo: true,
-      page_size: 500,
-    });
-    return page.results.map((s) => ({
-      id: s.id,
-      codigo: s.codigo,
-      nome: s.nome,
-    }));
-  },
+  getLaboratoryCatalog: async () =>
+    getOne<LaboratoryCatalogItem[]>("/appointments/laboratory-catalog/"),
 
   addImagingOrder: async (id: number, payload: { tipo_exame: string; prioridade?: string; observacoes?: string }) => {
     const { data } = await api.post<ApiEnvelope<ClinicalRecord>>(`/appointments/${id}/imaging/`, payload);

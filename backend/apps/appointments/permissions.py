@@ -24,6 +24,7 @@ APPOINTMENT_PERMISSION_MAP = {
     "vital_signs": "appointments.clinical",
     "diagnoses": "appointments.diagnosis",
     "laboratory": "appointments.request_lab",
+    "laboratory_catalog": "appointments.request_lab",
     "imaging": "appointments.request_imaging",
     "follow_up": "appointments.followup",
     "addendum": "appointments.clinical",

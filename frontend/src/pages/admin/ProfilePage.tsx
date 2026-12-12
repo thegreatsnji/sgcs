@@ -13,6 +13,7 @@ import { passwordFormSchema, profileFormSchema } from "@/schemas/userSchema";
 import { useToast } from "@/design-system";
 import { usersService, type AccessHistoryItem, type UserSession } from "@/services/users";
 import { getApiErrorMessage, getApiFieldErrors } from "@/utils/api-error";
+import { apiDateToIsoDay } from "@/utils/date";
 
 export function ProfilePage() {
   const queryClient = useQueryClient();
@@ -41,7 +42,7 @@ export function ProfilePage() {
           last_name: profile.last_name,
           phone: profile.phone ?? "",
           gender: (profile.gender as "M" | "F" | "O" | "") ?? "",
-          birth_date: profile.birth_date ?? "",
+          birth_date: apiDateToIsoDay(profile.birth_date),
           position: profile.position ?? "",
         }
       : undefined,

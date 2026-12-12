@@ -10,6 +10,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { ASSIGNABLE_ROLES, ROLE_LABELS } from "@/constants/roles";
 import { userFormSchema, type UserFormData } from "@/schemas/userSchema";
 import { usersService } from "@/services/users";
+import { apiDateToIsoDay } from "@/utils/date";
 
 export function UserFormPage() {
   const { id } = useParams();
@@ -35,7 +36,7 @@ export function UserFormPage() {
           last_name: user.last_name,
           phone: user.phone ?? "",
           gender: (user.gender as "M" | "F" | "O" | "") ?? "",
-          birth_date: user.birth_date ?? "",
+          birth_date: apiDateToIsoDay(user.birth_date),
           position: user.position ?? "",
           role: user.role,
           password: "",

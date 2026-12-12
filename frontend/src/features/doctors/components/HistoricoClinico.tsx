@@ -1,4 +1,5 @@
 import type { HistoricoTerapeutico } from "@/types/doctors";
+import { formatDisplayDateTime } from "@/utils/date";
 
 interface HistoricoClinicoProps {
   historico?: HistoricoTerapeutico;
@@ -21,7 +22,7 @@ export function HistoricoClinico({ historico, isLoading }: HistoricoClinicoProps
         <ul className="space-y-1 text-sm">
           {historico.prescricoes.map((p) => (
             <li key={p.id} className="rounded border border-slate-100 px-3 py-2">
-              #{p.id}: {p.estado} ({new Date(p.created_at).toLocaleDateString("pt-PT")})
+              #{p.id}: {p.estado} ({formatDisplayDateTime(p.created_at)})
             </li>
           ))}
           {!historico.prescricoes.length && <li className="text-slate-500">Nenhuma prescrição.</li>}

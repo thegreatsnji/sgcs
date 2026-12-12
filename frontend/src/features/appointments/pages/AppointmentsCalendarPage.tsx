@@ -9,17 +9,18 @@ import { DailyAgenda } from "@/features/appointments/components/DailyAgenda";
 import { DoctorSchedulePanel } from "@/features/appointments/components/DoctorSchedulePanel";
 import { WeeklyAgendaGrid } from "@/features/appointments/components/WeeklyAgendaGrid";
 import { appointmentsService } from "@/services/appointments";
+import { toIsoDay } from "@/utils/date";
 
 type ViewMode = "week" | "day" | "list";
 
 function todayIso() {
-  return new Date().toISOString().slice(0, 10);
+  return toIsoDay(new Date());
 }
 
 function weekEndIso() {
   const d = new Date();
   d.setDate(d.getDate() + 6);
-  return d.toISOString().slice(0, 10);
+  return toIsoDay(d);
 }
 
 export function AppointmentsCalendarPage() {

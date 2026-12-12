@@ -2,6 +2,7 @@ import { memo, useMemo } from "react";
 
 import { APPOINTMENT_STATUS_LABELS } from "@/constants/appointments";
 import type { Appointment } from "@/types/appointment";
+import { apiDateTime, apiDateToIsoDay, formatDisplayTime, parseApiDate, toIsoDay } from "@/utils/date";
 
 interface WeeklyAgendaGridProps {
   appointments: Appointment[];
@@ -9,26 +10,23 @@ interface WeeklyAgendaGridProps {
   onSelect?: (appointment: Appointment) => void;
 }
 
-const WEEKDAY_LABELS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+const WEEKDAY_LABELS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 function WeeklyAgendaGridComponent({ appointments, startDate, onSelect }: WeeklyAgendaGridProps) {
   const days = useMemo(() => {
-    const start = new Date(startDate);
+    const start = parseApiDate(startDate) ?? new Date();
     return Array.from({ length: 7 }, (_, i) => {
       const d = new Date(start);
       d.setDate(start.getDate() + i);
-      const iso = d.toISOString().slice(0, 10);
-      const dayAppointments = appointments.filter((a) => {
-        const key = a.consultation_date ?? a.scheduled_at.slice(0, 10);
-        return key === iso;
-      });
+      const iso = toIsoDay(d);
+      const dayAppointments = appointments.filter((a) => apiDateToIsoDay(a.scheduled_at) === iso);
       return {
         iso,
-        label: WEEKDAY_LABELS[i] ?? d.toLocaleDateString("pt-PT", { weekday: "short" }),
+        label: WEEKDAY_LABELS[d.getDay()],
         dateLabel: d.toLocaleDateString("pt-PT", { day: "numeric", month: "short" }),
-        isToday: iso === new Date().toISOString().slice(0, 10),
+        isToday: iso === toIsoDay(new Date()),
         appointments: dayAppointments.sort(
-          (a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime(),
+          (a, b) => apiDateTime(a.scheduled_at) - apiDateTime(b.scheduled_at),
         ),
       };
     });
@@ -61,7 +59,7 @@ function WeeklyAgendaGridComponent({ appointments, startDate, onSelect }: Weekly
                   className="w-full rounded-lg border border-slate-100 bg-slate-50/80 p-2 text-left transition hover:border-primary-200 hover:bg-white focus-ring"
                 >
                   <p className="truncate text-[11px] font-semibold text-slate-900">
-                    {new Date(a.scheduled_at).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}
+                    {formatDisplayTime(a.scheduled_at)}
                   </p>
                   <p className="truncate text-[10px] text-slate-600">{a.patient.full_name}</p>
                   <p className="mt-1 truncate text-[9px] text-slate-400">

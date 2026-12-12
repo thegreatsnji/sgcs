@@ -5,6 +5,7 @@ import { Button, Card, LoadingState, useToast } from "@/design-system";
 import { AppointmentSubNav } from "@/features/appointments/components/AppointmentSubNav";
 import { appointmentsService } from "@/services/appointments";
 import { getApiErrorMessage } from "@/utils/api-error";
+import { apiDateToDateTimeInput } from "@/utils/date";
 
 export function AppointmentEditPage() {
   const { id } = useParams<{ id: string }>();
@@ -31,7 +32,7 @@ export function AppointmentEditPage() {
 
   if (isLoading || !data) return <LoadingState message="A carregar..." />;
 
-  const defaultDateTime = data.scheduled_at.slice(0, 16);
+  const defaultDateTime = apiDateToDateTimeInput(data.scheduled_at);
 
   return (
     <div className="space-y-6">
@@ -43,13 +44,15 @@ export function AppointmentEditPage() {
             onSubmit={(e) => {
               e.preventDefault();
               const form = new FormData(e.currentTarget);
-              mutation.mutate({ scheduled_at: new Date(String(form.get("scheduled_at"))).toISOString() });
+              mutation.mutate({ scheduled_at: String(form.get("scheduled_at")) });
             }}
             className="space-y-4"
           >
             <input
               name="scheduled_at"
               type="datetime-local"
+              aria-label="Data e hora"
+              required
               defaultValue={defaultDateTime}
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />

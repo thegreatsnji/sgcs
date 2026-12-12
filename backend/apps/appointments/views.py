@@ -304,6 +304,19 @@ class AppointmentViewSet(AppointmentPermissionMixin, viewsets.ModelViewSet):
             status=status.HTTP_201_CREATED,
         )
 
+    @extend_schema(tags=["Prontuário Clínico"])
+    @action(detail=False, methods=["get"], url_path="laboratory-catalog")
+    def laboratory_catalog(self, request):
+        """Exames que o médico pode pedir — sem preços, que são da receção."""
+        from apps.billing.filters import servicos_operacionais
+        from apps.billing.models import Servico
+
+        servicos = servicos_operacionais(Servico.objects.filter(categoria="LABORATORIO"))
+        return success_response(
+            data=list(servicos.order_by("nome").values("id", "codigo", "nome")),
+            message="Catálogo de exames obtido com sucesso.",
+        )
+
     @extend_schema(request=PedidoExameSerializer)
     @action(detail=True, methods=["post"], url_path="laboratory")
     def laboratory(self, request, pk=None):

@@ -114,7 +114,7 @@ export const receptionService = {
   markLabOrderBilled: async (orderId: number, origem: LabOrderOrigin = "CONSULTA") => {
     const { data } = await api.post<
       ApiEnvelope<{ id: number; estado_faturacao: string; already_regularized: boolean }>
-    >(`/reception/mark-lab-order-billed/${orderId}/`, null, {
+    >(`/reception/mark-lab-order-billed/${orderId}/`, {}, {
       params: origem === "DIRECTO" ? { origem } : undefined,
     });
     return unwrapApiData(data);

@@ -36,7 +36,7 @@ export function LabWalkInPage() {
   const { data: services, isLoading } = useQuery({
     queryKey: ["billing-services", "laboratorio"],
     queryFn: () =>
-      billingService.listServices({ activo: true, categoria: "LABORATORIO", page_size: 500 }),
+      billingService.listServices({ activo: true, operacional: true, categoria: "LABORATORIO", page_size: 500 }),
   });
 
   const labServices = useMemo(() => {

@@ -30,7 +30,7 @@ import { receptionService } from "@/services/reception";
 import type { PatientDetail, PatientListItem } from "@/types/patient";
 import type { TriageColor } from "@/types/reception";
 import { getApiErrorMessage, getApiFieldErrors } from "@/utils/api-error";
-import { formatDisplayDate, getAgeFromDisplayDate } from "@/utils/date";
+import { formatDisplayDate, formatDisplayTime, getAgeFromDisplayDate } from "@/utils/date";
 import { splitFullName } from "@/utils/fullName";
 import { getPatientAgeCategory } from "@/utils/patientAgeCategory";
 import { getVitalWarnings, sanitizeOptionalNumber } from "@/utils/clinicalVitals";
@@ -763,7 +763,7 @@ export function TriageCheckInWizard({
                 >
                   Este utente tem <strong>marcação para hoje</strong>
                   {marcacaoHoje.scheduled_at
-                    ? ` às ${new Date(marcacaoHoje.scheduled_at).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}`
+                    ? ` às ${formatDisplayTime(marcacaoHoje.scheduled_at)}`
                     : ""}
                   {marcacaoHoje.doctor_name ? ` com ${marcacaoHoje.doctor_name}` : ""} (
                   {marcacaoHoje.appointment_number}). A triagem fica ligada a essa marcação.

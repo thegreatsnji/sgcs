@@ -1,3 +1,5 @@
+import { formatDisplayDateTime } from "@/utils/date";
+
 export interface EventoClinico {
   id: number;
   tipo: string;
@@ -26,7 +28,7 @@ export function TimelineClinica({ eventos }: TimelineClinicaProps) {
       {eventos.map((ev) => (
         <li key={ev.id} className="mb-6">
           <span className="absolute -left-1.5 mt-1.5 h-3 w-3 rounded-full bg-primary-500" />
-          <time className="text-xs text-slate-500">{new Date(ev.data).toLocaleString("pt-PT")}</time>
+          <time className="text-xs text-slate-500">{formatDisplayDateTime(ev.data)}</time>
           <div className="mt-1 flex items-center gap-2">
             <span className={`rounded px-2 py-0.5 text-xs font-medium ${tipoCores[ev.tipo] ?? "bg-slate-100"}`}>
               {ev.tipo}

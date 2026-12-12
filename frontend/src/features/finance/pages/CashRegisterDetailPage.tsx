@@ -18,6 +18,11 @@ export function CashRegisterDetailPage() {
     enabled: Number.isFinite(caixaId),
   });
 
+  const { data: dashboard } = useQuery({
+    queryKey: ["finance-dashboard"],
+    queryFn: financeService.getDashboard,
+  });
+
   const openMutation = useMutation({
     mutationFn: (saldo: number) => financeService.openCashRegister(caixaId, saldo),
     onSuccess: () => {
@@ -55,11 +60,13 @@ export function CashRegisterDetailPage() {
         </div>
       </Card>
 
-      <CashSummary
-        entradas={Number(data.saldo_actual)}
-        saidas={0}
-        saldo={Number(data.saldo_actual)}
-      />
+      {dashboard ? (
+        <CashSummary
+          entradas={dashboard.indicadores.receita_hoje}
+          saidas={dashboard.indicadores.despesa_hoje}
+          saldo={dashboard.indicadores.receita_hoje - dashboard.indicadores.despesa_hoje}
+        />
+      ) : null}
 
       <div className="flex flex-wrap gap-2">
         {data.estado === "FECHADO" && (

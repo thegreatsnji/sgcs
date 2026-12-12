@@ -4,16 +4,7 @@ import { useMemo } from "react";
 import type { ReceptionAtendimentoStepId } from "@/features/reception/constants/atendimentoSteps";
 import { billingService } from "@/services/billing/billing.service";
 import type { Invoice } from "@/types/billing";
-
-export function isSameLocalDay(iso: string): boolean {
-  const d = new Date(iso);
-  const now = new Date();
-  return (
-    d.getFullYear() === now.getFullYear() &&
-    d.getMonth() === now.getMonth() &&
-    d.getDate() === now.getDate()
-  );
-}
+import { isToday } from "@/utils/date";
 
 export function isFullyPaidInvoice(inv: Invoice): boolean {
   if (inv.estado === "PAGA") return true;
@@ -23,7 +14,7 @@ export function isFullyPaidInvoice(inv: Invoice): boolean {
 }
 
 export function isTodayInvoice(inv: Invoice): boolean {
-  return Boolean(inv.emitida_em && isSameLocalDay(inv.emitida_em));
+  return isToday(inv.emitida_em);
 }
 
 /**

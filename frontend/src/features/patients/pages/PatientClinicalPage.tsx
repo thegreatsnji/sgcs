@@ -67,9 +67,9 @@ export function PatientClinicalPage() {
     mutationFn: (payload: AllergyFormData) => {
       const body = {
         ...payload,
-        reaction: payload.reaction || null,
+        reaction: payload.reaction ?? "",
         diagnosed_at: payload.diagnosed_at || null,
-        notes: payload.notes || null,
+        notes: payload.notes ?? "",
       };
       if (allergyModal && allergyModal !== "new") {
         return patientsService.updateAllergy(patientId, allergyModal.id, body);
@@ -88,9 +88,9 @@ export function PatientClinicalPage() {
     mutationFn: (payload: ChronicDiseaseFormData) => {
       const body = {
         ...payload,
-        icd_code: payload.icd_code || null,
+        icd_code: payload.icd_code ?? "",
         diagnosed_at: payload.diagnosed_at || null,
-        notes: payload.notes || null,
+        notes: payload.notes ?? "",
       };
       if (diseaseModal && diseaseModal !== "new") {
         return patientsService.updateChronicDisease(patientId, diseaseModal.id, body);

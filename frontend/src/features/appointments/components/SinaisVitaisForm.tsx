@@ -32,6 +32,51 @@ function VitalField({
   );
 }
 
+/** Medições feitas na triagem, para o médico consultar enquanto regista as suas. */
+function TriageVitals({ triage }: { triage: VitalSigns }) {
+  const items = [
+    {
+      label: "Pressão arterial",
+      value: triage.pressao_arterial,
+      unit: "mmHg",
+      abnormal: isAbnormalBloodPressure(triage.pressao_arterial ?? ""),
+    },
+    ...(
+      [
+        ["Temperatura", "temperatura", "°C"],
+        ["FC", "frequencia_cardiaca", "bpm"],
+        ["FR", "frequencia_respiratoria", "rpm"],
+        ["SpO₂", "saturacao_oxigenio", "%"],
+        ["Peso", "peso", "kg"],
+        ["Altura", "altura", "cm"],
+      ] as const
+    ).map(([label, field, unit]) => ({
+      label,
+      value: triage[field],
+      unit,
+      abnormal: isAbnormalVital(field, triage[field]),
+    })),
+  ].filter((item) => item.value != null && item.value !== "");
+
+  if (items.length === 0) {
+    return <p className="mt-1">Sem medições registadas na triagem.</p>;
+  }
+
+  return (
+    <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+      {items.map((item) => (
+        <div key={item.label}>
+          <dt className="text-xs text-slate-500">{item.label}</dt>
+          <dd className={`font-semibold tabular-nums ${item.abnormal ? "text-red-700" : "text-slate-900"}`}>
+            {item.value} {item.unit}
+            {item.abnormal ? <span className="block text-xs font-normal">fora do normal</span> : null}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function SinaisVitaisForm({ initial, triage, disabled, onSubmit, isPending }: SinaisVitaisFormProps) {
   const imc = initial?.imc;
 
@@ -40,7 +85,8 @@ export function SinaisVitaisForm({ initial, triage, disabled, onSubmit, isPendin
       {triage ? (
         <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
           <p className="font-medium text-slate-800">Sinais vitais da triagem</p>
-          <p className="mt-1 text-xs text-slate-500">Referência do check-in — não substitui o registo clínico.</p>
+          <TriageVitals triage={triage} />
+          <p className="mt-2 text-xs text-slate-500">Referência do check-in — não substitui o registo clínico.</p>
         </div>
       ) : null}
       <form

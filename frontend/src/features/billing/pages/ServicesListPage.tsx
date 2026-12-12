@@ -11,6 +11,7 @@ import { billingService } from "@/services/billing/billing.service";
 import { settingsService } from "@/services/settings/settings.service";
 import type { BillingService as BillingServiceType } from "@/types/billing";
 import { getApiErrorMessage } from "@/utils/api-error";
+import { formatDisplayDateTime } from "@/utils/date";
 
 const VALIDACAO_LABEL: Record<string, string> = {
   CONFIRMADO: "Confirmado",
@@ -287,7 +288,7 @@ export function ServicesListPage() {
                 {
                   key: "updated_at",
                   header: "Última alteração",
-                  render: (r) => (r.updated_at ? new Date(r.updated_at).toLocaleString("pt-PT") : "—"),
+                  render: (r) => formatDisplayDateTime(r.updated_at),
                 },
                 {
                   key: "actions",

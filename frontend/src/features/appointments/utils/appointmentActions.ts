@@ -1,17 +1,8 @@
 import type { Appointment } from "@/types/appointment";
-
-/** Data local de hoje no formato API `YYYY-MM-DD`. */
-export function localTodayIsoDate(): string {
-  const today = new Date();
-  const y = today.getFullYear();
-  const m = String(today.getMonth() + 1).padStart(2, "0");
-  const d = String(today.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
+import { isToday } from "@/utils/date";
 
 export function isAppointmentToday(appointment: Appointment): boolean {
-  const date = appointment.consultation_date || appointment.scheduled_at.slice(0, 10);
-  return date === localTodayIsoDate();
+  return isToday(appointment.consultation_date || appointment.scheduled_at);
 }
 
 /** Chegada física: marcação do dia ainda sem check-in na Receção. */

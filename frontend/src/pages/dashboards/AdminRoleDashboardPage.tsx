@@ -17,6 +17,7 @@ import { ROLE_LABELS } from "@/constants/roles";
 import { ErrorState } from "@/design-system";
 import { dashboardService } from "@/services/dashboard";
 import { settingsService } from "@/services/settings/settings.service";
+import { apiDateToIsoDay, parseApiDate } from "@/utils/date";
 
 function statusMetric(label: string, value: unknown): Metric {
   const check = value && typeof value === "object" ? (value as { ok?: boolean }) : {};
@@ -27,8 +28,8 @@ function statusMetric(label: string, value: unknown): Metric {
 
 function formatBackupDate(value: unknown): string {
   if (typeof value !== "string" || !value) return "Sem registos";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
+  const date = parseApiDate(value);
+  if (!date) return value;
   return date.toLocaleString("pt-PT", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
@@ -52,7 +53,7 @@ export function AdminRoleDashboardPage() {
   const monitor = system?.monitorizacao ?? {};
 
   const loginChartData = (data?.logins_by_day ?? []).slice(-7).map((item) => {
-    const [, month, day] = item.date.slice(0, 10).split("-");
+    const [, month, day] = apiDateToIsoDay(item.date).split("-");
     return { name: `${day}/${month}`, total: item.count };
   });
 

@@ -294,7 +294,9 @@ class ReceptionViewSet(ReceptionPermissionMixin, viewsets.GenericViewSet):
         from apps.appointments.constants import PedidoLaboratorioEstadoFaturacao
         from apps.appointments.models import PedidoLaboratorio
 
-        origem = (request.query_params.get("origem") or request.data.get("origem") or "").upper()
+        # Corpo JSON «null» chega como None.
+        body = request.data or {}
+        origem = (request.query_params.get("origem") or body.get("origem") or "").upper()
         if origem == "DIRECTO":
             from apps.laboratory.models import PedidoLaboratorial
             from apps.laboratory.services.laboratory_service import LaboratoryService
