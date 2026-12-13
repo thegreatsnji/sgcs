@@ -3,16 +3,19 @@
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 
-from apps.authentication.models import UserRole
-from apps.users.services.rbac_service import RBACService
+from apps.users.services.rbac_service import STAFF_MANAGEABLE_ROLES, RBACService
 
 User = get_user_model()
 
 
 def validate_role_assignment(actor, role: str) -> None:
-    if role == UserRole.ADMINISTRADOR and actor.role != UserRole.ADMINISTRADOR:
-        if not RBACService.user_has_permission(actor, "users.admin"):
-            raise ValidationError("Sem permissão para atribuir perfil de Administrador.")
+    # Administrador ou quem tem users.admin pode atribuir qualquer perfil.
+    if RBACService.is_full_user_admin(actor):
+        return
+    if role not in STAFF_MANAGEABLE_ROLES:
+        raise ValidationError(
+            "Só pode atribuir os perfis Médico, Enfermeiro, Laboratório ou Recepcionista."
+        )
 
 
 def validate_password_change(user, old_password: str, new_password: str) -> None:

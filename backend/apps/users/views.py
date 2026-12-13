@@ -132,6 +132,10 @@ class UserViewSet(viewsets.ModelViewSet):
         instance = self.get_object()
         if not RBACService.can_manage_role(request.user, instance.role):
             return error_response("Sem permissão para editar este utilizador.", status=403)
+        if instance.pk == request.user.pk and not RBACService.is_full_user_admin(request.user):
+            return error_response(
+                "Para a sua própria conta use Meu perfil.", status=403
+            )
         serializer = self.get_serializer(instance, data=request.data, partial=kwargs.get("partial", False))
         serializer.is_valid(raise_exception=True)
         user = serializer.save()

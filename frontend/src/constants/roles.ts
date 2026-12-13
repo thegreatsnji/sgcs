@@ -20,6 +20,9 @@ export const ROLE_LABELS: Record<string, string> = {
   FINANCEIRO: "Financeiro",
 };
 
+/** Perfis cujas contas um não-administrador com users.create/users.edit pode gerir. */
+export const STAFF_MANAGEABLE_ROLES: UserRole[] = ["RECECIONISTA", "MEDICO", "ENFERMEIRO", "LABORATORIO"];
+
 export const ASSIGNABLE_ROLES: UserRole[] = [
   "ADMINISTRADOR",
   "DIRECTOR",

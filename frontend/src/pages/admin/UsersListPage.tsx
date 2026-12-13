@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import { KpiCard } from "@/components/ui/KpiCard";
 import { Avatar, Badge, Button, Card, Input, Modal, Skeleton, Table, useToast } from "@/design-system";
-import { ASSIGNABLE_ROLES, ROLE_LABELS } from "@/constants/roles";
+import { ASSIGNABLE_ROLES, ROLE_LABELS, STAFF_MANAGEABLE_ROLES } from "@/constants/roles";
 import { usersService } from "@/services/users";
 import type { ManagedUser } from "@/types/user-management";
 import { useAuth } from "@/contexts/AuthContext";
@@ -21,6 +21,15 @@ export function UsersListPage() {
   const canEdit = hasPermission("users.edit");
   const canActivate = hasPermission("users.activate");
   const canDelete = hasPermission("users.delete");
+  const isFullAdmin = currentUser?.role === "ADMINISTRADOR" || hasPermission("users.admin");
+  const basePath = useLocation().pathname.startsWith("/staff") ? "/staff/accounts" : "/admin/users";
+  // Quem não é administrador só gere contas de médicos, enfermagem, laboratório e receção,
+  // e nunca a sua própria conta por aqui.
+  const canManageRow = (row: ManagedUser) =>
+    isFullAdmin
+      ? row.role !== "ADMINISTRADOR" || currentUser?.role === "ADMINISTRADOR"
+      : STAFF_MANAGEABLE_ROLES.includes(row.role) &&
+        row.id !== currentUser?.id;
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const [search, setSearch] = useState("");
@@ -115,13 +124,15 @@ export function UsersListPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Gestão de Utilizadores</h1>
           <p className="mt-1 text-slate-500">
-            {canCreate
+            {canCreate && isFullAdmin
               ? "Criar, editar e administrar contas da clínica."
-              : "Activar ou desactivar contas da equipa (médicos, enfermagem, laboratório, receção)."}
+              : canCreate || canEdit
+                ? "Criar e editar contas de médicos, enfermagem, laboratório e receção."
+                : "Activar ou desactivar contas da equipa (médicos, enfermagem, laboratório, receção)."}
           </p>
         </div>
         {canCreate ? (
-          <Link to="/admin/users/new">
+          <Link to={`${basePath}/new`}>
             <Button size="lg">+ Criar Utilizador</Button>
           </Link>
         ) : null}
@@ -237,11 +248,11 @@ export function UsersListPage() {
                   const canToggleRow =
                     canActivate &&
                     row.id !== currentUser?.id &&
-                    (canEdit || !ROLES_RECEPTION_CANNOT_TOGGLE.has(row.role));
+                    (isFullAdmin || !ROLES_RECEPTION_CANNOT_TOGGLE.has(row.role));
                   return (
                     <div className="flex flex-wrap gap-2">
-                      {canEdit ? (
-                        <Link to={`/admin/users/${row.id}/edit`}>
+                      {canEdit && canManageRow(row) ? (
+                        <Link to={`${basePath}/${row.id}/edit`}>
                           <Button size="sm" variant="secondary">
                             Editar
                           </Button>
@@ -252,7 +263,7 @@ export function UsersListPage() {
                           Histórico
                         </Button>
                       ) : null}
-                      {canEdit && row.id !== currentUser?.id ? (
+                      {canEdit && canManageRow(row) && row.id !== currentUser?.id ? (
                         <Button size="sm" variant="ghost" onClick={() => setResetUser(row)}>
                           Repor palavra-passe
                         </Button>

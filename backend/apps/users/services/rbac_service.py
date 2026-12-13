@@ -13,6 +13,19 @@ ROLES_PROTECTED_FROM_RECEPTION_TOGGLE = frozenset(
 )
 
 
+# Contas que um não-administrador com users.create/users.edit pode gerir
+# (criar, editar, repor palavra-passe). Administração, Direcção e Finanças
+# ficam sempre reservadas ao administrador.
+STAFF_MANAGEABLE_ROLES = frozenset(
+    {
+        UserRole.MEDICO,
+        UserRole.ENFERMEIRO,
+        UserRole.LABORATORIO,
+        UserRole.RECECIONISTA,
+    }
+)
+
+
 class RBACService:
     @staticmethod
     def get_user_permissions(user) -> set[str]:
@@ -50,7 +63,17 @@ class RBACService:
         if actor.is_superuser or actor.role == UserRole.ADMINISTRADOR:
             return True
         actor_permissions = RBACService.get_user_permissions(actor)
-        return "users.admin" in actor_permissions and target_role != UserRole.ADMINISTRADOR
+        if "users.admin" in actor_permissions:
+            return target_role != UserRole.ADMINISTRADOR
+        if actor_permissions & {"users.create", "users.edit"}:
+            return target_role in STAFF_MANAGEABLE_ROLES
+        return False
+
+    @staticmethod
+    def is_full_user_admin(actor) -> bool:
+        if actor.is_superuser or actor.role == UserRole.ADMINISTRADOR:
+            return True
+        return RBACService.user_has_permission(actor, "users.admin")
 
     @staticmethod
     def can_toggle_user_active(actor, target) -> bool:

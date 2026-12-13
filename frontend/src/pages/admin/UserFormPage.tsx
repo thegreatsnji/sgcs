@@ -1,13 +1,16 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Spinner } from "@/components/ui/Spinner";
-import { ASSIGNABLE_ROLES, ROLE_LABELS } from "@/constants/roles";
+import { ASSIGNABLE_ROLES, ROLE_LABELS, STAFF_MANAGEABLE_ROLES } from "@/constants/roles";
+import { useAuth } from "@/contexts/AuthContext";
+import { usePermissions } from "@/hooks/usePermissions";
+import { getApiErrorMessage } from "@/utils/api-error";
 import { userFormSchema, type UserFormData } from "@/schemas/userSchema";
 import { usersService } from "@/services/users";
 import { apiDateToIsoDay } from "@/utils/date";
@@ -16,6 +19,11 @@ export function UserFormPage() {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
+  const { user: currentUser } = useAuth();
+  const { hasPermission } = usePermissions();
+  const isFullAdmin = currentUser?.role === "ADMINISTRADOR" || hasPermission("users.admin");
+  const basePath = useLocation().pathname.startsWith("/staff") ? "/staff/accounts" : "/admin/users";
+  const roleOptions = isFullAdmin ? ASSIGNABLE_ROLES : STAFF_MANAGEABLE_ROLES;
 
   const { data: user, isLoading } = useQuery({
     queryKey: ["user", id],
@@ -73,7 +81,7 @@ export function UserFormPage() {
       }
       return usersService.create(payload);
     },
-    onSuccess: () => navigate("/admin/users"),
+    onSuccess: () => navigate(basePath),
   });
 
   if (isEdit && isLoading) {
@@ -103,7 +111,7 @@ export function UserFormPage() {
         <div>
           <label className="mb-1.5 block text-sm font-medium text-slate-700">Perfil</label>
           <select className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" {...register("role")}>
-            {ASSIGNABLE_ROLES.map((value) => (
+            {roleOptions.map((value) => (
               <option key={value} value={value}>
                 {ROLE_LABELS[value]}
               </option>
@@ -128,11 +136,17 @@ export function UserFormPage() {
           </>
         )}
 
+        {mutation.isError ? (
+          <p role="alert" className="md:col-span-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            {getApiErrorMessage(mutation.error)}
+          </p>
+        ) : null}
+
         <div className="md:col-span-2 flex gap-3">
           <Button type="submit" isLoading={isSubmitting || mutation.isPending}>
             Guardar
           </Button>
-          <Button type="button" variant="secondary" onClick={() => navigate("/admin/users")}>
+          <Button type="button" variant="secondary" onClick={() => navigate(basePath)}>
             Cancelar
           </Button>
         </div>
