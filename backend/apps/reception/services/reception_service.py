@@ -27,6 +27,7 @@ from apps.reception.constants import (
     VisitPurpose,
 )
 from apps.reception.models import ReceptionCheckIn, Referral, WaitingQueue
+from apps.reception.services.triage_waiting_service import TriageWaitingService
 
 
 class ReceptionService:
@@ -161,6 +162,8 @@ class ReceptionService:
             notes=notes,
             status=CheckInStatus.WAITING,
         )
+
+        TriageWaitingService.concluir(check_in)
 
         position = ReceptionService._insert_queue_position(resolved_priority)
         queue_entry = WaitingQueue.objects.create(

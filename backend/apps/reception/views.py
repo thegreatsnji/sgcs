@@ -6,18 +6,22 @@ from rest_framework.decorators import action
 from rest_framework.views import APIView
 
 from apps.reception.filters import ReceptionHistoryFilter, WaitingQueueFilter
-from apps.reception.models import ReceptionCheckIn, Referral, WaitingQueue
+from apps.patients.models import Patient
+from apps.reception.models import EsperaTriagem, ReceptionCheckIn, Referral, WaitingQueue
 from apps.reception.permissions import ReceptionPermissionMixin
 from apps.reception.serializers import (
     AssignToDoctorSerializer,
     CheckInCreateSerializer,
+    EsperaTriagemSerializer,
     ReceptionCheckInSerializer,
     ReferralCreateSerializer,
     ReferralSerializer,
+    SendToTriageSerializer,
     WaitingQueueSerializer,
     WaitingQueueUpdateSerializer,
 )
 from apps.reception.services.reception_service import ReceptionService
+from apps.reception.services.triage_waiting_service import TriageWaitingService
 from core.pagination import StandardPagination
 from core.responses import error_response, success_response
 
@@ -48,6 +52,45 @@ class ReceptionViewSet(ReceptionPermissionMixin, viewsets.GenericViewSet):
             data={"check_in": data, "queue_entry": queue_entry},
             message="Check-in efectuado com sucesso.",
             status=status.HTTP_201_CREATED,
+        )
+
+    @action(detail=False, methods=["get"], url_path="triage-waiting")
+    def triage_waiting(self, request):
+        """Quem espera pela triagem."""
+        return success_response(
+            data=EsperaTriagemSerializer(TriageWaitingService.listar(), many=True).data,
+            message="Utentes à espera de triagem obtidos com sucesso.",
+        )
+
+    @triage_waiting.mapping.post
+    def send_to_triage(self, request):
+        serializer = SendToTriageSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            espera = TriageWaitingService.enviar(
+                serializer.validated_data["patient_id"],
+                request.user,
+                urgente=serializer.validated_data["urgente"],
+                request=request,
+            )
+        except Patient.DoesNotExist:
+            return error_response("Paciente não encontrado.", status=status.HTTP_404_NOT_FOUND)
+        except ValueError as exc:
+            return error_response(str(exc), status=status.HTTP_400_BAD_REQUEST)
+        return success_response(
+            data=EsperaTriagemSerializer(espera).data,
+            message="Utente enviado para a triagem.",
+            status=status.HTTP_201_CREATED,
+        )
+
+    @action(detail=False, methods=["post"], url_path=r"triage-waiting/(?P<espera_id>\d+)/remove")
+    def remove_triage_waiting(self, request, espera_id=None):
+        try:
+            espera = TriageWaitingService.retirar(int(espera_id), request.user, request=request)
+        except EsperaTriagem.DoesNotExist:
+            return error_response("Registo não encontrado.", status=status.HTTP_404_NOT_FOUND)
+        return success_response(
+            data=EsperaTriagemSerializer(espera).data, message="Utente retirado da lista."
         )
 
     @action(detail=False, methods=["get"], url_path="queue")

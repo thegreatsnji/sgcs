@@ -2,9 +2,11 @@
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 from apps.reception.constants import (
     CheckInStatus,
+    EsperaTriagemEstado,
     PatientAgeCategory,
     QueuePriority,
     QueueStatus,
@@ -90,6 +92,54 @@ class ReceptionCheckIn(TimestampMixin):
 
     def __str__(self) -> str:
         return f"{self.patient.full_name} — {self.get_status_display()}"
+
+
+class EsperaTriagem(TimestampMixin):
+    """Utente enviado pela Receção à enfermagem, antes de haver triagem (check-in)."""
+
+    patient = models.ForeignKey(
+        "patients.Patient",
+        on_delete=models.PROTECT,
+        related_name="esperas_triagem",
+        verbose_name="Paciente",
+    )
+    enviado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="esperas_triagem_enviadas",
+        verbose_name="Enviado por",
+    )
+    enviado_em = models.DateTimeField("Enviado em", default=timezone.now)
+    urgente = models.BooleanField("Urgente", default=False)
+    estado = models.CharField(
+        "Estado",
+        max_length=10,
+        choices=EsperaTriagemEstado.choices,
+        default=EsperaTriagemEstado.ESPERA,
+    )
+    check_in = models.ForeignKey(
+        ReceptionCheckIn,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="esperas_triagem",
+        verbose_name="Triagem",
+    )
+
+    class Meta:
+        verbose_name = "Espera de triagem"
+        verbose_name_plural = "Esperas de triagem"
+        ordering = ["-urgente", "enviado_em"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["patient"],
+                condition=models.Q(estado="ESPERA"),
+                name="uniq_espera_triagem_por_utente",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.patient.full_name} — {self.get_estado_display()}"
 
 
 class WaitingQueue(TimestampMixin):

@@ -9,6 +9,7 @@ import type {
   ReceptionCheckIn,
   Referral,
   ReferralPayload,
+  TriageWaitingEntry,
   WaitingQueueEntry,
 } from "@/types/reception";
 import { unwrapApiData } from "@/utils/api-response";
@@ -24,6 +25,21 @@ export const receptionService = {
       "/reception/check-in/",
       payload,
     );
+    return unwrapApiData(data);
+  },
+
+  getTriageWaiting: async () => {
+    const { data } = await api.get<ApiEnvelope<TriageWaitingEntry[]>>("/reception/triage-waiting/");
+    return unwrapApiData(data);
+  },
+
+  sendToTriage: async (payload: { patient_id: number; urgente: boolean }) => {
+    const { data } = await api.post<ApiEnvelope<TriageWaitingEntry>>("/reception/triage-waiting/", payload);
+    return unwrapApiData(data);
+  },
+
+  removeTriageWaiting: async (id: number) => {
+    const { data } = await api.post<ApiEnvelope<TriageWaitingEntry>>(`/reception/triage-waiting/${id}/remove/`);
     return unwrapApiData(data);
   },
 

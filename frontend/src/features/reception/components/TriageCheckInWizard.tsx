@@ -233,6 +233,7 @@ export function TriageCheckInWizard({
           : "Triagem concluída. Paciente adicionado à fila.",
         "success",
       );
+      void queryClient.invalidateQueries({ queryKey: ["triage-waiting"] });
       void queryClient.invalidateQueries({ queryKey: ["reception-queue"] });
       void queryClient.invalidateQueries({ queryKey: ["doctor-assignment-options"] });
       void queryClient.invalidateQueries({ queryKey: ["reception-dashboard"] });

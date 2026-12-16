@@ -13,12 +13,14 @@ import { Button } from "@/design-system";
 import { ReceptionAtendimentoStepper } from "@/features/reception/components/ReceptionAtendimentoStepper";
 import { ReceptionDoctorNotifyPanel } from "@/features/reception/components/ReceptionDoctorNotifyPanel";
 import { PatientSearchSelect } from "@/features/reception/components/PatientSearchSelect";
+import { SendToTriagePanel } from "@/features/reception/components/SendToTriagePanel";
 import { TriageCheckInWizard } from "@/features/reception/components/TriageCheckInWizard";
 import {
   encodeAtendimentoReturn,
   parseAtendimentoStep,
   type ReceptionAtendimentoStepId,
 } from "@/features/reception/constants/atendimentoSteps";
+import { usePermissions } from "@/hooks/usePermissions";
 import { useReceptionHotkeys } from "@/hooks/useReceptionHotkeys";
 import { formatCurrency } from "@/features/billing/utils/formatBilling";
 import { useReceptionPaymentReady } from "@/features/reception/hooks/useReceptionPaymentReady";
@@ -30,6 +32,7 @@ import { VISIT_PURPOSE_LABELS, type VisitPurpose } from "@/features/reception/co
 export function ReceptionWorkflowPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { hasPermission } = usePermissions();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const step = parseAtendimentoStep(searchParams.get("passo"));
@@ -225,6 +228,10 @@ export function ReceptionWorkflowPage() {
             </Button>
           </div>
         </Panel>
+      )}
+
+      {step === 2 && patientId && !queueEntryId && hasPermission("reception.edit") && (
+        <SendToTriagePanel key={patientId} patientId={patientId} />
       )}
 
       {step === 2 && patientId && (

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import {
   ActionLink,
@@ -12,6 +12,7 @@ import { TriageCheckInWizard } from "@/features/reception/components/TriageCheck
 import { patientsService } from "@/services/patients";
 
 export function NurseTriagePage() {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const patientId = Number(searchParams.get("paciente")) || null;
 
@@ -56,6 +57,8 @@ export function NurseTriagePage() {
                 : null
             }
             nursingMode
+            // Veio da lista de espera: volta ao painel, onde está o próximo utente.
+            onCheckInSuccess={patientId != null ? () => void navigate("/dashboard/nurse") : undefined}
           />
         </>
       )}

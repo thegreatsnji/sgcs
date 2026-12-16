@@ -2,7 +2,7 @@
 
 from django.contrib import admin
 
-from apps.reception.models import ReceptionCheckIn, Referral, WaitingQueue
+from apps.reception.models import EsperaTriagem, ReceptionCheckIn, Referral, WaitingQueue
 
 
 @admin.register(ReceptionCheckIn)
@@ -10,6 +10,12 @@ class ReceptionCheckInAdmin(admin.ModelAdmin):
     list_display = ("patient", "receptionist", "check_in_time", "status", "priority")
     list_filter = ("status", "priority")
     search_fields = ("patient__full_name", "patient__patient_number")
+
+
+@admin.register(EsperaTriagem)
+class EsperaTriagemAdmin(admin.ModelAdmin):
+    list_display = ("patient", "enviado_em", "urgente", "estado", "enviado_por")
+    list_filter = ("estado", "urgente")
 
 
 @admin.register(WaitingQueue)

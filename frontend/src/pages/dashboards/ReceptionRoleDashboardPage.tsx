@@ -15,6 +15,8 @@ import { UI_COPY } from "@/constants/uiCopy";
 import { ErrorState } from "@/design-system";
 import { ReceptionFinancialSummary } from "@/features/reception/components/ReceptionFinancialSummary";
 import { ReceptionQueueNowCard } from "@/features/reception/components/ReceptionQueueNowCard";
+import { TriageWaitingPanel } from "@/features/reception/components/TriageWaitingPanel";
+import { buildAtendimentoUrl } from "@/features/reception/constants/atendimentoSteps";
 import { receptionService } from "@/services/reception";
 import { useReceptionDashboard } from "@/features/reception/hooks/useReceptionDashboard";
 
@@ -89,6 +91,12 @@ export function ReceptionRoleDashboardPage() {
           )}
         </Panel>
       )}
+
+      <TriageWaitingPanel
+        hideWhenEmpty
+        description="Enviados à enfermagem. Depois da triagem passam para a fila, abaixo."
+        triageUrl={(id) => buildAtendimentoUrl({ passo: 2, paciente: id })}
+      />
 
       {data ? <ReceptionQueueNowCard entries={data.queue_preview} /> : null}
 

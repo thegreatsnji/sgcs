@@ -12,6 +12,7 @@ import {
 } from "@/components/dashboards/DashboardKit";
 import { toneIf } from "@/components/dashboards/metrics";
 import { Badge, ErrorState } from "@/design-system";
+import { TriageWaitingPanel } from "@/features/reception/components/TriageWaitingPanel";
 import { usePermissions } from "@/hooks/usePermissions";
 import { pharmacyService } from "@/services/pharmacy/pharmacy.service";
 
@@ -56,6 +57,8 @@ export function NurseRoleDashboardPage() {
           </>
         }
       />
+
+      {canTriage ? <TriageWaitingPanel primary triageUrl={(id) => `/nursing/triage?paciente=${id}`} /> : null}
 
       {data && data.por_confirmar > 0 ? (
         <ActionNotice to="/stock?estado=POR_CONFIRMAR" action="Contar agora">

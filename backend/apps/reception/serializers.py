@@ -1,9 +1,10 @@
 """Serializers do módulo de receção."""
 
+from django.utils import timezone
 from rest_framework import serializers
 
 from apps.reception.constants import QueuePriority, QueueStatus, ReferralDepartment, TriageColor, VisitPurpose
-from apps.reception.models import ReceptionCheckIn, Referral, WaitingQueue
+from apps.reception.models import EsperaTriagem, ReceptionCheckIn, Referral, WaitingQueue
 from apps.reception.services.reception_service import ReceptionService
 
 
@@ -288,3 +289,23 @@ class ReceptionCheckInSerializer(serializers.ModelSerializer):
             "notes",
             "created_at",
         )
+
+
+class EsperaTriagemSerializer(serializers.ModelSerializer):
+    patient_name = serializers.CharField(source="patient.full_name", read_only=True)
+    patient_number = serializers.CharField(source="patient.patient_number", read_only=True)
+    age = serializers.IntegerField(source="patient.age", read_only=True, allow_null=True)
+    minutos = serializers.SerializerMethodField()
+
+    class Meta:
+        model = EsperaTriagem
+        fields = ["id", "patient_id", "patient_name", "patient_number", "age", "urgente", "estado", "minutos"]
+        read_only_fields = fields
+
+    def get_minutos(self, obj) -> int:
+        return max(0, int((timezone.now() - obj.enviado_em).total_seconds() // 60))
+
+
+class SendToTriageSerializer(serializers.Serializer):
+    patient_id = serializers.IntegerField(min_value=1)
+    urgente = serializers.BooleanField(default=False)

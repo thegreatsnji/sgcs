@@ -43,6 +43,18 @@ export interface WaitingQueueEntry {
   updated_at: string;
 }
 
+/** Utente enviado à enfermagem, ainda sem triagem. */
+export interface TriageWaitingEntry {
+  id: number;
+  patient_id: number;
+  patient_name: string;
+  patient_number: string;
+  age: number | null;
+  urgente: boolean;
+  /** Minutos de espera, calculados no servidor. */
+  minutos: number;
+}
+
 export interface ReceptionCheckIn {
   id: number;
   patient: ReceptionPatientSummary;

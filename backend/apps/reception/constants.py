@@ -25,6 +25,16 @@ class QueueStatus(models.TextChoices):
     CANCELLED = "CANCELLED", "Cancelado"
 
 
+class EsperaTriagemEstado(models.TextChoices):
+    ESPERA = "ESPERA", "À espera de triagem"
+    FEITA = "FEITA", "Triagem feita"
+    RETIRADA = "RETIRADA", "Retirado da lista"
+
+
+# Cobre um turno nocturno sem mostrar, no dia seguinte, quem se foi embora.
+TRIAGE_WAITING_MAX_HOURS = 12
+
+
 class ReferralDepartment(models.TextChoices):
     RECEPTION = "RECEPTION", "Receção"
     DOCTOR = "DOCTOR", "Médico"
