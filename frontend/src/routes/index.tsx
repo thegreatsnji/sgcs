@@ -92,7 +92,6 @@ import {
   PreferencesPage,
   SMSHistoryPage,
   TemplatesPage,
-  AdminDashboardPage,
   AuditPage,
   GroupsPage,
   PermissionsPage,
@@ -347,7 +346,7 @@ export const router = createBrowserRouter([
                 element: <AdminLayout />,
                 children: [
               { index: true, element: <Navigate to="dashboard" replace /> },
-              { path: "dashboard", element: <AdminDashboardPage /> },
+              { path: "dashboard", element: <Navigate to="/dashboard/admin" replace /> },
               { path: "users", element: <UsersListPage /> },
               { path: "users/new", element: <UserFormPage /> },
               { path: "users/:id/edit", element: <UserFormPage /> },

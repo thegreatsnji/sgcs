@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import {
   ActionLink,
+  ActionNotice,
   DashboardHeader,
   DashboardPage,
   GridSkeleton,
@@ -55,6 +56,14 @@ export function NurseRoleDashboardPage() {
           </>
         }
       />
+
+      {data && data.por_confirmar > 0 ? (
+        <ActionNotice to="/stock?estado=POR_CONFIRMAR" action="Contar agora">
+          {data.por_confirmar === 1
+            ? "1 item do stock ainda não foi contado."
+            : `${data.por_confirmar} itens do stock ainda não foram contados.`}
+        </ActionNotice>
+      ) : null}
 
       {canStock ? (
         isError && !data ? (

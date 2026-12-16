@@ -17,24 +17,13 @@ import { ROLE_LABELS } from "@/constants/roles";
 import { ErrorState } from "@/design-system";
 import { dashboardService } from "@/services/dashboard";
 import { settingsService } from "@/services/settings/settings.service";
-import { apiDateToIsoDay, parseApiDate } from "@/utils/date";
+import { apiDateToIsoDay } from "@/utils/date";
 
 function statusMetric(label: string, value: unknown): Metric {
   const check = value && typeof value === "object" ? (value as { ok?: boolean }) : {};
   if (check.ok === true) return { label, value: "Operacional" };
   if (check.ok === false) return { label, value: "Com falha", tone: "danger" };
   return { label, value: "Indisponível", tone: "warning" };
-}
-
-function formatBackupDate(value: unknown): string {
-  if (typeof value !== "string" || !value) return "Sem registos";
-  const date = parseApiDate(value);
-  if (!date) return value;
-  return date.toLocaleString("pt-PT", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
-}
-
-function text(value: unknown): string {
-  return typeof value === "string" && value ? value : "—";
 }
 
 export function AdminRoleDashboardPage() {
@@ -57,6 +46,32 @@ export function AdminRoleDashboardPage() {
     return { name: `${day}/${month}`, total: item.count };
   });
 
+  const systemMetrics = [
+    statusMetric("Estado geral", { ok: monitor.health === "ok" }),
+    statusMetric("Base de dados", monitor.database),
+    statusMetric("Cache", monitor.redis),
+    statusMetric("Tarefas em fundo", monitor.celery),
+  ];
+  // No fim da página quando está tudo bem; no topo quando há uma falha.
+  const systemFailing = systemError || (Boolean(system) && systemMetrics.some((m) => m.tone));
+  const systemPanel = (
+    <Panel
+      title="Estado do sistema"
+      links={[
+        { to: "/settings/backups", label: "Cópias de segurança" },
+        { to: "/settings/system", label: "Monitorização" },
+      ]}
+    >
+      {system && !systemError ? (
+        <MetricGrid columns={4} metrics={systemMetrics} />
+      ) : systemError ? (
+        <PanelNote>Não foi possível verificar o estado do sistema.</PanelNote>
+      ) : (
+        <GridSkeleton columns={4} />
+      )}
+    </Panel>
+  );
+
   return (
     <DashboardPage>
       <DashboardHeader
@@ -70,23 +85,7 @@ export function AdminRoleDashboardPage() {
         }
       />
 
-      <Panel title="Estado do sistema" links={[{ to: "/settings/system", label: "Monitorização" }]}>
-        {system && !systemError ? (
-          <MetricGrid
-            columns={4}
-            metrics={[
-              statusMetric("Estado geral", { ok: monitor.health === "ok" }),
-              statusMetric("Base de dados", monitor.database),
-              statusMetric("Cache", monitor.redis),
-              statusMetric("Tarefas em fundo", monitor.celery),
-            ]}
-          />
-        ) : systemError ? (
-          <PanelNote>Não foi possível verificar o estado do sistema.</PanelNote>
-        ) : (
-          <GridSkeleton columns={4} />
-        )}
-      </Panel>
+      {systemFailing ? systemPanel : null}
 
       {isError && !data ? (
         <ErrorState
@@ -104,12 +103,14 @@ export function AdminRoleDashboardPage() {
                     label: "Utilizadores activos",
                     value: data.cards.active_users,
                     hint: `${data.cards.total_users} no total · ${data.cards.inactive_users} inactivos`,
+                    to: "/admin/users",
                   },
-                  { label: "Sessões em linha", value: data.cards.active_sessions, hint: "Agora" },
+                  { label: "Entraram hoje", value: data.cards.users_today, hint: "Pessoas diferentes" },
                   {
                     label: "Pacientes",
                     value: data.cards.total_patients.toLocaleString("pt-PT"),
                     hint: `${data.cards.new_patients_week} novos esta semana`,
+                    to: "/patients",
                   },
                   {
                     label: "Novos utilizadores",
@@ -123,7 +124,7 @@ export function AdminRoleDashboardPage() {
             )}
           </Panel>
 
-          <div className="grid items-start gap-6 lg:grid-cols-2">
+          <div className="grid gap-6 lg:grid-cols-2">
             <Panel title="Acessos nos últimos 7 dias" links={[{ to: "/admin/audit", label: "Auditoria" }]}>
               {!data ? (
                 <RowsSkeleton />
@@ -188,30 +189,7 @@ export function AdminRoleDashboardPage() {
         </>
       )}
 
-      {system ? (
-        <Panel
-          title="Plataforma"
-          links={[
-            { to: "/settings/backups", label: "Cópias de segurança" },
-            { to: "/settings/feature-flags", label: "Funcionalidades" },
-          ]}
-        >
-          <MetricRows
-            metrics={[
-              { label: "Versão", value: text(monitor.versao) },
-              { label: "Ambiente", value: text(monitor.ambiente) },
-              {
-                label: "Funcionalidades activas",
-                value: (system.feature_flags ?? []).filter((f) => f.activo).length,
-              },
-              {
-                label: "Última cópia feita na aplicação",
-                value: formatBackupDate(system.backups_recentes?.[0]?.created_at),
-              },
-            ]}
-          />
-        </Panel>
-      ) : null}
+      {systemFailing ? null : systemPanel}
     </DashboardPage>
   );
 }

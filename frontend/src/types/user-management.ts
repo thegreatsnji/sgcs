@@ -97,6 +97,8 @@ export interface AdminDashboardData {
     inactive_users: number;
     new_users_week: number;
     active_sessions: number;
+    /** Pessoas diferentes que entraram hoje. */
+    users_today: number;
     total_patients: number;
     active_patients: number;
     inactive_patients: number;

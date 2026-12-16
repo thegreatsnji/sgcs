@@ -8,7 +8,6 @@ export interface SidebarNavItem {
   to: string;
   label: string;
   icon: ReactNode;
-  end?: boolean;
 }
 
 export interface SidebarNavSection {
@@ -36,6 +35,10 @@ export function buildSidebarConfig(
     bell: ReactNode;
     reports: ReactNode;
     stock: ReactNode;
+    user: ReactNode;
+    key: ReactNode;
+    eye: ReactNode;
+    lock: ReactNode;
   },
 ): SidebarConfig {
   const dashboardPath = getRoleDashboardPath(role);
@@ -45,11 +48,12 @@ export function buildSidebarConfig(
   if (role === "ADMINISTRADOR") {
     return {
       main: [
-        { to: dashboardPath, label: nav.dashboard, icon: icons.dashboard, end: true },
+        { to: dashboardPath, label: nav.dashboard, icon: icons.dashboard },
         { to: "/patients", label: nav.patients, icon: icons.patients },
         { to: "/appointments", label: nav.appointments, icon: icons.calendar },
-        { to: "/doctor", label: nav.doctors, icon: icons.calendar },
+        { to: "/doctor", label: nav.doctors, icon: icons.user },
         { to: "/laboratory", label: nav.laboratory, icon: icons.lab },
+        { to: "/stock", label: nav.pharmacyUrgent, icon: icons.stock },
         { to: "/billing", label: nav.billing, icon: icons.billing },
         { to: "/reports", label: nav.reports, icon: icons.reports },
         { to: "/notifications", label: nav.notifications, icon: icons.bell },
@@ -57,12 +61,12 @@ export function buildSidebarConfig(
       admin: {
         label: nav.administration,
         items: [
-          { to: "/admin/users", label: nav.users, icon: icons.settings },
-          { to: "/admin/permissions", label: nav.roles, icon: icons.settings },
+          { to: "/admin/users", label: nav.users, icon: icons.user },
+          { to: "/admin/permissions", label: nav.roles, icon: icons.key },
           { to: "/settings", label: nav.settings, icon: icons.settings },
-          { to: "/settings/system", label: nav.monitoring, icon: icons.settings },
-          { to: "/admin/audit", label: nav.audit, icon: icons.settings },
-          { to: "/settings/backups", label: nav.backups, icon: icons.settings },
+          { to: "/settings/system", label: nav.monitoring, icon: icons.reports },
+          { to: "/admin/audit", label: nav.audit, icon: icons.eye },
+          { to: "/settings/backups", label: nav.backups, icon: icons.lock },
           { to: "/settings/feature-flags", label: nav.features, icon: icons.settings },
         ],
       },
@@ -72,7 +76,7 @@ export function buildSidebarConfig(
   if (role === "DIRECTOR") {
     return {
       main: [
-        { to: dashboardPath, label: nav.dashboard, icon: icons.dashboard, end: true },
+        { to: dashboardPath, label: nav.dashboard, icon: icons.dashboard },
         { to: "/reports", label: nav.reports, icon: icons.reports },
         ...(hasPermission("billing.view")
           ? [{ to: "/billing/invoices", label: nav.billing, icon: icons.billing }]
@@ -90,7 +94,7 @@ export function buildSidebarConfig(
   if (role === "MEDICO") {
     return {
       main: [
-        { to: dashboardPath, label: nav.dashboard, icon: icons.dashboard, end: true },
+        { to: dashboardPath, label: nav.dashboard, icon: icons.dashboard },
         { to: "/appointments", label: nav.todayAppointments, icon: icons.calendar },
         { to: "/patients", label: nav.patients, icon: icons.patients },
         { to: "/consultations", label: nav.clinicalRecords, icon: icons.calendar },
@@ -111,7 +115,7 @@ export function buildSidebarConfig(
   if (role === "RECECIONISTA") {
     return {
       main: [
-        { to: dashboardPath, label: nav.dashboard, icon: icons.dashboard, end: true },
+        { to: dashboardPath, label: nav.dashboard, icon: icons.dashboard },
         { to: "/reception/atendimento?passo=1", label: nav.fastReception, icon: icons.patients },
         { to: "/reception/queue", label: nav.queue, icon: icons.patients },
         // Utente só para análises (sem consulta) e exames por cobrar.
@@ -123,7 +127,7 @@ export function buildSidebarConfig(
         { to: "/patients", label: nav.patients, icon: icons.patients },
         { to: "/appointments", label: nav.appointmentsSchedule, icon: icons.calendar },
         ...(hasPermission("users.view")
-          ? [{ to: "/staff/accounts", label: nav.staffAccounts, icon: icons.settings }]
+          ? [{ to: "/staff/accounts", label: nav.staffAccounts, icon: icons.user }]
           : []),
       ],
     };
@@ -132,7 +136,7 @@ export function buildSidebarConfig(
   if (role === "ENFERMEIRO") {
     return {
       main: [
-        { to: dashboardPath, label: nav.dashboard, icon: icons.dashboard, end: true },
+        { to: dashboardPath, label: nav.dashboard, icon: icons.dashboard },
         ...(hasPermission("reception.create")
           ? [{ to: "/nursing/triage", label: nav.checkIn, icon: icons.patients }]
           : []),
@@ -147,7 +151,7 @@ export function buildSidebarConfig(
   if (role === "LABORATORIO") {
     return {
       main: [
-        { to: dashboardPath, label: nav.dashboard, icon: icons.dashboard, end: true },
+        { to: dashboardPath, label: nav.dashboard, icon: icons.dashboard },
         { to: "/laboratory/pending", label: nav.pending, icon: icons.lab },
         { to: "/laboratory/today", label: nav.processing ?? "Processamento", icon: icons.lab },
         { to: "/laboratory/collection", label: nav.collection, icon: icons.lab },
@@ -159,7 +163,7 @@ export function buildSidebarConfig(
 
   return {
     main: [
-      { to: dashboardPath, label: nav.dashboard, icon: icons.dashboard, end: true },
+      { to: dashboardPath, label: nav.dashboard, icon: icons.dashboard },
       ...(hasPermission("patients.view") ? [{ to: "/patients", label: nav.patients, icon: icons.patients }] : []),
       ...(hasPermission("appointments.view") ? [{ to: "/appointments", label: nav.appointments, icon: icons.calendar }] : []),
       ...(hasPermission("laboratory.view") ? [{ to: "/laboratory", label: nav.laboratory, icon: icons.lab }] : []),
@@ -167,7 +171,7 @@ export function buildSidebarConfig(
       ...(hasPermission("pharmacy.view") || hasPermission("stock.view")
         ? [{ to: "/stock", label: nav.pharmacyUrgent, icon: icons.stock }]
         : []),
-      ...(hasPermission("finance.view") ? [{ to: "/finance", label: nav.finance, icon: icons.billing }] : []),
+      ...(hasPermission("finance.view") && dashboardPath !== "/finance" ? [{ to: "/finance", label: nav.finance, icon: icons.billing }] : []),
       ...(hasPermission("reports.view") ? [{ to: "/reports", label: nav.reports, icon: icons.reports }] : []),
       ...(hasPermission("notifications.view") ? [{ to: "/notifications", label: nav.notifications, icon: icons.bell }] : []),
     ],

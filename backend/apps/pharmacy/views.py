@@ -99,9 +99,13 @@ class MedicamentoUrgenciaViewSet(viewsets.ModelViewSet):
         estado = self.request.query_params.get("estado")
         hoje = date.today()
         limite = hoje + timedelta(days=dias_proxima_validade())
-        if estado == "SEM_STOCK":
+        if estado == "POR_CONFIRMAR":
+            qs = qs.filter(StockUrgenciaService.filtro_por_confirmar())
+        elif estado == "SEM_STOCK":
+            # Nunca contado não é ruptura: aparece em «Por confirmar».
             qs = qs.filter(quantidade_stock=0).filter(
-                Q(validade__isnull=True) | Q(validade__gte=hoje)
+                ~StockUrgenciaService.filtro_por_confirmar(),
+                Q(validade__isnull=True) | Q(validade__gte=hoje),
             )
         elif estado == "STOCK_BAIXO":
             qs = qs.filter(quantidade_stock__gt=0, quantidade_stock__lte=F("stock_minimo")).filter(
@@ -332,14 +336,18 @@ class StockDashboardView(APIView):
         hoje = date.today()
         limite = hoje + timedelta(days=dias_proxima_validade())
         expirado = qs.filter(validade__lt=hoje)
-        sem = qs.filter(quantidade_stock=0).filter(Q(validade__isnull=True) | Q(validade__gte=hoje))
+        por_confirmar = StockUrgenciaService.filtro_por_confirmar()
+        sem = qs.filter(quantidade_stock=0).filter(
+            ~por_confirmar, Q(validade__isnull=True) | Q(validade__gte=hoje)
+        )
         proximo = qs.filter(quantidade_stock__gt=0, validade__gte=hoje, validade__lte=limite)
         baixo = qs.filter(quantidade_stock__gt=0, quantidade_stock__lte=F("stock_minimo")).filter(
             Q(validade__isnull=True) | Q(validade__gt=limite)
         )
         atencao = list(
             qs.filter(
-                Q(quantidade_stock__lte=F("stock_minimo")) | Q(validade__lte=limite, validade__isnull=False)
+                (Q(quantidade_stock__lte=F("stock_minimo")) & ~por_confirmar)
+                | Q(validade__lte=limite, validade__isnull=False)
             ).order_by("quantidade_stock", "nome")[:8]
         )
         return success_response(
@@ -347,6 +355,7 @@ class StockDashboardView(APIView):
                 "total_itens": qs.count(),
                 "stock_baixo": baixo.count(),
                 "sem_stock": sem.count(),
+                "por_confirmar": qs.filter(por_confirmar).count(),
                 "proximos_validade": proximo.count(),
                 "expirados": expirado.count(),
                 "precisa_atencao": MedicamentoUrgenciaSerializer(atencao, many=True).data,

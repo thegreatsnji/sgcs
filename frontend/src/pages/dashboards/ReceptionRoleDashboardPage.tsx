@@ -55,14 +55,18 @@ export function ReceptionRoleDashboardPage() {
         <Panel title="Hoje">
           {data ? (
             <MetricGrid
-              columns={2}
+              columns={3}
               metrics={[
-                { label: copy.kpiWaiting, value: data.cards.patients_waiting, hint: "Agora" },
+                { label: copy.kpiWaiting, value: data.cards.patients_waiting, hint: "Agora", to: "/reception/queue" },
+                {
+                  label: "Tempo médio de espera",
+                  value: data.cards.patients_waiting > 0 ? `${Math.round(data.cards.average_wait_minutes)} min` : "—",
+                },
                 { label: copy.kpiAttendedToday, value: data.cards.attended_today },
               ]}
             />
           ) : (
-            <GridSkeleton columns={2} />
+            <GridSkeleton columns={3} />
           )}
         </Panel>
       )}

@@ -37,8 +37,12 @@ const PERDA_MOTIVOS = [
 
 type ModalKind = "entrada" | "saida" | "perda" | "novo" | null;
 
-function statusBadge(estado: StockStatus): { label: string; variant: "success" | "warning" | "danger" } {
+function statusBadge(
+  estado: StockStatus,
+  porConfirmar: boolean,
+): { label: string; variant: "success" | "warning" | "danger" } {
   if (estado === "EXPIRADO") return { label: "Expirado", variant: "danger" };
+  if (porConfirmar) return { label: "Por confirmar", variant: "warning" };
   if (estado === "SEM_STOCK") return { label: "Sem stock", variant: "danger" };
   if (estado === "PROXIMO_DA_VALIDADE") return { label: "Próximo da validade", variant: "warning" };
   if (estado === "STOCK_BAIXO") return { label: "Stock baixo", variant: "warning" };
@@ -88,7 +92,7 @@ export function UrgentStockPage() {
     const categoria = ["MEDICAMENTO", "MATERIAL_CLINICO", "TESTE_RAPIDO"].includes(filter)
       ? filter
       : undefined;
-    const estado = ["STOCK_BAIXO", "SEM_STOCK", "EXPIRADO", "PROXIMO_DA_VALIDADE"].includes(filter)
+    const estado = ["POR_CONFIRMAR", "STOCK_BAIXO", "SEM_STOCK", "EXPIRADO", "PROXIMO_DA_VALIDADE"].includes(filter)
       ? filter
       : undefined;
     return { search: debouncedSearch || undefined, categoria, estado };
@@ -167,9 +171,8 @@ export function UrgentStockPage() {
     },
   });
 
-  const todos = data?.results ?? [];
-  const rows = filter === "POR_CONFIRMAR" ? todos.filter((r) => r.stock_inicial_por_confirmar) : todos;
-  const porConfirmar = todos.filter((r) => r.stock_inicial_por_confirmar).length;
+  const rows = data?.results ?? [];
+  const porConfirmar = dash.data?.por_confirmar ?? 0;
   const qtyNum = Number(qty) || 0;
   const preview = selected
     ? modal === "saida" || modal === "perda"
@@ -209,9 +212,10 @@ export function UrgentStockPage() {
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {[
           ["Itens", dash.data?.total_itens ?? rows.length],
+          ["Por confirmar", porConfirmar],
           ["Stock baixo", dash.data?.stock_baixo ?? 0],
           ["Sem stock", dash.data?.sem_stock ?? 0],
           ["Próximos da validade", dash.data?.proximos_validade ?? 0],
@@ -286,16 +290,11 @@ export function UrgentStockPage() {
               <tbody>
                 {rows.map((row) => {
                   const expired = row.estado === "EXPIRADO";
-                  const badge = statusBadge(row.estado);
+                  const badge = statusBadge(row.estado, row.stock_inicial_por_confirmar);
                   return (
                     <tr key={row.id} className="border-b border-border/60">
                       <td className="py-2.5 pr-4 font-medium">
                         {row.nome}
-                        {row.stock_inicial_por_confirmar ? (
-                          <span className="mt-0.5 block text-xs font-normal text-amber-800">
-                            Quantidade por confirmar
-                          </span>
-                        ) : null}
                         {/* No telemóvel, o essencial fica aqui para os botões caberem no ecrã. */}
                         <span className="mt-1 block text-xs font-normal text-text-muted md:hidden">
                           <Badge variant={badge.variant}>{badge.label}</Badge>

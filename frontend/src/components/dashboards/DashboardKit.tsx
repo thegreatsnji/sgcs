@@ -134,6 +134,16 @@ export function Panel({
   );
 }
 
+/** Aviso com uma acção, para o que precisa de ser feito. */
+export function ActionNotice({ to, action, children }: { to: string; action: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border border-amber-300 bg-amber-50 px-5 py-4">
+      <p className="text-sm text-amber-900">{children}</p>
+      <ActionLink to={to}>{action}</ActionLink>
+    </div>
+  );
+}
+
 /** Linha de texto dentro de um painel: vazio, erro ou instrução. */
 export function PanelNote({ children }: { children: ReactNode }) {
   return <p className="px-5 py-6 text-sm text-text-muted">{children}</p>;

@@ -33,7 +33,7 @@ class DashboardService:
         now = timezone.now()
         week_ago = now - timedelta(days=7)
 
-        users_qs = User.objects.all()
+        users_qs = User.objects.filter(deleted_at__isnull=True)
         total_users = users_qs.count()
         active_users = users_qs.filter(is_active=True).count()
         inactive_users = total_users - active_users
@@ -51,16 +51,14 @@ class DashboardService:
             users_qs.values("role").annotate(count=Count("id")).order_by("-count")
         )
 
-        logins_by_day = list(
-            AuditLog.objects.filter(
-                action=AuditAction.LOGIN,
-                created_at__gte=now - timedelta(days=7),
-            )
-            .annotate(day=TruncDate("created_at"))
-            .values("day")
-            .annotate(count=Count("id"))
-            .order_by("day")
+        # Sete dias de calendário, com os dias sem acessos a zero.
+        hoje = timezone.localdate()
+        dias = [hoje - timedelta(days=n) for n in range(6, -1, -1)]
+        logins = AuditLog.objects.filter(action=AuditAction.LOGIN).annotate(day=TruncDate("created_at"))
+        por_dia = dict(
+            logins.filter(day__gte=dias[0]).values("day").annotate(count=Count("id")).values_list("day", "count")
         )
+        users_today = logins.filter(day=hoje, user__isnull=False).values("user").distinct().count()
 
         active_sessions = UserSession.objects.filter(is_active=True).count()
 
@@ -83,6 +81,7 @@ class DashboardService:
                 "inactive_users": inactive_users,
                 "new_users_week": new_users_week,
                 "active_sessions": active_sessions,
+                "users_today": users_today,
                 "total_patients": total_patients,
                 "active_patients": active_patients,
                 "inactive_patients": inactive_patients,
@@ -90,8 +89,7 @@ class DashboardService:
             },
             "users_by_role": users_by_role,
             "logins_by_day": [
-                {"date": item["day"].strftime("%d/%m/%Y") if item["day"] else "", "count": item["count"]}
-                for item in logins_by_day
+                {"date": dia.strftime("%d/%m/%Y"), "count": por_dia.get(dia, 0)} for dia in dias
             ],
             "recent_logins": [
                 {

@@ -73,3 +73,24 @@ def test_recusa_negativos_e_outros_perfis(api, api_client, item):
     assert api_client.post(url, {"quantidade": 5}, format="json").status_code == 403
     item.refresh_from_db()
     assert item.quantidade_stock == 0
+
+
+@pytest.mark.django_db
+def test_painel_separa_por_confirmar_de_sem_stock(api, item):
+    MedicamentoUrgencia.objects.filter(pk=item.pk).update(nome="Artigo de teste")  # nome fora dos itens base
+    item.refresh_from_db()
+
+    def painel():
+        return api.get("/api/v1/stock/dashboard/").data["data"]
+
+    def nomes(estado):
+        return [r["nome"] for r in api.get("/api/v1/stock/items/", {"estado": estado, "page_size": 200}).data["data"]["results"]]
+
+    antes = painel()
+    assert item.nome in nomes("POR_CONFIRMAR") and item.nome not in nomes("SEM_STOCK")
+    _contar(api, item, quantidade=0)
+    depois = painel()
+    assert depois["por_confirmar"] == antes["por_confirmar"] - 1
+    assert depois["sem_stock"] == antes["sem_stock"] + 1
+    assert item.nome in nomes("SEM_STOCK") and item.nome not in nomes("POR_CONFIRMAR")
+    assert item.nome in [r["nome"] for r in depois["precisa_atencao"]]

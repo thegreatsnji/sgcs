@@ -57,10 +57,13 @@ export function LaboratoryRoleDashboardPage() {
             <MetricGrid
               columns={4}
               metrics={[
-                { label: "Pendentes", value: data.indicadores.pedidos_pendentes, hint: "Na fila" },
-                { label: "Em processamento", value: data.indicadores.em_processamento, hint: "Agora" },
+                { label: "Pendentes", value: data.indicadores.pedidos_pendentes, hint: "Na fila", to: "/laboratory/pending" },
+                { label: "Em processamento", value: data.indicadores.em_processamento, hint: "Agora", to: "/laboratory/today" },
                 { label: "Concluídos hoje", value: data.indicadores.concluidos_hoje },
-                { label: "Tempo médio de resposta", value: `${data.indicadores.tempo_medio_minutos} min` },
+                {
+                  label: "Tempo médio de resposta",
+                  value: data.indicadores.tempo_medio_minutos > 0 ? `${data.indicadores.tempo_medio_minutos} min` : "—",
+                },
               ]}
             />
           ) : (
@@ -69,7 +72,7 @@ export function LaboratoryRoleDashboardPage() {
         </Panel>
       )}
 
-      <Panel title="Amostras em fila" links={[{ to: "/laboratory/pending", label: "Ver todas" }]}>
+      <Panel title="Pedidos em fila" links={[{ to: "/laboratory/pending", label: "Ver todas" }]}>
         {pending ? (
           pending.results.length === 0 ? (
             <PanelNote>Sem pedidos pendentes.</PanelNote>

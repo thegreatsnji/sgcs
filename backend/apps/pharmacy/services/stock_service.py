@@ -1,5 +1,5 @@
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import Exists, Max, OuterRef, Q
 
 from apps.audit_logs.models import AuditAction
 from apps.audit_logs.services import AuditService
@@ -44,6 +44,12 @@ class StockUrgenciaService:
     @staticmethod
     def stock_inicial_ja_definido(medicamento: MedicamentoUrgencia) -> bool:
         return medicamento.movimentos.filter(origem__in=ORIGENS_STOCK_INICIAL).exists()
+
+    @staticmethod
+    def filtro_por_confirmar() -> Q:
+        """Igual a ``stock_inicial_por_confirmar``, para querysets: a zero e nunca contado."""
+        movimentos = MovimentoStockUrgencia.objects.filter(medicamento=OuterRef("pk"))
+        return Q(quantidade_stock=0) & ~Exists(movimentos)
 
     @staticmethod
     def stock_inicial_por_confirmar(medicamento: MedicamentoUrgencia) -> bool:

@@ -1,5 +1,5 @@
 import { memo, useMemo } from "react";
-import { NavLink } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import {
   BrandSymbol,
@@ -8,12 +8,16 @@ import {
   IconCalendar,
   IconChevronLeft,
   IconDashboard,
+  IconEye,
+  IconKey,
   IconLab,
+  IconLock,
   IconLogout,
   IconPatients,
   IconReports,
   IconSettings,
   IconStock,
+  IconUser,
 } from "@/components/icons";
 import { buildSidebarConfig } from "@/constants/navigation";
 import { useAuth } from "@/contexts/AuthContext";
@@ -27,6 +31,7 @@ interface AppSidebarProps {
 function AppSidebarComponent({ collapsed, onToggle }: AppSidebarProps) {
   const { user, logout } = useAuth();
   const { hasPermission } = usePermissions();
+  const { pathname } = useLocation();
 
   const icons = useMemo(
     () => ({
@@ -39,6 +44,10 @@ function AppSidebarComponent({ collapsed, onToggle }: AppSidebarProps) {
       bell: <IconBell />,
       reports: <IconReports />,
       stock: <IconStock />,
+      user: <IconUser />,
+      key: <IconKey />,
+      eye: <IconEye />,
+      lock: <IconLock className="h-5 w-5" />,
     }),
     [],
   );
@@ -48,7 +57,13 @@ function AppSidebarComponent({ collapsed, onToggle }: AppSidebarProps) {
     [hasPermission, icons, user?.role],
   );
 
-  const linkClass = ({ isActive }: { isActive: boolean }) =>
+  // Só um item marcado: o mais específico (ex.: «Histórico» e não também «Registos clínicos»).
+  const activeTo = [...sidebar.main, ...(sidebar.admin?.items ?? [])]
+    .map((item) => ({ to: item.to, path: item.to.split("?")[0] }))
+    .filter(({ path }) => pathname === path || pathname.startsWith(`${path}/`))
+    .sort((a, b) => b.path.length - a.path.length)[0]?.to;
+
+  const linkClass = (isActive: boolean) =>
     `group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-ring ${
       isActive
         ? "bg-primary-50 font-semibold text-primary-700 dark:text-primary-300"
@@ -76,10 +91,16 @@ function AppSidebarComponent({ collapsed, onToggle }: AppSidebarProps) {
 
       <nav className="flex-1 space-y-1 overflow-y-auto p-3">
         {sidebar.main.map((item) => (
-          <NavLink key={item.to} to={item.to} end={item.end} className={linkClass} title={collapsed ? item.label : undefined}>
+          <Link
+            key={item.to}
+            to={item.to}
+            className={linkClass(item.to === activeTo)}
+            aria-current={item.to === activeTo ? "page" : undefined}
+            title={collapsed ? item.label : undefined}
+          >
             <span className="shrink-0">{item.icon}</span>
             {!collapsed && <span>{item.label}</span>}
-          </NavLink>
+          </Link>
         ))}
 
         {sidebar.admin && !collapsed && (
@@ -89,10 +110,16 @@ function AppSidebarComponent({ collapsed, onToggle }: AppSidebarProps) {
             </p>
             <div className="space-y-1">
               {sidebar.admin.items.map((item) => (
-                <NavLink key={item.to} to={item.to} className={linkClass} title={item.label}>
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={linkClass(item.to === activeTo)}
+                  aria-current={item.to === activeTo ? "page" : undefined}
+                  title={item.label}
+                >
                   <span className="shrink-0">{item.icon}</span>
                   <span>{item.label}</span>
-                </NavLink>
+                </Link>
               ))}
             </div>
           </div>

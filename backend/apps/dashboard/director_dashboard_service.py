@@ -180,14 +180,16 @@ class DirectorDashboardService:
     def _stock() -> dict:
         try:
             from apps.pharmacy.models import MedicamentoUrgencia
+            from apps.pharmacy.services.stock_service import StockUrgenciaService
             from apps.pharmacy.status import dias_proxima_validade
 
             qs = MedicamentoUrgencia.objects.filter(activo=True)
             hoje = date.today()
             limite = hoje + timedelta(days=dias_proxima_validade())
             expirado = qs.filter(validade__lt=hoje)
+            por_confirmar = StockUrgenciaService.filtro_por_confirmar()
             sem = qs.filter(quantidade_stock=0).filter(
-                Q(validade__isnull=True) | Q(validade__gte=hoje)
+                ~por_confirmar, Q(validade__isnull=True) | Q(validade__gte=hoje)
             )
             proximo = qs.filter(
                 quantidade_stock__gt=0, validade__gte=hoje, validade__lte=limite
@@ -200,6 +202,7 @@ class DirectorDashboardService:
                 {
                     "stock_baixo": baixo.count(),
                     "sem_stock": sem.count(),
+                    "por_confirmar": qs.filter(por_confirmar).count(),
                     "proximos_validade": proximo.count(),
                     "expirados": expirado.count(),
                 }

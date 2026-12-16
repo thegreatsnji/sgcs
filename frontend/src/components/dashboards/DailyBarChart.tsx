@@ -44,7 +44,7 @@ export function DailyBarChart({
                 color: "var(--color-text)",
               }}
             />
-            <Bar dataKey="total" name={seriesName} fill="var(--color-primary-600)" radius={[4, 4, 0, 0]} maxBarSize={40} />
+            <Bar dataKey="total" name={seriesName} fill="var(--color-primary-600)" radius={[4, 4, 0, 0]} maxBarSize={40} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>
       </div>

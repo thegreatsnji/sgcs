@@ -75,7 +75,7 @@ export function DoctorRoleDashboardPage() {
               <RowsSkeleton />
             </Panel>
             <Panel title="Hoje">
-              <GridSkeleton columns={5} />
+              <GridSkeleton columns={4} />
             </Panel>
           </>
         )}
@@ -115,19 +115,24 @@ export function DoctorRoleDashboardPage() {
 
       <Panel title="Hoje">
         <MetricGrid
-          columns={5}
+          columns={porValidar === undefined ? 4 : 5}
           metrics={[
             { label: "Pacientes hoje", value: indicadores.consultas_do_dia, hint: "Consultas agendadas" },
             { label: "Em espera", value: indicadores.consultas_em_espera, hint: "Prontos para consulta" },
             { label: "Em consulta", value: indicadores.consultas_em_curso, hint: "Agora" },
             { label: "Concluídas", value: indicadores.consultas_concluidas },
-            {
-              label: "Resultados por validar",
-              value: porValidar ?? "—",
-              hint: "Laboratório",
-              tone: toneIf(porValidar ?? 0, "warning"),
-              to: "/laboratory/results",
-            },
+            // Só para quem tem acesso a este número.
+            ...(porValidar === undefined
+              ? []
+              : [
+                  {
+                    label: "Resultados por validar",
+                    value: porValidar,
+                    hint: "Laboratório",
+                    tone: toneIf(porValidar, "warning"),
+                    to: "/laboratory/results",
+                  },
+                ]),
           ]}
         />
       </Panel>

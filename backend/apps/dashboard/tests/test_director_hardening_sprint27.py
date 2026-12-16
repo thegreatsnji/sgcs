@@ -22,6 +22,7 @@ from apps.patients.constants import HistoryEventType
 from apps.patients.models import PatientHistory
 from apps.patients.services.history_service import PatientHistoryService
 from apps.pharmacy.models import MedicamentoUrgencia
+from apps.pharmacy.services.stock_service import StockUrgenciaService
 from apps.users.services.rbac_service import RBACService
 
 User = get_user_model()
@@ -305,13 +306,18 @@ class TestDirectorOperacionalLabStock:
             validade=hoje + timedelta(days=90),
             activo=True,
         )
-        MedicamentoUrgencia.objects.create(
+        sem = MedicamentoUrgencia.objects.create(
             codigo="DIR-SEM",
             nome="Sem",
             quantidade_stock=0,
             stock_minimo=1,
             validade=hoje + timedelta(days=90),
             activo=True,
+        )
+        # Contado a zero: só assim é ruptura (sem contagem fica «por confirmar»).
+        StockUrgenciaService.registar_contagem(sem, quantidade=0)
+        MedicamentoUrgencia.objects.create(
+            codigo="DIR-NUNCA", nome="Nunca contado", quantidade_stock=0, stock_minimo=1, activo=True
         )
         MedicamentoUrgencia.objects.create(
             codigo="DIR-PROX",
@@ -334,7 +340,7 @@ class TestDirectorOperacionalLabStock:
         stock = api_client.get("/api/v1/dashboard/director/", {"periodo": "hoje"}).data["data"][
             "stock"
         ]["data"]
-        for chave in ("stock_baixo", "sem_stock", "proximos_validade", "expirados"):
+        for chave in ("stock_baixo", "sem_stock", "por_confirmar", "proximos_validade", "expirados"):
             assert stock[chave] == antes[chave] + 1, chave
 
 

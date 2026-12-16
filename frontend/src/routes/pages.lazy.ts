@@ -99,7 +99,6 @@ export const NotificationsDashboardPage = lazyNamed(() => import("@/features/not
 export const PreferencesPage = lazyNamed(() => import("@/features/notifications/pages/NotificationsPages"), "PreferencesPage");
 export const SMSHistoryPage = lazyNamed(() => import("@/features/notifications/pages/NotificationsPages"), "SMSHistoryPage");
 export const TemplatesPage = lazyNamed(() => import("@/features/notifications/pages/NotificationsPages"), "TemplatesPage");
-export const AdminDashboardPage = lazyNamed(() => import("@/pages/admin/AdminDashboardPage"), "AdminDashboardPage");
 export const AuditPage = lazyNamed(() => import("@/pages/admin/AuditPage"), "AuditPage");
 export const GroupsPage = lazyNamed(() => import("@/pages/admin/GroupsPage"), "GroupsPage");
 export const PermissionsPage = lazyNamed(() => import("@/pages/admin/PermissionsPage"), "PermissionsPage");

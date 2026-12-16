@@ -56,6 +56,7 @@ export interface StockDashboard {
   total_itens: number;
   stock_baixo: number;
   sem_stock: number;
+  por_confirmar: number;
   proximos_validade: number;
   expirados: number;
   precisa_atencao: UrgentMedicine[];

@@ -230,7 +230,7 @@ export function DirectorRoleDashboardPage() {
             )}
           </SectionPanel>
 
-          <div className="grid items-start gap-6 lg:grid-cols-2">
+          <div className="grid gap-6 lg:grid-cols-2">
             <SectionPanel title="Laboratório" section={lab} skeleton={<RowsSkeleton />}>
               {(d) => (
                 <MetricRows
@@ -253,6 +253,7 @@ export function DirectorRoleDashboardPage() {
               {(d) => (
                 <MetricRows
                   metrics={[
+                    { label: "Por confirmar", value: d.por_confirmar, tone: toneIf(d.por_confirmar, "warning") },
                     { label: "Stock baixo", value: d.stock_baixo, tone: toneIf(d.stock_baixo, "warning") },
                     { label: "Sem stock", value: d.sem_stock, tone: toneIf(d.sem_stock, "danger") },
                     {
@@ -285,10 +286,6 @@ export function DirectorRoleDashboardPage() {
               )
             }
           </SectionPanel>
-
-          <p className="text-xs text-text-muted">
-            Despesas e lucro não estão neste painel enquanto o fluxo de despesas não estiver validado no piloto.
-          </p>
         </>
       ) : null}
     </DashboardPage>
