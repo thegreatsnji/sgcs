@@ -27,7 +27,7 @@ def _parse_numero_livro(numero: str) -> dict[str, str]:
 def _data_emissao_parts(dt) -> dict[str, str]:
     if timezone.is_aware(dt):
         dt = timezone.localtime(dt)
-    return {"dia": f"{dt.day:02d}", "mes": f"{dt.month:02d}", "ano": str(dt.year)}
+    return {"dia": f"{dt.day:02d}", "mes": f"{dt.month:02d}", "ano": str(dt.year), "hora": f"{dt:%H:%M}"}
 
 
 def _extenso_fcfa_simples(valor: Decimal) -> str:
@@ -37,7 +37,7 @@ def _extenso_fcfa_simples(valor: Decimal) -> str:
 
 def build_receipt_print_context(recibo: Recibo) -> dict:
     pagamento = (
-        Pagamento.objects.select_related("recebido_por", "fatura", "fatura__paciente")
+        Pagamento.objects.select_related("recebido_por", "fatura__paciente", "fatura__consulta__doctor")
         .get(pk=recibo.pagamento_id)
     )
     fatura = pagamento.fatura
@@ -79,6 +79,8 @@ def build_receipt_print_context(recibo: Recibo) -> dict:
     if pagamento.recebido_por:
         exator_nome = pagamento.recebido_por.get_full_name() or pagamento.recebido_por.email
 
+    medico = fatura.consulta.doctor if fatura.consulta_id else None
+
     metodo_label = dict(MetodoPagamento.choices).get(
         pagamento.metodo_pagamento, pagamento.metodo_pagamento
     )
@@ -94,8 +96,11 @@ def build_receipt_print_context(recibo: Recibo) -> dict:
         },
         "clinica": {
             "nome": perfil.get("nome") or "Clínica SauVida",
-            "morada": perfil.get("morada") or "",
-            "telefone": perfil.get("telefone") or perfil.get("telemovel") or "",
+            "nif": perfil.get("nif") or "",
+            "morada": ", ".join(v for v in (perfil.get("morada"), perfil.get("cidade")) if v),
+            "telefone": " / ".join(
+                dict.fromkeys(v for v in (perfil.get("telefone"), perfil.get("telemovel")) if v)
+            ),
             "email": perfil.get("email") or "",
             "mensagem_rodape": perfil.get("mensagem_rodape") or config.texto_rodape_recibo,
             "mostrar_ministerio": config.mostrar_ministerio_saude_recibo,
@@ -103,6 +108,7 @@ def build_receipt_print_context(recibo: Recibo) -> dict:
             "logotipo_url": perfil.get("logotipo"),
         },
         "exator": {"nome": exator_nome},
+        "medico": {"nome": (medico.get_full_name() or medico.email) if medico else ""},
         "paciente": {
             "nome": paciente.full_name,
             "numero_processo": getattr(paciente, "patient_number", "") or str(paciente.pk),
@@ -112,6 +118,7 @@ def build_receipt_print_context(recibo: Recibo) -> dict:
             "valor": str(pagamento.valor),
             "metodo": pagamento.metodo_pagamento,
             "metodo_label": metodo_label,
+            "referencia": pagamento.referencia,
             "valor_extenso": _extenso_fcfa_simples(pagamento.valor)
             if config.mostrar_valor_por_extenso
             else "",

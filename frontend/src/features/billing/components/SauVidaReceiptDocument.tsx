@@ -28,6 +28,14 @@ export function SauVidaReceiptDocument({ data, className = "" }: SauVidaReceiptD
     METODO_PAGAMENTO_LABEL[data.pagamento.metodo as MetodoPagamento] ||
     data.pagamento.metodo;
 
+  const { nif, morada, telefone, email } = data.clinica;
+  const contactos = [
+    morada,
+    telefone && `Tel. ${telefone}`,
+    email,
+    nif && `NIF ${nif}`,
+  ].filter(Boolean);
+
   const isThermal = THERMAL_FORMATS.has(cfg.formato);
   const formatoClass =
     cfg.formato === "A5"
@@ -67,10 +75,12 @@ export function SauVidaReceiptDocument({ data, className = "" }: SauVidaReceiptD
             </div>
           </div>
         </div>
-        {(data.clinica.morada || data.clinica.telefone || data.clinica.email) && (
-          <p className="receipt-sauvida__clinic-contacts">
-            {[data.clinica.morada, data.clinica.telefone, data.clinica.email].filter(Boolean).join(" · ")}
-          </p>
+        {contactos.length > 0 && (
+          <div className="receipt-sauvida__clinic-contacts">
+            {contactos.map((linha) => (
+              <p key={linha}>{linha}</p>
+            ))}
+          </div>
         )}
 
         <div className="receipt-sauvida__recibo-line">
@@ -93,6 +103,12 @@ export function SauVidaReceiptDocument({ data, className = "" }: SauVidaReceiptD
             <span className="receipt-sauvida__muted"> (Proc. {data.paciente.numero_processo})</span>
           ) : null}
         </p>
+
+        {data.medico.nome ? (
+          <p className="receipt-sauvida__field">
+            Médico(a) <span className="receipt-sauvida__fill">{data.medico.nome}</span>
+          </p>
+        ) : null}
 
         <p className="receipt-sauvida__field">
           {data.textos.importancia_de}{" "}
@@ -188,13 +204,18 @@ export function SauVidaReceiptDocument({ data, className = "" }: SauVidaReceiptD
 
         {cfg.mostrar_saldo ? (
           <p className="receipt-sauvida__totals">
-            Total fatura: {formatFcfa(data.totais.total_cobrado)} · Pago (acum.):{" "}
-            {formatFcfa(data.totais.total_pago)} · Saldo: {formatFcfa(data.totais.saldo)}
+            Total pago: {formatFcfa(data.totais.total_pago)} ·{" "}
+            {Number(data.totais.saldo) > 0 ? (
+              <strong>Falta pagar: {formatFcfa(data.totais.saldo)}</strong>
+            ) : (
+              "Pago na totalidade"
+            )}
           </p>
         ) : null}
 
         <p className="receipt-sauvida__meta">
-          Fatura {data.fatura.numero} · {metodoLabel}
+          Fatura {data.fatura.numero} · Pagamento: {metodoLabel}
+          {data.pagamento.referencia ? ` (ref. ${data.pagamento.referencia})` : ""}
         </p>
       </section>
 
@@ -208,7 +229,8 @@ export function SauVidaReceiptDocument({ data, className = "" }: SauVidaReceiptD
           <div className="receipt-sauvida__sign-block receipt-sauvida__date-block">
             <p className="receipt-sauvida__sign-label">{data.textos.data}</p>
             <p className="receipt-sauvida__date-value">
-              {data.recibo.data_emissao.dia} / {data.recibo.data_emissao.mes} / {data.recibo.data_emissao.ano}
+              {data.recibo.data_emissao.dia} / {data.recibo.data_emissao.mes} / {data.recibo.data_emissao.ano}{" "}
+              {data.recibo.data_emissao.hora}
             </p>
           </div>
         </div>

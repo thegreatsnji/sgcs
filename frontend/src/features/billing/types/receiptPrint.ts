@@ -5,10 +5,11 @@ export interface ReceiptPrintData {
     segunda_via: boolean;
     tipo_documento: string;
     numero_livro: { sequencia: string; ano: string };
-    data_emissao: { dia: string; mes: string; ano: string };
+    data_emissao: { dia: string; mes: string; ano: string; hora: string };
   };
   clinica: {
     nome: string;
+    nif: string;
     morada: string;
     telefone: string;
     email: string;
@@ -19,8 +20,9 @@ export interface ReceiptPrintData {
   };
   paciente: { nome: string; numero_processo: string };
   fatura: { numero: string };
-  pagamento: { valor: string; metodo: string; metodo_label: string; valor_extenso: string };
+  pagamento: { valor: string; metodo: string; metodo_label: string; referencia: string; valor_extenso: string };
   exator: { nome: string };
+  medico: { nome: string };
   totais: Record<string, string>;
   itens: Array<{
     nome: string;
