@@ -10,6 +10,7 @@ from apps.laboratory.billing import ensure_pode_processar
 from apps.laboratory.constants import (
     COLLECTION_QUEUE_STATUSES,
     DEFAULT_EXAM_CATEGORY,
+    EXAM_CATEGORY_LABELS,
     PENDING_STATUSES,
     PedidoLaboratorialEstado,
     ResultadoLaboratorialEstado,
@@ -57,6 +58,18 @@ class LaboratoryService:
         pedido.exames.update(estado=estado, updated_at=timezone.now())
 
     @staticmethod
+    def _categoria_do_exame(servico_id: int | None, nome: str) -> str:
+        """Secção do exame, segundo o catálogo de exames das Configurações."""
+        from apps.settings.models import TipoExameLaboratorio
+
+        tipos = TipoExameLaboratorio.objects.all()
+        tipo = tipos.filter(servico_id=servico_id).first() if servico_id else None
+        tipo = tipo or tipos.filter(nome__iexact=(nome or "").strip()).first()
+        if tipo and tipo.categoria in EXAM_CATEGORY_LABELS:
+            return tipo.categoria
+        return DEFAULT_EXAM_CATEGORY
+
+    @staticmethod
     @transaction.atomic
     def criar_de_pedido_consulta(pedido_consulta, user=None) -> PedidoLaboratorial:
         """Cria pedido laboratorial a partir de um PedidoLaboratorio da consulta."""
@@ -78,7 +91,9 @@ class LaboratoryService:
         ExameLaboratorial.objects.create(
             pedido=pedido,
             nome_exame=pedido_consulta.tipo_exame,
-            categoria=DEFAULT_EXAM_CATEGORY,
+            categoria=LaboratoryService._categoria_do_exame(
+                pedido_consulta.servico_id, pedido_consulta.tipo_exame
+            ),
             estado=PedidoLaboratorialEstado.PENDENTE,
         )
         return pedido
@@ -139,7 +154,7 @@ class LaboratoryService:
             ExameLaboratorial.objects.create(
                 pedido=pedido,
                 nome_exame=servico.nome,
-                categoria=DEFAULT_EXAM_CATEGORY,
+                categoria=LaboratoryService._categoria_do_exame(servico.pk, servico.nome),
                 estado=PedidoLaboratorialEstado.PENDENTE,
             )
             LaboratoryService._log(

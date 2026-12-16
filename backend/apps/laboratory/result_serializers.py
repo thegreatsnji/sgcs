@@ -3,6 +3,7 @@
 from rest_framework import serializers
 
 from apps.authentication.models import UserRole
+from apps.laboratory.constants import DEFAULT_EXAM_CATEGORY, EXAM_CATEGORY_LABELS
 from apps.laboratory.models import (
     AnexoResultado,
     ParametroResultado,
@@ -22,6 +23,7 @@ class ParametroResultadoSerializer(serializers.ModelSerializer):
             "unidade",
             "valor_minimo",
             "valor_maximo",
+            "referencia",
             "interpretacao",
             "ordem",
         )
@@ -31,10 +33,10 @@ class ParametroResultadoSerializer(serializers.ModelSerializer):
 class ParametroCreateSerializer(serializers.Serializer):
     nome = serializers.CharField(max_length=120)
     valor = serializers.CharField(max_length=100)
-    unidade = serializers.CharField(required=False, allow_blank=True, default="")
-    valor_minimo = serializers.CharField(required=False, allow_blank=True, default="")
-    valor_maximo = serializers.CharField(required=False, allow_blank=True, default="")
-    interpretacao = serializers.CharField(required=False, allow_blank=True)
+    unidade = serializers.CharField(required=False, allow_blank=True, default="", max_length=30)
+    valor_minimo = serializers.CharField(required=False, allow_blank=True, default="", max_length=30)
+    valor_maximo = serializers.CharField(required=False, allow_blank=True, default="", max_length=30)
+    referencia = serializers.CharField(required=False, allow_blank=True, default="", max_length=60)
     ordem = serializers.IntegerField(required=False, default=0)
 
 
@@ -93,11 +95,18 @@ class ResultadoLaboratorialSerializer(serializers.ModelSerializer):
         source="pedido_laboratorial.paciente.birth_date", read_only=True, allow_null=True
     )
     paciente_idade = serializers.SerializerMethodField()
+    paciente_telefone = serializers.CharField(
+        source="pedido_laboratorial.paciente.phone", read_only=True, allow_null=True
+    )
+    data_pedido = serializers.DateTimeField(source="pedido_laboratorial.data_pedido", read_only=True)
+    medico_externo = serializers.CharField(source="pedido_laboratorial.medico_externo", read_only=True)
     consulta_id = serializers.IntegerField(source="pedido_laboratorial.consulta_id", read_only=True)
     medico_nome = serializers.SerializerMethodField()
     responsavel_nome = serializers.SerializerMethodField()
     validado_por_nome = serializers.SerializerMethodField()
     exames_nomes = serializers.SerializerMethodField()
+    categoria = serializers.SerializerMethodField()
+    categoria_label = serializers.SerializerMethodField()
     parametros = ParametroResultadoSerializer(many=True, read_only=True)
     anexos = AnexoResultadoSerializer(many=True, read_only=True)
     editavel = serializers.BooleanField(source="is_editavel", read_only=True)
@@ -117,9 +126,14 @@ class ResultadoLaboratorialSerializer(serializers.ModelSerializer):
             "paciente_sexo_label",
             "paciente_birth_date",
             "paciente_idade",
+            "paciente_telefone",
+            "data_pedido",
+            "medico_externo",
             "consulta_id",
             "medico_nome",
             "exames_nomes",
+            "categoria",
+            "categoria_label",
             "estado",
             "responsavel",
             "responsavel_nome",
@@ -196,7 +210,16 @@ class ResultadoLaboratorialSerializer(serializers.ModelSerializer):
         return years if years >= 0 else None
 
     def get_exames_nomes(self, obj) -> list[str]:
-        return list(obj.pedido_laboratorial.exames.values_list("nome_exame", flat=True))
+        return [exame.nome_exame for exame in obj.pedido_laboratorial.exames.all()]
+
+    def get_categoria(self, obj) -> str:
+        """Secção da folha de resultados (um pedido tem um só exame)."""
+        exame = next(iter(obj.pedido_laboratorial.exames.all()), None)
+        return exame.categoria if exame else DEFAULT_EXAM_CATEGORY
+
+    def get_categoria_label(self, obj) -> str:
+        categoria = self.get_categoria(obj)
+        return EXAM_CATEGORY_LABELS.get(categoria, categoria)
 
 
 class ResultadoCreateSerializer(serializers.Serializer):
@@ -219,7 +242,7 @@ class ResultadoCreateSerializer(serializers.Serializer):
             )
             for idx, param in enumerate(parametros):
                 param_data = dict(param)
-                param_data.setdefault("ordem", idx)
+                param_data["ordem"] = param_data.get("ordem") or idx
                 LaboratoryResultService.adicionar_parametro(
                     resultado.pk,
                     user,

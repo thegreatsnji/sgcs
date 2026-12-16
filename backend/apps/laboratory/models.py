@@ -256,11 +256,19 @@ class ParametroResultado(TimestampMixin):
     unidade = models.CharField("Unidade", max_length=30, blank=True)
     valor_minimo = models.CharField("Valor mínimo", max_length=30, blank=True)
     valor_maximo = models.CharField("Valor máximo", max_length=30, blank=True)
+    referencia = models.CharField(
+        "Referência (texto)",
+        max_length=60,
+        blank=True,
+        default="",
+        db_default="",  # permite voltar à versão anterior do código sem falhar ao gravar
+        help_text="Resultado esperado nos testes sem intervalo, ex.: «Negativo».",
+    )
     interpretacao = models.CharField(
         "Interpretação",
         max_length=20,
         choices=InterpretacaoParametro.choices,
-        default=InterpretacaoParametro.NORMAL,
+        default=InterpretacaoParametro.NAO_AVALIADO,
     )
     ordem = models.PositiveSmallIntegerField("Ordem", default=0)
 

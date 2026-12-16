@@ -348,6 +348,7 @@ class ClinicalRecordService:
                     "unidade": p.unidade,
                     "valor_minimo": p.valor_minimo,
                     "valor_maximo": p.valor_maximo,
+                    "referencia": p.referencia,
                     "interpretacao": p.interpretacao,
                 }
                 for p in obj.parametros.all()

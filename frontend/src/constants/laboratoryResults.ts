@@ -22,6 +22,8 @@ export const INTERPRETACAO_LABELS: Record<string, string> = {
   ALTO: "Alto",
   BAIXO: "Baixo",
   CRITICO: "Crítico",
+  ALTERADO: "Alterado",
+  NAO_AVALIADO: "Não avaliado",
 };
 
 export const INTERPRETACAO_COLORS: Record<string, string> = {
@@ -29,4 +31,6 @@ export const INTERPRETACAO_COLORS: Record<string, string> = {
   ALTO: "bg-amber-50 text-amber-800 border-amber-200",
   BAIXO: "bg-sky-50 text-sky-800 border-sky-200",
   CRITICO: "bg-red-50 text-red-800 border-red-200",
+  ALTERADO: "bg-red-50 text-red-800 border-red-200",
+  NAO_AVALIADO: "bg-slate-50 text-slate-600 border-slate-200",
 };

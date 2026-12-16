@@ -2,6 +2,7 @@ import { Card } from "@/design-system";
 import { INTERPRETACAO_LABELS } from "@/constants/laboratoryResults";
 import type { LaboratoryResult } from "@/types/laboratoryResult";
 import { formatDisplayDateTime } from "@/utils/date";
+import { formatReferencia } from "@/utils/labReference";
 import { ResultadoStatusBadge } from "./ResultadoStatusBadge";
 
 interface ResultadoPreviewProps {
@@ -68,9 +69,7 @@ export function ResultadoPreview({ resultado }: ResultadoPreviewProps) {
                       {p.valor} {p.unidade}
                     </td>
                     <td className="py-2 pr-4">
-                      {p.valor_minimo && p.valor_maximo
-                        ? `${p.valor_minimo} - ${p.valor_maximo}`
-                        : "—"}
+                      {formatReferencia(p)}
                     </td>
                     <td className="py-2">
                       {INTERPRETACAO_LABELS[p.interpretacao] ?? p.interpretacao}

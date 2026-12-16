@@ -48,7 +48,12 @@ export const laboratoryResultsService = {
   /** Modelo de linhas (nome, unidade, referência) do exame deste pedido, ou null. */
   getTemplate: async (pedidoId: number) => {
     const { data } = await api.get<
-      ApiEnvelope<{ nome_exame: string; parametros: Array<Omit<ParametroResultado, "valor" | "interpretacao">> } | null>
+      ApiEnvelope<{
+        nome_exame: string;
+        parametros: Array<
+          Omit<ParametroResultado, "valor" | "interpretacao"> & { depende_do_sexo?: boolean }
+        >;
+      } | null>
     >("/laboratory/results/template/", { params: { pedido: pedidoId } });
     return unwrapApiData(data);
   },

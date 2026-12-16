@@ -11,6 +11,8 @@ export interface ParametroResultado {
   unidade: string;
   valor_minimo: string;
   valor_maximo: string;
+  /** Resultado esperado em texto (ex.: «Negativo»), quando não há intervalo. */
+  referencia?: string;
   interpretacao: string;
   ordem?: number;
 }
@@ -35,7 +37,13 @@ export interface LaboratoryResult {
   paciente_sexo_label?: string | null;
   paciente_birth_date?: string | null;
   paciente_idade?: number | null;
+  paciente_telefone?: string | null;
+  data_pedido?: string | null;
+  medico_externo?: string;
   exames_nomes?: string[];
+  /** Secção da folha de resultados (um pedido tem um só exame). */
+  categoria?: string;
+  categoria_label?: string;
   consulta_id: number | null;
   medico_nome: string | null;
   estado: ResultadoEstado;

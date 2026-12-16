@@ -42,11 +42,16 @@ ORDER_NUMBER_PREFIX = "LAB"
 
 DEFAULT_EXAM_CATEGORY = "GERAL"
 
+# A ordem é a das secções na folha de resultados da clínica.
 EXAM_CATEGORIES = [
     ("HEMATOLOGIA", "Hematologia"),
     ("BIOQUIMICA", "Bioquímica"),
-    ("MICROBIOLOGIA", "Microbiologia"),
+    ("COAGULACAO", "Coagulação"),
     ("IMUNOLOGIA", "Imunologia"),
+    ("HORMONAS", "Hormonas"),
+    ("URINA", "Urina"),
+    ("PARASITOLOGIA", "Parasitologia"),
+    ("MICROBIOLOGIA", "Microbiologia"),
     ("GERAL", "Geral"),
 ]
 
@@ -78,6 +83,10 @@ class InterpretacaoParametro(models.TextChoices):
     ALTO = "ALTO", "Alto"
     BAIXO = "BAIXO", "Baixo"
     CRITICO = "CRITICO", "Crítico"
+    # Teste qualitativo diferente do esperado (ex.: «Positivo» quando se espera «Negativo»).
+    ALTERADO = "ALTERADO", "Alterado"
+    # Sem referência, ou valor que não se consegue comparar: nunca mostrar «Normal».
+    NAO_AVALIADO = "NAO_AVALIADO", "Não avaliado"
 
 
 class TipoAnexoResultado(models.TextChoices):

@@ -381,7 +381,7 @@ class TestModeloParametros:
         saved = api_client.post(f"/api/v1/laboratory/results/{rid}/save-template/")
         assert saved.status_code == 200
         assert saved.data["data"]["parametros"] == [
-            {"nome": "Glicemia jejum", "unidade": "mg/dL", "valor_minimo": "70", "valor_maximo": "110"}
+            {"nome": "Glicemia jejum", "unidade": "mg/dL", "valor_minimo": "70", "valor_maximo": "110", "referencia": ""}
         ]
 
         segundo = _walk_in(api_client, receptionist_user, patient, glicemia).data["data"][0]["id"]

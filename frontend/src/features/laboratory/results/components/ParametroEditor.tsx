@@ -1,6 +1,7 @@
 import { Button } from "@/design-system";
 import { INTERPRETACAO_COLORS, INTERPRETACAO_LABELS } from "@/constants/laboratoryResults";
 import type { ParametroResultado } from "@/types/laboratoryResult";
+import { interpretar } from "@/utils/labReference";
 
 const emptyRow = (): ParametroResultado => ({
   nome: "",
@@ -8,28 +9,14 @@ const emptyRow = (): ParametroResultado => ({
   unidade: "",
   valor_minimo: "",
   valor_maximo: "",
-  interpretacao: "NORMAL",
+  referencia: "",
+  interpretacao: "NAO_AVALIADO",
 });
 
 interface ParametroEditorProps {
   value: ParametroResultado[];
   onChange: (rows: ParametroResultado[]) => void;
   disabled?: boolean;
-}
-
-function interpretacaoFromValue(
-  valor: string,
-  min: string,
-  max: string,
-): ParametroResultado["interpretacao"] {
-  const num = parseFloat(valor);
-  const minN = parseFloat(min);
-  const maxN = parseFloat(max);
-  if (Number.isNaN(num) || Number.isNaN(minN) || Number.isNaN(maxN)) return "NORMAL";
-  if (num > maxN * 1.2) return "CRITICO";
-  if (num > maxN) return "ALTO";
-  if (num < minN) return "BAIXO";
-  return "NORMAL";
 }
 
 export function ParametroEditor({ value, onChange, disabled }: ParametroEditorProps) {
@@ -39,14 +26,7 @@ export function ParametroEditor({ value, onChange, disabled }: ParametroEditorPr
     const next = rows.map((row, i) => {
       if (i !== index) return row;
       const updated = { ...row, [field]: val };
-      if (field === "valor" || field === "valor_minimo" || field === "valor_maximo") {
-        updated.interpretacao = interpretacaoFromValue(
-          field === "valor" ? val : updated.valor,
-          field === "valor_minimo" ? val : updated.valor_minimo,
-          field === "valor_maximo" ? val : updated.valor_maximo,
-        );
-      }
-      return updated;
+      return { ...updated, interpretacao: interpretar(updated.valor, updated) };
     });
     onChange(next);
   };
@@ -58,8 +38,15 @@ export function ParametroEditor({ value, onChange, disabled }: ParametroEditorPr
     <div className="rounded-2xl border border-slate-200/80 bg-surface shadow-sm">
       <div className="border-b border-slate-100 px-5 py-4">
         <h3 className="text-sm font-semibold text-slate-900">Parâmetros analíticos</h3>
-        <p className="mt-0.5 text-xs text-slate-500">Introduza valores e intervalos de referência</p>
+        <p className="mt-0.5 text-xs text-slate-500">
+          Introduza o valor. A referência pode ter um ou dois limites, ou um texto esperado.
+        </p>
       </div>
+      <datalist id="lab-respostas-qualitativas">
+        <option value="Negativo" />
+        <option value="Positivo" />
+        <option value="Indeterminado" />
+      </datalist>
 
       <div className="overflow-x-auto p-4">
         <table className="min-w-full text-sm">
@@ -75,13 +62,15 @@ export function ParametroEditor({ value, onChange, disabled }: ParametroEditorPr
           </thead>
           <tbody className="divide-y divide-slate-50">
             {rows.map((row, index) => {
-              const interp = row.interpretacao || "NORMAL";
-              const colorClass = INTERPRETACAO_COLORS[interp] ?? INTERPRETACAO_COLORS.NORMAL;
+              const interp = row.interpretacao || "NAO_AVALIADO";
+              const colorClass = INTERPRETACAO_COLORS[interp] ?? INTERPRETACAO_COLORS.NAO_AVALIADO;
+              // Teste qualitativo (espera-se um texto): sugerir as respostas habituais.
+              const qualitativo = Boolean(row.referencia) && !row.valor_minimo && !row.valor_maximo;
               return (
                 <tr key={index} className="group">
                   <td className="py-2 pr-3">
                     <input
-                      className="w-full min-w-[120px] rounded-lg border border-slate-200 px-2.5 py-2 text-sm focus:border-primary-300 focus:ring-1 focus:ring-primary-100 focus:outline-none"
+                      className="w-full min-w-[190px] rounded-lg border border-slate-200 px-2.5 py-2 text-sm focus:border-primary-300 focus:ring-1 focus:ring-primary-100 focus:outline-none"
                       placeholder="Nome"
                       value={row.nome}
                       disabled={disabled}
@@ -91,7 +80,9 @@ export function ParametroEditor({ value, onChange, disabled }: ParametroEditorPr
                   <td className="py-2 pr-3">
                     <input
                       className="w-full min-w-[80px] rounded-lg border border-slate-200 px-2.5 py-2 text-sm font-medium focus:border-primary-300 focus:ring-1 focus:ring-primary-100 focus:outline-none"
-                      placeholder="0.0"
+                      placeholder={qualitativo ? "Negativo / Positivo" : "0.0"}
+                      list={qualitativo ? "lab-respostas-qualitativas" : undefined}
+                      aria-label={`Valor de ${row.nome || "parâmetro"}`}
                       value={row.valor}
                       disabled={disabled}
                       onChange={(e) => update(index, "valor", e.target.value)}
@@ -99,7 +90,7 @@ export function ParametroEditor({ value, onChange, disabled }: ParametroEditorPr
                   </td>
                   <td className="py-2 pr-3">
                     <input
-                      className="w-full min-w-[60px] rounded-lg border border-slate-200 px-2.5 py-2 text-sm focus:border-primary-300 focus:ring-1 focus:ring-primary-100 focus:outline-none"
+                      className="w-full min-w-[84px] rounded-lg border border-slate-200 px-2.5 py-2 text-sm focus:border-primary-300 focus:ring-1 focus:ring-primary-100 focus:outline-none"
                       placeholder="g/L"
                       value={row.unidade}
                       disabled={disabled}
@@ -124,13 +115,28 @@ export function ParametroEditor({ value, onChange, disabled }: ParametroEditorPr
                         onChange={(e) => update(index, "valor_maximo", e.target.value)}
                       />
                     </div>
+                    {!row.valor_minimo && !row.valor_maximo && (
+                      <input
+                        className="mt-1 w-full min-w-[136px] rounded-lg border border-slate-200 px-2 py-2 text-xs focus:border-primary-300 focus:outline-none"
+                        placeholder="ou texto: Negativo"
+                        aria-label={`Resultado esperado de ${row.nome || "parâmetro"}`}
+                        maxLength={60}
+                        value={row.referencia ?? ""}
+                        disabled={disabled}
+                        onChange={(e) => update(index, "referencia", e.target.value)}
+                      />
+                    )}
                   </td>
                   <td className="py-2 pr-3">
-                    <span
-                      className={`inline-flex rounded-lg border px-2.5 py-1 text-xs font-semibold ${colorClass}`}
-                    >
-                      {INTERPRETACAO_LABELS[interp] ?? interp}
-                    </span>
+                    {row.valor ? (
+                      <span
+                        className={`inline-flex rounded-lg border px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${colorClass}`}
+                      >
+                        {INTERPRETACAO_LABELS[interp] ?? interp}
+                      </span>
+                    ) : (
+                      <span className="text-slate-500">—</span>
+                    )}
                   </td>
                   <td className="py-2">
                     {!disabled && (

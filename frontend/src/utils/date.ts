@@ -130,3 +130,8 @@ export function formatDisplayDateTime(value?: string | null): string {
     minute: "2-digit",
   });
 }
+
+/** Só a data (dd/mm/aaaa), mesmo quando a API envia data e hora. */
+export function soData(value: string | null | undefined): string {
+  return formatDisplayDate(value).split(/[ ,]/)[0];
+}

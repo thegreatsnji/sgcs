@@ -37,6 +37,7 @@ export const LaboratoryDetailPage = lazyNamed(() => import("@/features/laborator
 export const LaboratoryPendingPage = lazyNamed(() => import("@/features/laboratory/pages/LaboratoryPendingPage"), "LaboratoryPendingPage");
 export const LaboratoryTodayPage = lazyNamed(() => import("@/features/laboratory/pages/LaboratoryTodayPage"), "LaboratoryTodayPage");
 export const ResultCreatePage = lazyNamed(() => import("@/features/laboratory/results/pages/ResultCreatePage"), "ResultCreatePage");
+export const ResultSheetPage = lazyNamed(() => import("@/features/laboratory/results/pages/ResultSheetPage"), "ResultSheetPage");
 export const ResultDetailPage = lazyNamed(() => import("@/features/laboratory/results/pages/ResultDetailPage"), "ResultDetailPage");
 export const ResultEditPage = lazyNamed(() => import("@/features/laboratory/results/pages/ResultEditPage"), "ResultEditPage");
 export const ResultHistoryPage = lazyNamed(() => import("@/features/laboratory/results/pages/ResultHistoryPage"), "ResultHistoryPage");

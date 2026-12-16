@@ -51,7 +51,7 @@ export function ResultadoForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
 
-      <div className="grid gap-6 xl:grid-cols-[240px_1fr_280px]">
+      <div className="grid gap-6 xl:grid-cols-[220px_minmax(0,1fr)] 2xl:grid-cols-[240px_minmax(0,1fr)_280px]">
         {patientInfo && (
           <LabPatientPanel patient={patientInfo} />
         )}
@@ -60,13 +60,15 @@ export function ResultadoForm({
           <ParametroEditor value={parametros} onChange={setParametros} disabled={disabled || parametersReadOnly} />
         </div>
 
-        <InterpretationPanel
-          observacoes={observacoes}
-          conclusao={conclusao}
-          onObservacoesChange={disabled ? undefined : setObservacoes}
-          onConclusaoChange={disabled ? undefined : setConclusao}
-          disabled={disabled}
-        />
+        <div className="xl:col-start-2 2xl:col-start-auto">
+          <InterpretationPanel
+            observacoes={observacoes}
+            conclusao={conclusao}
+            onObservacoesChange={disabled ? undefined : setObservacoes}
+            onConclusaoChange={disabled ? undefined : setConclusao}
+            disabled={disabled}
+          />
+        </div>
       </div>
 
       {!disabled && (

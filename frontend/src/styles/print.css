@@ -18,6 +18,11 @@
     -webkit-print-color-adjust: exact;
   }
 
+  /* Sem o cinzento do ecrã à volta do documento. */
+  :has(.print-document) {
+    background: #fff !important;
+  }
+
   .app-chrome,
   .no-print {
     display: none !important;

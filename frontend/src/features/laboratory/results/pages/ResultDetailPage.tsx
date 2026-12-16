@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
-import { LabResultPrint } from "@/components/print/LabResultPrint";
+import { LabReportSheet } from "@/components/print/LabReportSheet";
 import { Button, Card, ErrorState, Input, Modal, useToast } from "@/design-system";
 import { LaboratorySubNav } from "@/features/laboratory/components/LaboratorySubNav";
 import { LaboratoryTableSkeleton } from "@/features/laboratory/components/LaboratorySkeleton";
@@ -16,7 +16,7 @@ import { ResultadoTimeline } from "@/features/laboratory/results/components/Resu
 import { usePermissions } from "@/hooks/usePermissions";
 import { laboratoryResultsService } from "@/services/laboratory";
 import { getApiErrorMessage } from "@/utils/api-error";
-import { formatDisplayDate, formatDisplayDateTime } from "@/utils/date";
+import { formatDisplayDateTime } from "@/utils/date";
 
 export function ResultDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -144,6 +144,11 @@ export function ResultDetailPage() {
               Imprimir
             </Button>
           )}
+          {isValidated && (
+            <Link to={`/laboratory/results/sheet?paciente=${data.paciente_id}&resultado=${resultId}`}>
+              <Button variant="outline">Folha completa do utente</Button>
+            </Link>
+          )}
           {hasPermission("laboratory.results.edit") && data.parametros.length > 0 && (
             <Button
               variant="ghost"
@@ -264,75 +269,7 @@ export function ResultDetailPage() {
 
       {isValidated && (
         <div className="hidden print:block">
-          <LabResultPrint
-            patientName={data.paciente_nome}
-            orderNumber={data.numero_pedido}
-            documentNumber={data.numero_pedido}
-            documentDate={
-              data.data_validacao
-                ? formatDisplayDate(data.data_validacao)
-                : formatDisplayDate(data.data_resultado)
-            }
-            validatedBy={data.validado_por_nome ?? undefined}
-            results={
-              <div className="space-y-4 text-sm">
-                <p>
-                  <span className="text-slate-500">Código:</span> {data.paciente_codigo ?? "—"}
-                </p>
-                <p>
-                  <span className="text-slate-500">Sexo / idade:</span>{" "}
-                  {[data.paciente_sexo_label, data.paciente_idade != null ? `${data.paciente_idade} anos` : null]
-                    .filter(Boolean)
-                    .join(" · ") || "—"}
-                </p>
-                <p>
-                  <span className="text-slate-500">Exame(s):</span>{" "}
-                  {(data.exames_nomes ?? []).join(", ") || "—"}
-                </p>
-                <p>
-                  <span className="text-slate-500">Médico:</span> {data.medico_nome ?? "—"}
-                </p>
-                <p>
-                  <span className="text-slate-500">Técnico:</span> {data.responsavel_nome ?? "—"}
-                </p>
-                {data.parametros.length > 0 && (
-                  <table className="mt-4 w-full border-collapse text-left text-sm">
-                    <thead>
-                      <tr className="border-b">
-                        <th className="py-1">Parâmetro</th>
-                        <th className="py-1">Valor</th>
-                        <th className="py-1">Unidade</th>
-                        <th className="py-1">Referência</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.parametros.map((p) => (
-                        <tr key={p.id ?? p.nome} className="border-b border-slate-100">
-                          <td className="py-1">{p.nome}</td>
-                          <td className="py-1">{p.valor}</td>
-                          <td className="py-1">{p.unidade || "—"}</td>
-                          <td className="py-1">
-                            {[p.valor_minimo, p.valor_maximo].filter(Boolean).join(" – ") || "—"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-                {data.conclusao && (
-                  <p className="mt-4">
-                    <span className="font-semibold">Conclusão:</span> {data.conclusao}
-                  </p>
-                )}
-                {data.observacoes && (
-                  <p>
-                    <span className="font-semibold">Observações:</span> {data.observacoes}
-                  </p>
-                )}
-                <p className="mt-4 text-xs text-slate-500">Estado: Validado</p>
-              </div>
-            }
-          />
+          <LabReportSheet results={[data]} />
         </div>
       )}
     </div>

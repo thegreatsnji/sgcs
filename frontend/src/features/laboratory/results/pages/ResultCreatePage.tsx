@@ -100,6 +100,11 @@ export function ResultCreatePage() {
 
   if (isLoading || modeloLoading || !pedido) return <LoadingState message="A carregar pedido..." />;
 
+  const menor = Boolean(modelo) && pedido.paciente.age_years != null && pedido.paciente.age_years < 18;
+  const semLimitesPorSexo = (modelo?.parametros ?? []).some(
+    (linha) => linha.depende_do_sexo && !linha.valor_minimo && !linha.valor_maximo,
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -115,6 +120,18 @@ export function ResultCreatePage() {
       {modelo ? (
         <p className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
           Modelo de «{modelo.nome_exame}» carregado: preencha só os valores. Linhas sem valor não são guardadas.
+        </p>
+      ) : null}
+      {semLimitesPorSexo ? (
+        <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Este exame tem referências diferentes para homens e mulheres, e falta a do sexo deste utente
+          (ou o sexo não está na ficha). Sem ela, o valor fica «Não avaliado».
+        </p>
+      ) : null}
+      {menor ? (
+        <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Utente menor de 18 anos: os valores de referência do modelo são de adultos. Ajuste-os se o laboratório
+          tiver valores próprios para a idade.
         </p>
       ) : null}
       <ResultadoForm

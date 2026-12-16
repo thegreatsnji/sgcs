@@ -1,7 +1,5 @@
 """Serviço de resultados laboratoriais."""
 
-from decimal import Decimal, InvalidOperation
-
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -10,7 +8,6 @@ from apps.audit_logs.models import AuditAction
 from apps.audit_logs.services import AuditService
 from apps.authentication.models import UserRole
 from apps.laboratory.constants import (
-    InterpretacaoParametro,
     PedidoLaboratorialEstado,
     ResultadoLaboratorialEstado,
 )
@@ -21,6 +18,7 @@ from apps.laboratory.models import (
     ResultadoLaboratorial,
 )
 from apps.laboratory.services.cache_service import LaboratoryCacheService
+from apps.laboratory.services.reference_service import interpretar
 from apps.patients.constants import HistoryEventType
 from apps.patients.services.history_service import PatientHistoryService
 from core.events.event_bus import event_bus
@@ -52,22 +50,6 @@ class LaboratoryResultService:
             raise ValueError("Apenas utilizadores de laboratório podem efectuar esta acção.")
 
     @staticmethod
-    def _calcular_interpretacao(valor: str, minimo: str, maximo: str) -> str:
-        if not valor or not minimo or not maximo:
-            return InterpretacaoParametro.NORMAL
-        try:
-            v = Decimal(str(valor).replace(",", "."))
-            lo = Decimal(str(minimo).replace(",", "."))
-            hi = Decimal(str(maximo).replace(",", "."))
-        except (InvalidOperation, ValueError):
-            return InterpretacaoParametro.NORMAL
-        if v < lo:
-            return InterpretacaoParametro.BAIXO
-        if v > hi:
-            return InterpretacaoParametro.ALTO
-        return InterpretacaoParametro.NORMAL
-
-    @staticmethod
     def listar_resultados(user=None):
         queryset = (
             ResultadoLaboratorial.objects.select_related(
@@ -77,7 +59,7 @@ class LaboratoryResultService:
                 "responsavel",
                 "validado_por",
             )
-            .prefetch_related("parametros", "anexos__ficheiro", "correccoes__aberta_por", "correccoes__concluida_por")
+            .prefetch_related("parametros", "pedido_laboratorial__exames", "anexos__ficheiro", "correccoes__aberta_por", "correccoes__concluida_por")
             .order_by("-created_at")
         )
         if (
@@ -173,8 +155,12 @@ class LaboratoryResultService:
                     unidade=item.get("unidade", ""),
                     valor_minimo=item.get("valor_minimo", ""),
                     valor_maximo=item.get("valor_maximo", ""),
-                    interpretacao=LaboratoryResultService._calcular_interpretacao(
-                        item["valor"], item.get("valor_minimo", ""), item.get("valor_maximo", "")
+                    referencia=item.get("referencia", ""),
+                    interpretacao=interpretar(
+                        item["valor"],
+                        item.get("valor_minimo", ""),
+                        item.get("valor_maximo", ""),
+                        item.get("referencia", ""),
                     ),
                     ordem=item.get("ordem") or ordem,
                 )
@@ -202,11 +188,6 @@ class LaboratoryResultService:
         if not resultado.is_editavel:
             raise ValueError("Não é possível alterar parâmetros de um resultado validado.")
 
-        interpretacao = data.get("interpretacao") or LaboratoryResultService._calcular_interpretacao(
-            data.get("valor", ""),
-            data.get("valor_minimo", ""),
-            data.get("valor_maximo", ""),
-        )
         parametro = ParametroResultado.objects.create(
             resultado=resultado,
             nome=data["nome"],
@@ -214,7 +195,14 @@ class LaboratoryResultService:
             unidade=data.get("unidade", ""),
             valor_minimo=data.get("valor_minimo", ""),
             valor_maximo=data.get("valor_maximo", ""),
-            interpretacao=interpretacao,
+            referencia=data.get("referencia", ""),
+            # Sempre calculada no servidor: criar e editar dão a mesma classificação.
+            interpretacao=interpretar(
+                data["valor"],
+                data.get("valor_minimo", ""),
+                data.get("valor_maximo", ""),
+                data.get("referencia", ""),
+            ),
             ordem=data.get("ordem", 0),
         )
         resultado.estado = ResultadoLaboratorialEstado.RESULTADO_PENDENTE
@@ -336,6 +324,7 @@ class LaboratoryResultService:
                     "unidade": p.unidade,
                     "valor_minimo": p.valor_minimo,
                     "valor_maximo": p.valor_maximo,
+                    "referencia": p.referencia,
                     "interpretacao": p.interpretacao,
                 }
                 for p in resultado.parametros.all()
