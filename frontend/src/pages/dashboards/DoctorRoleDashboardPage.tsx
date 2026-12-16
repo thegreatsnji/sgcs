@@ -16,6 +16,7 @@ import { toneIf } from "@/components/dashboards/metrics";
 import { APPOINTMENT_STATUS_LABELS } from "@/constants/appointments";
 import { Badge, Button, ErrorState } from "@/design-system";
 import { PaymentStatusBadge } from "@/features/appointments/components/PaymentStatusBadge";
+import { usePermissions } from "@/hooks/usePermissions";
 import { appointmentsService } from "@/services/appointments/appointments.service";
 import { laboratoryService } from "@/services/laboratory";
 import { formatDisplayDateTime } from "@/utils/date";
@@ -23,6 +24,7 @@ import { formatDisplayDateTime } from "@/utils/date";
 export function DoctorRoleDashboardPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { hasPermission } = usePermissions();
   const { data, isError, refetch, dataUpdatedAt } = useQuery({
     queryKey: ["consultas-dashboard"],
     queryFn: appointmentsService.getDashboard,
@@ -32,6 +34,7 @@ export function DoctorRoleDashboardPage() {
   const { data: lab } = useQuery({
     queryKey: ["laboratory-dashboard"],
     queryFn: laboratoryService.getDashboard,
+    enabled: hasPermission("laboratory.view"),
     refetchInterval: 30_000,
   });
 
@@ -53,12 +56,9 @@ export function DoctorRoleDashboardPage() {
       updatedAt={dataUpdatedAt}
       stale={isError}
       actions={
-        <>
-          <ActionLink to="/consultations">Registos clínicos</ActionLink>
-          <ActionLink to="/consultations/queue" variant="primary">
-            Fila de consultas
-          </ActionLink>
-        </>
+        <ActionLink to="/consultations/queue" variant="primary">
+          Fila de consultas
+        </ActionLink>
       }
     />
   );

@@ -8,6 +8,8 @@ export interface SidebarNavItem {
   to: string;
   label: string;
   icon: ReactNode;
+  /** Outros caminhos que pertencem a este item (fica marcado também neles). */
+  also?: string[];
 }
 
 export interface SidebarNavSection {
@@ -95,19 +97,13 @@ export function buildSidebarConfig(
     return {
       main: [
         { to: dashboardPath, label: nav.dashboard, icon: icons.dashboard },
-        { to: "/appointments", label: nav.todayAppointments, icon: icons.calendar },
+        { to: "/appointments", label: nav.todayAppointments, icon: icons.calendar, also: ["/consultations"] },
         { to: "/patients", label: nav.patients, icon: icons.patients },
-        { to: "/consultations", label: nav.clinicalRecords, icon: icons.calendar },
-        // Área médica: prescrições, tratamentos, evolução clínica e alta (separadores próprios).
-        ...(hasPermission("doctors.prescription")
-          ? [{ to: "/doctor", label: nav.doctorArea, icon: icons.patients }]
-          : []),
         { to: "/laboratory/results", label: nav.labResultsShort, icon: icons.lab },
         ...(hasPermission("pharmacy.view")
           ? [{ to: "/stock", label: nav.pharmacyUrgent, icon: icons.stock }]
           : []),
         { to: "/consultations/history", label: nav.consultationHistory, icon: icons.calendar },
-        { to: "/notifications", label: nav.notifications, icon: icons.bell },
       ],
     };
   }

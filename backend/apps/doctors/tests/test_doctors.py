@@ -310,3 +310,33 @@ class TestPlanoTerapeutico:
             },
         )
         assert PlanoTerapeutico.objects.filter(prescricao=prescricao).exists()
+
+
+@pytest.mark.django_db
+class TestAltaEPrescricoesNaConsulta:
+    def test_alta_da_consulta(self, api_client, doctor_user, consulta_doctor, seed_rbac):
+        api_client.force_authenticate(user=doctor_user)
+        dados = {"consulta_id": consulta_doctor.pk, "motivo": "Melhorou", "condicao": "Estável"}
+
+        Appointment.objects.filter(pk=consulta_doctor.pk).update(status=AppointmentStatus.EM_ESPERA)
+        r = api_client.post("/api/v1/discharges/", dados, format="json")
+        assert r.status_code == 400 and "Inicie a consulta" in str(r.data)
+
+        Appointment.objects.filter(pk=consulta_doctor.pk).update(status=AppointmentStatus.EM_CONSULTA)
+        assert api_client.post("/api/v1/discharges/", dados, format="json").status_code == 201
+        corrigida = api_client.post("/api/v1/discharges/", {**dados, "condicao": "Bom"}, format="json")
+        assert corrigida.status_code == 201
+        lista = api_client.get("/api/v1/discharges/", {"consulta": consulta_doctor.pk}).data["data"]
+        assert lista["count"] == 1 and lista["results"][0]["condicao"] == "Bom"
+
+    def test_listas_filtram_por_consulta(self, api_client, doctor_user, patient_doctor, consulta_doctor, seed_rbac):
+        outra = Appointment.objects.create(
+            patient=patient_doctor, doctor=doctor_user, appointment_number="CON-DOC-002",
+            scheduled_at=timezone.now(), consultation_date=timezone.localdate(),
+            status=AppointmentStatus.EM_CONSULTA, created_by=doctor_user,
+        )
+        for consulta in (consulta_doctor, outra):
+            PrescriptionService.criar_prescricao(consulta_id=consulta.pk, medico=doctor_user, data={})
+        api_client.force_authenticate(user=doctor_user)
+        lista = api_client.get("/api/v1/prescriptions/", {"consulta": outra.pk}).data["data"]
+        assert [p["consulta"] for p in lista["results"]] == [outra.pk]

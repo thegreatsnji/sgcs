@@ -1,5 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 
+import { useAuth } from "@/contexts/AuthContext";
+
 const links = [
   { to: "/appointments", label: "Agenda diária", exact: true },
   { to: "/appointments/calendar", label: "Calendário" },
@@ -9,13 +11,16 @@ const links = [
 
 export function AppointmentSubNav() {
   const location = useLocation();
+  // O médico tem a sua própria fila, com «Iniciar» e o estado do pagamento.
+  const isDoctor = useAuth().user?.role === "MEDICO";
 
   return (
     <nav
       className="flex flex-wrap items-center gap-1 rounded-2xl border border-slate-200/80 bg-surface p-1.5 shadow-sm"
       aria-label="Navegação de consultas"
     >
-      {links.map((link) => {
+      {links.map((item) => {
+        const link = isDoctor && item.to === "/appointments/queue" ? { ...item, to: "/consultations/queue" } : item;
         const isActive = link.exact
           ? location.pathname === link.to
           : location.pathname.startsWith(link.to);

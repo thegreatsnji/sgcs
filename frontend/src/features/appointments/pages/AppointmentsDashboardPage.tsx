@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { IconCalendar } from "@/components/icons";
 import { KpiCard } from "@/components/ui/KpiCard";
@@ -9,6 +9,7 @@ import { AppointmentSubNav } from "@/features/appointments/components/Appointmen
 import { AppointmentsDashboardSkeleton } from "@/features/appointments/components/AppointmentsSkeleton";
 import { DailyAgenda } from "@/features/appointments/components/DailyAgenda";
 import { DoctorSchedulePanel } from "@/features/appointments/components/DoctorSchedulePanel";
+import { useAuth } from "@/contexts/AuthContext";
 import { appointmentsService } from "@/services/appointments";
 import { getApiErrorMessage } from "@/utils/api-error";
 import { formatDisplayDateTime } from "@/utils/date";
@@ -17,6 +18,10 @@ export function AppointmentsDashboardPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  // O médico vê só as suas consultas, uma vez cada; o próximo paciente já está no Painel.
+  const isDoctor = user?.role === "MEDICO";
+  const doctorId = isDoctor ? user?.id : undefined;
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["consultas-dashboard"],
@@ -25,8 +30,8 @@ export function AppointmentsDashboardPage() {
   });
 
   const { data: today } = useQuery({
-    queryKey: ["appointments-today"],
-    queryFn: () => appointmentsService.getToday(),
+    queryKey: ["appointments-today", doctorId],
+    queryFn: () => appointmentsService.getToday(doctorId ? { doctor: doctorId } : undefined),
     refetchInterval: 30_000,
   });
 
@@ -59,9 +64,11 @@ export function AppointmentsDashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Agenda Médica</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+          {isDoctor ? "Consultas de hoje" : "Agenda Médica"}
+        </h1>
         <p className="mt-1 text-slate-500">
-          Marcação, confirmação e acompanhamento de consultas.
+          {isDoctor ? "Os seus pacientes de hoje." : "Marcação, confirmação e acompanhamento de consultas."}
         </p>
       </div>
 
@@ -91,7 +98,7 @@ export function AppointmentsDashboardPage() {
         />
       </div>
 
-      {data.proxima_consulta && (
+      {!isDoctor && data.proxima_consulta && (
         <Card className="border-primary-200 bg-gradient-to-r from-primary-50/50 to-surface">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
@@ -112,23 +119,30 @@ export function AppointmentsDashboardPage() {
         </Card>
       )}
 
-      <div className="grid gap-6 xl:grid-cols-3">
-        <Card className="xl:col-span-2" title="Agenda do dia">
-          <DailyAgenda
-            appointments={todayAppointments}
-            onSelect={(a) => navigate(`/appointments/${a.id}`)}
-          />
-        </Card>
+      {isDoctor ? null : (
+        <div className="grid gap-6 xl:grid-cols-3">
+          <Card className="xl:col-span-2" title="Agenda do dia">
+            <DailyAgenda
+              appointments={todayAppointments}
+              onSelect={(a) => navigate(`/appointments/${a.id}`)}
+            />
+          </Card>
 
-        <Card title="Horário médico">
-          <DoctorSchedulePanel />
-        </Card>
-      </div>
+          <Card title="Horário médico">
+            <DoctorSchedulePanel />
+          </Card>
+        </div>
+      )}
 
       <div>
-        <h2 className="mb-4 text-lg font-semibold text-slate-900">Consultas de hoje</h2>
+        {isDoctor ? null : <h2 className="mb-4 text-lg font-semibold text-slate-900">Consultas de hoje</h2>}
+        {isDoctor && today && todayAppointments.length === 0 ? (
+          <Card>
+            <p className="text-sm text-text-muted">Não tem consultas para hoje.</p>
+          </Card>
+        ) : null}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {todayAppointments.slice(0, 9).map((appointment) => (
+          {(isDoctor ? todayAppointments : todayAppointments.slice(0, 9)).map((appointment) => (
             <AppointmentCard
               key={appointment.id}
               appointment={appointment}
@@ -137,6 +151,11 @@ export function AppointmentsDashboardPage() {
             />
           ))}
         </div>
+        {isDoctor && today && today.count > todayAppointments.length ? (
+          <Link to="/appointments/list" className="mt-4 inline-block text-sm font-medium text-primary-700 hover:underline">
+            Ver todas na lista
+          </Link>
+        ) : null}
       </div>
     </div>
   );

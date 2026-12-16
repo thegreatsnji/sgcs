@@ -4,6 +4,7 @@ from django.db import transaction
 
 from apps.audit_logs.models import AuditAction
 from apps.audit_logs.services import AuditService
+from apps.appointments.constants import AppointmentStatus
 from apps.appointments.models import Appointment
 from apps.doctors.models import AltaMedica
 from apps.doctors.services.cache_service import DoctorsCacheService
@@ -16,6 +17,8 @@ class DischargeService:
     @transaction.atomic
     def emitir_alta(*, consulta_id: int, medico, data: dict, request=None) -> AltaMedica:
         consulta = Appointment.objects.select_related("patient").get(pk=consulta_id)
+        if consulta.status not in (AppointmentStatus.EM_CONSULTA, AppointmentStatus.CONCLUIDA):
+            raise ValueError("Inicie a consulta antes de dar alta.")
         alta, _ = AltaMedica.objects.update_or_create(
             consulta=consulta,
             defaults={

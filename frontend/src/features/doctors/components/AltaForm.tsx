@@ -1,8 +1,11 @@
 import { useState } from "react";
 
 import { Button } from "@/design-system";
+import type { AltaMedica } from "@/types/doctors";
 
 interface AltaFormProps {
+  consultaId?: number;
+  initial?: AltaMedica | null;
   onSubmit: (values: {
     consulta_id: number;
     motivo: string;
@@ -15,14 +18,14 @@ interface AltaFormProps {
   isPending?: boolean;
 }
 
-export function AltaForm({ onSubmit, isPending }: AltaFormProps) {
-  const [consultaId, setConsultaId] = useState("");
-  const [motivo, setMotivo] = useState("");
-  const [condicao, setCondicao] = useState("");
-  const [recomendacoes, setRecomendacoes] = useState("");
-  const [medicacao, setMedicacao] = useState("");
-  const [seguimento, setSeguimento] = useState("");
-  const [restricoes, setRestricoes] = useState("");
+export function AltaForm({ consultaId: consultaIdProp, initial, onSubmit, isPending }: AltaFormProps) {
+  const [consultaId, setConsultaId] = useState(consultaIdProp != null ? String(consultaIdProp) : "");
+  const [motivo, setMotivo] = useState(initial?.motivo ?? "");
+  const [condicao, setCondicao] = useState(initial?.condicao ?? "");
+  const [recomendacoes, setRecomendacoes] = useState(initial?.recomendacoes ?? "");
+  const [medicacao, setMedicacao] = useState(initial?.medicacao ?? "");
+  const [seguimento, setSeguimento] = useState(initial?.seguimento ?? "");
+  const [restricoes, setRestricoes] = useState(initial?.restricoes ?? "");
 
   return (
     <form
@@ -40,17 +43,19 @@ export function AltaForm({ onSubmit, isPending }: AltaFormProps) {
         });
       }}
     >
-      <div>
-        <label className="mb-1 block text-sm text-slate-600">ID da consulta</label>
-        <input
-          className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
-          value={consultaId}
-          onChange={(e) => setConsultaId(e.target.value)}
-          required
-        />
-      </div>
-      <div>
-        <label className="mb-1 block text-sm text-slate-600">Condição</label>
+      {consultaIdProp == null ? (
+        <div>
+          <label className="mb-1 block text-sm text-slate-600">ID da consulta</label>
+          <input
+            className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
+            value={consultaId}
+            onChange={(e) => setConsultaId(e.target.value)}
+            required
+          />
+        </div>
+      ) : null}
+      <div className="sm:col-span-2">
+        <label className="mb-1 block text-sm text-slate-600">Condição do utente à saída</label>
         <input
           className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
           value={condicao}
@@ -106,7 +111,7 @@ export function AltaForm({ onSubmit, isPending }: AltaFormProps) {
       </div>
       <div className="sm:col-span-2">
         <Button type="submit" variant="primary" disabled={isPending}>
-          {isPending ? "A emitir..." : "Emitir alta médica"}
+          {isPending ? "A guardar…" : initial ? "Actualizar alta" : "Dar alta"}
         </Button>
       </div>
     </form>

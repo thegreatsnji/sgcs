@@ -59,7 +59,7 @@ function AppSidebarComponent({ collapsed, onToggle }: AppSidebarProps) {
 
   // Só um item marcado: o mais específico (ex.: «Histórico» e não também «Registos clínicos»).
   const activeTo = [...sidebar.main, ...(sidebar.admin?.items ?? [])]
-    .map((item) => ({ to: item.to, path: item.to.split("?")[0] }))
+    .flatMap((item) => [item.to.split("?")[0], ...(item.also ?? [])].map((path) => ({ to: item.to, path })))
     .filter(({ path }) => pathname === path || pathname.startsWith(`${path}/`))
     .sort((a, b) => b.path.length - a.path.length)[0]?.to;
 

@@ -14,7 +14,7 @@ import { doctorsService } from "@/services/doctors/doctors.service";
 export function DoctorDashboardPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["doctor-prescriptions"],
-    queryFn: doctorsService.listPrescriptions,
+    queryFn: () => doctorsService.listPrescriptions(),
   });
 
   return (
@@ -39,7 +39,7 @@ export function PrescriptionsPage() {
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({
     queryKey: ["doctor-prescriptions"],
-    queryFn: doctorsService.listPrescriptions,
+    queryFn: () => doctorsService.listPrescriptions(),
   });
 
   const createMutation = useMutation({

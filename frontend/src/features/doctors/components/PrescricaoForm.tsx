@@ -72,24 +72,28 @@ export function PrescricaoForm({ consultaId: consultaIdProp, onSubmit, isPending
           <div key={i} className="grid gap-2 rounded border border-slate-200 p-3 sm:grid-cols-2">
             <input
               placeholder="Nome"
+              required={i === 0 || Boolean(med.nome.trim())}
               className="rounded border border-slate-300 px-2 py-1.5 text-sm"
               value={med.nome}
               onChange={(e) => updateMed(i, "nome", e.target.value)}
             />
             <input
               placeholder="Dosagem"
+              required={i === 0 || Boolean(med.nome.trim())}
               className="rounded border border-slate-300 px-2 py-1.5 text-sm"
               value={med.dosagem}
               onChange={(e) => updateMed(i, "dosagem", e.target.value)}
             />
             <input
               placeholder="Frequência (ex: 2x por dia)"
+              required={i === 0 || Boolean(med.nome.trim())}
               className="rounded border border-slate-300 px-2 py-1.5 text-sm"
               value={med.frequencia}
               onChange={(e) => updateMed(i, "frequencia", e.target.value)}
             />
             <input
               placeholder="Duração (ex: 7 dias)"
+              required={i === 0 || Boolean(med.nome.trim())}
               className="rounded border border-slate-300 px-2 py-1.5 text-sm"
               value={med.duracao}
               onChange={(e) => updateMed(i, "duracao", e.target.value)}

@@ -1,7 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 
-const links = [
-  { to: "/consultations", label: "Painel", exact: true },
+const links: Array<{ to: string; label: string; exact?: boolean }> = [
   { to: "/consultations/queue", label: "Fila médica" },
   { to: "/consultations/history", label: "Histórico" },
 ];

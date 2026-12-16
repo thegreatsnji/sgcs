@@ -20,7 +20,6 @@ export const ReferralPage = lazyNamed(() => import("@/features/reception/pages/R
 export const WaitingQueuePage = lazyNamed(() => import("@/features/reception/pages/WaitingQueuePage"), "WaitingQueuePage");
 export const PendingLabOrdersPage = lazyNamed(() => import("@/features/reception/pages/PendingLabOrdersPage"), "PendingLabOrdersPage");
 export const LabWalkInPage = lazyNamed(() => import("@/features/reception/pages/LabWalkInPage"), "LabWalkInPage");
-export const ConsultationDashboardPage = lazyNamed(() => import("@/features/appointments/pages/ConsultationDashboardPage"), "ConsultationDashboardPage");
 export const ConsultationDetailPage = lazyNamed(() => import("@/features/appointments/pages/ConsultationDetailPage"), "ConsultationDetailPage");
 export const ConsultationHistoryPage = lazyNamed(() => import("@/features/appointments/pages/ConsultationHistoryPage"), "ConsultationHistoryPage");
 export const ConsultationQueuePage = lazyNamed(() => import("@/features/appointments/pages/ConsultationQueuePage"), "ConsultationQueuePage");

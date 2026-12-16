@@ -30,6 +30,19 @@ export interface Prescricao {
   created_at: string;
 }
 
+export interface AltaMedica {
+  id: number;
+  consulta: number;
+  motivo: string;
+  condicao: string;
+  recomendacoes: string;
+  medicacao: string;
+  seguimento: string;
+  restricoes: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Tratamento {
   id: number;
   tipo: string;

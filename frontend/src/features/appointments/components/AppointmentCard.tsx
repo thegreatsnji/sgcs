@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Avatar, Button } from "@/design-system";
 import { AppointmentStatusBadge } from "@/features/appointments/components/AppointmentStatusBadge";
 import { ArrivalButton } from "@/features/appointments/components/ArrivalButton";
+import { PaymentStatusBadge } from "@/features/appointments/components/PaymentStatusBadge";
 import type { Appointment } from "@/types/appointment";
 import { formatDisplayDateTime } from "@/utils/date";
 
@@ -42,7 +43,10 @@ function AppointmentCardComponent({ appointment, onConfirm, onStart, compact }: 
               </h3>
               <p className="text-xs font-mono text-slate-500">{appointment.appointment_number}</p>
             </div>
-            <AppointmentStatusBadge status={appointment.status} />
+            <span className="flex shrink-0 flex-col items-end gap-1">
+              <AppointmentStatusBadge status={appointment.status} />
+              <PaymentStatusBadge status={appointment.pagamento_hoje} />
+            </span>
           </div>
 
           <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">

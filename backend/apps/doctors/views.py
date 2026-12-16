@@ -73,6 +73,7 @@ class PrescricaoViewSet(DoctorsModelViewSet):
     )
     serializer_class = PrescricaoSerializer
     permission_map = PRESCRIPTION_MAP
+    filterset_fields = ["consulta"]
 
     def create(self, request, *args, **kwargs):
         serializer = PrescricaoCreateSerializer(data=request.data)
@@ -175,18 +176,22 @@ class AltaViewSet(DoctorsModelViewSet):
     queryset = AltaMedica.objects.select_related("paciente", "consulta", "medico")
     serializer_class = AltaMedicaSerializer
     permission_map = DISCHARGE_MAP
+    filterset_fields = ["consulta"]
 
     def create(self, request, *args, **kwargs):
         consulta_id = request.data.get("consulta_id")
         if not consulta_id:
             return error_response("consulta_id é obrigatório.")
         payload = {k: v for k, v in request.data.items() if k != "consulta_id"}
-        alta = DischargeService.emitir_alta(
-            consulta_id=int(consulta_id),
-            medico=request.user,
-            data=payload,
-            request=request,
-        )
+        try:
+            alta = DischargeService.emitir_alta(
+                consulta_id=int(consulta_id),
+                medico=request.user,
+                data=payload,
+                request=request,
+            )
+        except ValueError as exc:
+            return error_response(str(exc), status=status.HTTP_400_BAD_REQUEST)
         return success_response(
             data=AltaMedicaSerializer(alta).data,
             message="Alta médica emitida.",

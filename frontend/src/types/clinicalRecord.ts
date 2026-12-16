@@ -124,4 +124,5 @@ export type ClinicalTab =
   | "prescricao"
   | "imagiologia"
   | "seguimento"
+  | "alta"
   | "historico";

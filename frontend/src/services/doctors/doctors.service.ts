@@ -1,6 +1,6 @@
 import { api } from "@/services/api/client";
 import type { ApiEnvelope, PaginatedResponse } from "@/types/api";
-import type { EvolucaoClinica, HistoricoTerapeutico, Prescricao, Tratamento } from "@/types/doctors";
+import type { AltaMedica, EvolucaoClinica, HistoricoTerapeutico, Prescricao, Tratamento } from "@/types/doctors";
 import { unwrapApiData } from "@/utils/api-response";
 
 async function getPaginated<T>(url: string, params?: object) {
@@ -9,7 +9,7 @@ async function getPaginated<T>(url: string, params?: object) {
 }
 
 export const doctorsService = {
-  listPrescriptions: () => getPaginated<Prescricao>("/prescriptions/"),
+  listPrescriptions: (params?: { consulta?: number }) => getPaginated<Prescricao>("/prescriptions/", params),
   createPrescription: async (payload: object) => {
     const { data } = await api.post<ApiEnvelope<Prescricao>>("/prescriptions/", payload);
     return unwrapApiData(data);
@@ -34,6 +34,9 @@ export const doctorsService = {
     });
     return unwrapApiData(data);
   },
+  /** Alta da consulta, ou null se ainda não foi dada. */
+  getDischarge: async (consulta: number) =>
+    (await getPaginated<AltaMedica>("/discharges/", { consulta })).results[0] ?? null,
   createDischarge: async (payload: object) => {
     const { data } = await api.post<ApiEnvelope<Record<string, unknown>>>("/discharges/", payload);
     return unwrapApiData(data);

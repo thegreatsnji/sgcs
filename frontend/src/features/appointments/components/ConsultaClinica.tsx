@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { Badge, Button, Card, ErrorState, useToast } from "@/design-system";
+import { Button, Card, ErrorState, useToast } from "@/design-system";
 import { AdendasConsulta } from "@/features/appointments/components/AdendasConsulta";
 import { AutoSaveIndicator } from "@/features/appointments/components/AutoSaveIndicator";
 import { ConsultationPatientHeader } from "@/features/appointments/components/ConsultationPatientHeader";
@@ -17,6 +17,8 @@ import { SeguimentoForm } from "@/features/appointments/components/SeguimentoFor
 import { SinaisVitaisForm } from "@/features/appointments/components/SinaisVitaisForm";
 import { SOAPForm } from "@/features/appointments/components/SOAPForm";
 import { AppointmentStatusBadge } from "@/features/appointments/components/AppointmentStatusBadge";
+import { AltaDaConsulta } from "@/features/doctors/components/AltaDaConsulta";
+import { PrescricoesDaConsulta } from "@/features/doctors/components/PrescricoesDaConsulta";
 import { PrescricaoForm } from "@/features/doctors/components/PrescricaoForm";
 import { usePermissions } from "@/hooks/usePermissions";
 import { appointmentsService } from "@/services/appointments";
@@ -36,6 +38,7 @@ const EHR_TABS: { id: ClinicalTab; label: string }[] = [
   { id: "prescricao", label: "Prescrição" },
   { id: "imagiologia", label: "Imagiologia" },
   { id: "seguimento", label: "Seguimento" },
+  { id: "alta", label: "Alta" },
 ];
 
 interface ConsultaClinicaProps {
@@ -47,6 +50,7 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
   const { hasPermission } = usePermissions();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<ClinicalTab>("resumo");
+  const [prescricaoKey, setPrescricaoKey] = useState(0);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -125,6 +129,7 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
     }) => doctorsService.createPrescription(payload),
     onSuccess: () => {
       showToast("Prescrição criada.", "success");
+      setPrescricaoKey((k) => k + 1); // formulário limpo, para não repetir a mesma prescrição
       onSaved();
       void queryClient.invalidateQueries({ queryKey: ["doctor-prescriptions"] });
     },
@@ -134,6 +139,18 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
   const addendumMutation = useMutation({
     mutationFn: (texto: string) => appointmentsService.addAddendum(appointmentId, texto),
     onSuccess: () => { showToast("Adenda acrescentada.", "success"); invalidate(); },
+    onError: (e) => showToast(getApiErrorMessage(e), "error"),
+  });
+
+  const startMutation = useMutation({
+    mutationFn: () => appointmentsService.start(appointmentId),
+    onSuccess: () => {
+      showToast("Consulta iniciada.", "success");
+      invalidate();
+      for (const key of ["consultation-queue", "consultas-dashboard", "appointments-today"]) {
+        void queryClient.invalidateQueries({ queryKey: [key] });
+      }
+    },
     onError: (e) => showToast(getApiErrorMessage(e), "error"),
   });
 
@@ -160,6 +177,10 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
   if (isError) return <ErrorState message="Não foi possível carregar o prontuário." onRetry={() => void refetch()} />;
 
   const editavel = data.consulta.editavel;
+  const status = data.consulta.status as AppointmentStatus;
+  const porIniciar = status === "AGENDADA" || status === "CONFIRMADA" || status === "EM_ESPERA";
+  const atendida = status === "EM_CONSULTA" || status === "CONCLUIDA";
+  const tabs = EHR_TABS.filter((t) => t.id !== "alta" || hasPermission("doctors.discharge"));
 
   return (
     <div className="space-y-6 pb-24">
@@ -170,7 +191,7 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <AutoSaveIndicator isSaving={isSaving} lastSaved={lastSaved} />
-          <AppointmentStatusBadge status={data.consulta.status as AppointmentStatus} />
+          <AppointmentStatusBadge status={status} />
         </div>
       </div>
 
@@ -180,11 +201,38 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
         <div className="min-w-0 space-y-6">
           <ConsultationPatientHeader paciente={data.paciente} consulta={data.consulta} />
 
+          {porIniciar ? (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-5 py-4"
+            >
+              <p className="text-sm text-amber-900">
+                A consulta ainda não começou. Inicie-a para poder escrever no prontuário.
+              </p>
+              {hasPermission("appointments.start") ? (
+                <Button
+                  variant="primary"
+                  onClick={() => startMutation.mutate()}
+                  disabled={startMutation.isPending}
+                  isLoading={startMutation.isPending}
+                >
+                  Iniciar consulta
+                </Button>
+              ) : null}
+            </div>
+          ) : !editavel ? (
+            <p role="status" className="rounded-xl border border-border bg-surface px-5 py-4 text-sm text-text-muted">
+              {status === "CONCLUIDA"
+                ? "Consulta concluída. O prontuário está bloqueado; pode acrescentar uma adenda no fim da página."
+                : "Esta consulta não se realizou. O prontuário é só de leitura."}
+            </p>
+          ) : null}
+
           <nav
-            className="flex gap-1 overflow-x-auto rounded-2xl border border-slate-200/80 bg-surface p-1.5 shadow-sm"
+            className="flex gap-1 overflow-x-auto rounded-2xl border border-slate-200/80 bg-surface p-1.5 shadow-sm sm:flex-wrap"
             aria-label="Secções do prontuário"
           >
-            {EHR_TABS.map((t) => (
+            {tabs.map((t) => (
               <button
                 key={t.id}
                 type="button"
@@ -283,13 +331,19 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
             )}
 
             {tab === "prescricao" && (
-              <Card title="Prescrição">
-                <PrescricaoForm
-                  consultaId={appointmentId}
-                  onSubmit={(values) => prescriptionMutation.mutate(values)}
-                  isPending={prescriptionMutation.isPending}
-                />
-              </Card>
+              <div className="space-y-6">
+                {hasPermission("doctors.prescription") ? <PrescricoesDaConsulta consultaId={appointmentId} /> : null}
+                {atendida ? (
+                  <Card title="Nova prescrição">
+                    <PrescricaoForm
+                      key={prescricaoKey}
+                      consultaId={appointmentId}
+                      onSubmit={(values) => prescriptionMutation.mutate(values)}
+                      isPending={prescriptionMutation.isPending}
+                    />
+                  </Card>
+                ) : null}
+              </div>
             )}
 
             {tab === "seguimento" && (
@@ -301,11 +355,15 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
               />
             )}
 
-            {!editavel && (
-              <Badge variant="default" className="mt-4">
-                Prontuário bloqueado. Consulta concluída.
-              </Badge>
-            )}
+            {tab === "alta" &&
+              (atendida ? (
+                <AltaDaConsulta consultaId={appointmentId} />
+              ) : (
+                <Card title="Alta médica">
+                  <p className="text-sm text-text-muted">A alta só pode ser dada depois de iniciar a consulta.</p>
+                </Card>
+              ))}
+
             {!editavel && data.consulta.status === "CONCLUIDA" && (
               <AdendasConsulta
                 adendas={data.adendas ?? []}

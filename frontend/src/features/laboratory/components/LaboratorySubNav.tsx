@@ -1,4 +1,5 @@
 import { PillSubNav } from "@/components/layout/PillSubNav";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const tabs = [
   { to: "/laboratory", label: "Painel", end: true },
@@ -10,5 +11,8 @@ const tabs = [
 ];
 
 export function LaboratorySubNav() {
+  // Separadores de trabalho do laboratório: quem só consulta resultados não os vê.
+  const { hasPermission } = usePermissions();
+  if (!hasPermission("laboratory.view")) return null;
   return <PillSubNav tabs={tabs} ariaLabel="Navegação do laboratório" />;
 }
