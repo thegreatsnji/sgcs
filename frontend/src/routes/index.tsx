@@ -96,6 +96,7 @@ import {
   GroupsPage,
   PermissionsPage,
   ProfilePage,
+  ChangePasswordPage,
   UserFormPage,
   UsersListPage,
   LoginPage,
@@ -178,6 +179,7 @@ export const router = createBrowserRouter([
           },
           // Perfil e palavra-passe: qualquer utilizador autenticado (não só administrador).
           { path: "profile", element: <ProfilePage /> },
+          { path: "alterar-palavra-passe", element: <ChangePasswordPage /> },
           {
             element: <PermissionRoute permission="appointments.view" fallback="/" />,
             children: [

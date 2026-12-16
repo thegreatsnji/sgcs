@@ -70,8 +70,12 @@
   --shadow-card-hover: 0 4px 6px -1px rgb(0 0 0 / 0.4), 0 16px 32px -8px rgb(37 99 235 / 0.25);
 }
 
-* {
-  @apply border-border;
+/* Cor de borda por omissão. Na camada base para que as utilities (border-red-400,
+   border-slate-200, …) a possam substituir — fora de camada sobrepunha-se a todas. */
+@layer base {
+  * {
+    @apply border-border;
+  }
 }
 
 html {
@@ -83,6 +87,18 @@ body {
 }
 
 @layer utilities {
+  /* Modo escuro: os contornos cinzentos claros seguem a cor de borda do tema. */
+  .dark .border-slate-50:not(:focus),
+  .dark .border-slate-100:not(:focus),
+  .dark .border-slate-200:not(:focus),
+  .dark .border-slate-200\/80:not(:focus),
+  .dark .border-slate-200\/90:not(:focus),
+  .dark .border-slate-300:not(:focus),
+  .dark .divide-slate-50 > *,
+  .dark .divide-slate-100 > * {
+    border-color: var(--color-border);
+  }
+
   .glass-card {
     @apply border border-white/60 bg-white/90 backdrop-blur-sm dark:border-slate-700/80 dark:bg-slate-900/90;
     box-shadow: var(--shadow-card);

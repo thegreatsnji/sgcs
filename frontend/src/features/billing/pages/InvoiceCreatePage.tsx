@@ -178,7 +178,7 @@ export function InvoiceCreatePage() {
           <h1 className="text-2xl font-bold tracking-tight text-text sm:text-3xl">Nova fatura</h1>
           <p className="mt-1 text-sm text-text-muted">
             {fromLabSettle
-              ? "Retorno só para pagar exames — sem triagem. Confirme o serviço e cobre o utente."
+              ? "Retorno só para pagar exames, sem triagem. Confirme o serviço e cobre o utente."
               : retorno
                 ? "Adicione os serviços e registe o pagamento integral na receção."
                 : "Catálogo SauVida V1 · preço oficial e valor cobrado na mesma vista."}

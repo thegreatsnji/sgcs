@@ -48,7 +48,7 @@ export function PendingLabOrdersPage() {
           {UI_COPY.nav.labOrdersToSettle}
         </h1>
         <p className="mt-1 text-slate-500">
-          Retorno só para pagar exames — <strong className="font-semibold text-slate-700">sem triagem</strong>.
+          Retorno só para pagar exames, <strong className="font-semibold text-slate-700">sem triagem</strong>.
           Cobrar no fluxo de faturação; após o pagamento o pedido fica regularizado e o laboratório
           pode processar.
         </p>

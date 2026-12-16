@@ -127,7 +127,7 @@ function AppSidebarComponent({ collapsed, onToggle }: AppSidebarProps) {
           }`}
           aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
         >
-          <IconChevronLeft className={`transition ${collapsed ? "rotate-180" : ""}`} />
+          <IconChevronLeft className={`h-5 w-5 shrink-0 transition ${collapsed ? "rotate-180" : ""}`} />
           {!collapsed && <span>Recolher</span>}
         </button>
       </div>

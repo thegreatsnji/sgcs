@@ -22,6 +22,9 @@ export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [errorMessage, setErrorMessage] = useState<string | null>(() => takeSessionNotice());
+  const [showRecoveryHint, setShowRecoveryHint] = useState(false);
+  /** Caps Lock ligado ao escrever a palavra-passe: a causa mais comum de «palavra-passe errada». */
+  const [capsLock, setCapsLock] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const {
@@ -63,7 +66,8 @@ export function LoginPage() {
 
   // text-base (16px) evita o zoom automático do iOS ao focar o campo.
   const inputBase =
-    "h-12 w-full rounded-2xl border border-slate-200 bg-white pl-12 text-base text-ellipsis auth-roomy:h-[52px] text-slate-800 placeholder:text-slate-400 transition focus:border-[#2563eb] focus:ring-[3px] focus:ring-[#2563eb]/10 focus:outline-none";
+    "h-12 w-full rounded-2xl border bg-white pl-12 text-base text-ellipsis auth-roomy:h-[52px] text-slate-800 placeholder:text-slate-400 transition focus:ring-[3px] focus:outline-none";
+  const inputNormal = "border-slate-200 focus:border-[#2563eb] focus:ring-[#2563eb]/10";
   const inputError = "border-red-400 focus:border-red-500 focus:ring-red-500/10";
 
   return (
@@ -90,7 +94,7 @@ export function LoginPage() {
             htmlFor="email"
             className="mb-1.5 block text-[11px] auth-roomy:mb-2 font-bold tracking-[0.12em] text-slate-400 uppercase"
           >
-            Utilizador ou e-mail
+            E-mail
           </label>
           <div className="relative">
             <FieldIcon>
@@ -100,9 +104,10 @@ export function LoginPage() {
               id="email"
               type="email"
               autoComplete="email"
-              placeholder="nome.utilizador@sauvida.gw"
+              placeholder="nome.apelido@sauvida.gw"
+              autoFocus
               aria-invalid={!!errors.email}
-              className={`${inputBase} pr-4 ${errors.email ? inputError : ""}`}
+              className={`${inputBase} pr-4 ${errors.email ? inputError : inputNormal}`}
               {...register("email")}
             />
           </div>
@@ -114,12 +119,22 @@ export function LoginPage() {
         </div>
 
         <div>
-          <label
-            htmlFor="password"
-            className="mb-1.5 block text-[11px] auth-roomy:mb-2 font-bold tracking-[0.12em] text-slate-400 uppercase"
-          >
-            Palavra-passe
-          </label>
+          <div className="mb-1.5 flex items-center justify-between gap-3 auth-roomy:mb-2">
+            <label
+              htmlFor="password"
+              className="text-[11px] font-bold tracking-[0.12em] text-slate-400 uppercase"
+            >
+              Palavra-passe
+            </label>
+            <button
+              type="button"
+              onClick={() => setShowRecoveryHint((v) => !v)}
+              aria-expanded={showRecoveryHint}
+              className="text-xs font-semibold text-[#2563eb] transition hover:text-[#1d4ed8] focus-ring rounded"
+            >
+              Esqueceu a palavra-passe?
+            </button>
+          </div>
           <div className="relative">
             <FieldIcon>
               <IconKey className="h-5 w-5" />
@@ -128,10 +143,13 @@ export function LoginPage() {
               id="password"
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
-              placeholder="••••••••"
+              placeholder="A sua palavra-passe"
               aria-invalid={!!errors.password}
-              className={`${inputBase} pr-12 ${errors.password ? inputError : ""}`}
+              aria-describedby={capsLock ? "caps-lock-hint" : undefined}
+              className={`${inputBase} pr-12 ${errors.password ? inputError : inputNormal}`}
               {...register("password")}
+              onKeyUp={(e) => setCapsLock(e.getModifierState("CapsLock"))}
+              onKeyDown={(e) => setCapsLock(e.getModifierState("CapsLock"))}
             />
             <button
               type="button"
@@ -145,6 +163,16 @@ export function LoginPage() {
           {errors.password && (
             <p className="mt-1.5 text-xs text-red-600" role="alert">
               {errors.password.message}
+            </p>
+          )}
+          {capsLock && (
+            <p id="caps-lock-hint" className="mt-1.5 text-xs font-medium text-amber-700" role="status">
+              Caps Lock está ligado.
+            </p>
+          )}
+          {showRecoveryHint && (
+            <p className="mt-2 rounded-xl bg-sky-50 px-3 py-2 text-xs text-sky-900" role="status">
+              Fale com o administrador do sistema: ele define uma palavra-passe nova para si.
             </p>
           )}
         </div>

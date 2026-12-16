@@ -103,6 +103,7 @@ export const AuditPage = lazyNamed(() => import("@/pages/admin/AuditPage"), "Aud
 export const GroupsPage = lazyNamed(() => import("@/pages/admin/GroupsPage"), "GroupsPage");
 export const PermissionsPage = lazyNamed(() => import("@/pages/admin/PermissionsPage"), "PermissionsPage");
 export const ProfilePage = lazyNamed(() => import("@/pages/admin/ProfilePage"), "ProfilePage");
+export const ChangePasswordPage = lazyNamed(() => import("@/pages/ChangePasswordPage"), "ChangePasswordPage");
 export const UserFormPage = lazyNamed(() => import("@/pages/admin/UserFormPage"), "UserFormPage");
 export const UsersListPage = lazyNamed(() => import("@/pages/admin/UsersListPage"), "UsersListPage");
 export const LoginPage = lazyNamed(() => import("@/pages/LoginPage"), "LoginPage");

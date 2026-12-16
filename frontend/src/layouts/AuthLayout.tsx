@@ -45,7 +45,7 @@ export function AuthLayout() {
         <footer className="border-t border-slate-100 bg-slate-50/80 px-5 py-3 text-center auth-roomy:px-10 auth-roomy:py-5">
           <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
             <IconLock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-            Encriptação de ponta a ponta activa
+            Acesso reservado à equipa SauVida
           </p>
           <p className="mt-2 hidden text-[11px] text-slate-400 auth-roomy:block [@media(min-height:45rem)]:block">
             © 2026 SauVida. Todos os direitos reservados.

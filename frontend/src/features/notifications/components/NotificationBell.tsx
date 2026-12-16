@@ -1,13 +1,17 @@
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { IconBell } from "@/components/icons";
 import { useUnreadNotifications } from "@/features/notifications/hooks/useNotifications";
+import { useDismiss } from "@/hooks/useDismiss";
 import { notificationsService } from "@/services/notifications/notifications.service";
 
 import { NotificationDropdown } from "./NotificationDropdown";
 export function NotificationBell() {
   const [aberto, setAberto] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const fechar = useCallback(() => setAberto(false), []);
+  useDismiss(containerRef, aberto, fechar);
   const queryClient = useQueryClient();
   const { data } = useUnreadNotifications();
 
@@ -20,9 +24,10 @@ export function NotificationBell() {
   };
 
   return (
-    <div className="relative">
+    <div className="relative" ref={containerRef}>
       <button
         type="button"
+        aria-expanded={aberto}
         className="relative rounded-lg p-2.5 text-text-muted transition hover:bg-surface-muted focus-ring"
         aria-label="Notificações"
         onClick={() => setAberto((v) => !v)}

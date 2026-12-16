@@ -1,11 +1,12 @@
-import { memo, useState, type FormEvent } from "react";
+import { memo, useCallback, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-import { IconLogout, IconMenu, IconMoon, IconSearch, IconSun, IconUser } from "@/components/icons";
+import { IconKey, IconLogout, IconMenu, IconMoon, IconSearch, IconSun, IconUser } from "@/components/icons";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { Avatar } from "@/design-system";
+import { useDismiss } from "@/hooks/useDismiss";
 import { usePermissions } from "@/hooks/usePermissions";
 
 import { ROLE_LABELS } from "@/constants/roles";
@@ -20,6 +21,9 @@ function TopHeaderComponent({ onMenuClick }: TopHeaderProps) {
   const { hasPermission } = usePermissions();
   const navigate = useNavigate();
   const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
+  const closeProfile = useCallback(() => setProfileOpen(false), []);
+  useDismiss(profileRef, profileOpen, closeProfile);
   const [search, setSearch] = useState("");
 
   const handleSearch = (event: FormEvent) => {
@@ -72,7 +76,7 @@ function TopHeaderComponent({ onMenuClick }: TopHeaderProps) {
           </button>
 
           {user && (
-            <div className="relative">
+            <div className="relative" ref={profileRef}>
               <button
                 type="button"
                 onClick={() => setProfileOpen((v) => !v)}
@@ -89,7 +93,6 @@ function TopHeaderComponent({ onMenuClick }: TopHeaderProps) {
 
               {profileOpen && (
                 <>
-                  <div className="fixed inset-0 z-40" onClick={() => setProfileOpen(false)} aria-hidden />
                   <div
                     role="menu"
                     className="absolute right-0 z-50 mt-2 w-56 rounded-2xl border border-border bg-surface-elevated py-2 shadow-xl"
@@ -101,6 +104,14 @@ function TopHeaderComponent({ onMenuClick }: TopHeaderProps) {
                     >
                       <IconUser className="h-4 w-4" />
                       Meu perfil
+                    </Link>
+                    <Link
+                      to="/alterar-palavra-passe"
+                      className="flex items-center gap-2 px-4 py-2.5 text-sm text-text hover:bg-surface-muted"
+                      onClick={() => setProfileOpen(false)}
+                    >
+                      <IconKey className="h-4 w-4" />
+                      Alterar palavra-passe
                     </Link>
                     <button
                       type="button"
