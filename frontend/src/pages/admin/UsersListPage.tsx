@@ -279,7 +279,7 @@ export function UsersListPage() {
                           </Button>
                         )
                       ) : null}
-                      {canDelete && row.id !== currentUser?.id ? (
+                      {canDelete && canManageRow(row) && row.id !== currentUser?.id ? (
                         <Button
                           size="sm"
                           variant="ghost"

@@ -157,6 +157,8 @@ class UserViewSet(viewsets.ModelViewSet):
 
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
+        if not RBACService.can_manage_role(request.user, instance.role):
+            return error_response("Sem permissão para eliminar este utilizador.", status=403)
         try:
             UserService.soft_delete_user(request.user, instance, request)
         except ValueError as exc:

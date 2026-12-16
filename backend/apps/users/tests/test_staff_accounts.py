@@ -106,6 +106,23 @@ class TestStaffAccountManager:
         assert api_client.delete(f"{URL}{doctor.pk}/").status_code == 403
         assert api_client.post("/api/v1/users/groups/", {"name": "X"}, format="json").status_code == 403
 
+    def test_delete_permission_only_covers_operational_accounts(self, api_client, staff_manager):
+        group = UserGroup.objects.get(name="Gestão de contas da equipa")
+        group.permissions.add(ModulePermission.objects.get(codename="users.delete"))
+        api_client.force_authenticate(user=staff_manager)
+        for role in (UserRole.MEDICO, UserRole.ENFERMEIRO, UserRole.LABORATORIO, UserRole.RECECIONISTA):
+            target = _make(f"del.{role.lower()}@test.gw", role)
+            assert api_client.delete(f"{URL}{target.pk}/").status_code == status.HTTP_200_OK
+            target.refresh_from_db()
+            assert target.deleted_at and not target.is_active
+        _make("outro.admin@test.gw", UserRole.ADMINISTRADOR)  # não é o último administrador
+        for role in (UserRole.ADMINISTRADOR, UserRole.DIRECTOR, UserRole.FINANCEIRO):
+            target = _make(f"res.{role.lower()}@test.gw", role)
+            assert api_client.delete(f"{URL}{target.pk}/").status_code == 403
+            target.refresh_from_db()
+            assert target.deleted_at is None and target.is_active
+        assert api_client.delete(f"{URL}{staff_manager.pk}/").status_code == 400
+
     def test_plain_receptionist_still_cannot_create_or_edit(self, api_client, receptionist_user, seed_rbac):
         doctor = _make("med3@test.gw", UserRole.MEDICO)
         api_client.force_authenticate(user=receptionist_user)
