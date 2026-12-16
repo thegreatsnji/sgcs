@@ -21,7 +21,7 @@ Receção encaminha para médico. Médico abre consulta e vê **Sinais vitais da
 Como enfermeiro, tentar alterar diagnóstico / SOAP / plano / prescrição — deve falhar (403 / sem ecrã).
 
 ### 5. Stock inicial
-Criar item com quantidade 0. Badge «Stock inicial por confirmar». **Definir stock inicial** (unidade, quantidade, mínimo, validade opcional). Segunda tentativa deve falhar.
+Criar item com quantidade 0. Badge «Stock inicial por confirmar». **Definir stock inicial** (unidade, quantidade, mínimo, validade opcional). Segunda tentativa deve falhar. **Actualizado em 2026-12-16:** usar **Contagem** (aceita 0); repetir corrige a quantidade.
 
 ### 6. Entrada
 Item existente → Entrada + quantidade → ver Antes / Entrada / Depois. Histórico: «Entrada».
@@ -30,7 +30,7 @@ Item existente → Entrada + quantidade → ver Antes / Entrada / Depois. Histó
 Saída com quantidade ≤ stock. Tentar quantidade > stock — bloquear. Item **não** expirado.
 
 ### 8. Ajuste
-Mais acções → Ajustar stock. Sistema vs contagem física, diferença, motivo. Confirmar movimento «Ajuste».
+Mais acções → Ajustar stock. Sistema vs contagem física, diferença, motivo. Confirmar movimento «Ajuste». **Actualizado em 2026-12-16:** «Ajustar» foi substituído por **Contagem**; observação opcional.
 
 ### 9. Perda / expiração
 Registar perda (quantidade + motivo EXPIRADO / DANIFICADO / PERDIDO / OUTRO). Stock reduz. Histórico: «Perda / Expiração». Datas em DD/MM/AAAA HH:mm.

@@ -48,7 +48,7 @@ API já existia. UI em modais na linha do item (`Mais acções`). Movimentos aud
 
 ### Stock inicial
 
-Item com quantidade 0 e sem entradas → «Stock inicial por confirmar» → acção **Definir stock inicial** (movimento ENTRADA, idempotente).
+Item com quantidade 0 e sem entradas → «Stock inicial por confirmar» → acção **Definir stock inicial** (movimento ENTRADA, idempotente). **Actualizado em 2026-12-16:** no ecrã, a acção passou a ser **Contagem** (aceita 0; serve para confirmar e para corrigir).
 
 ### Duplicados
 

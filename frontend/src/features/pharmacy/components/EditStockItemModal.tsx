@@ -62,7 +62,7 @@ export function EditStockItemModal({ item, onClose, onSaved }: EditStockItemModa
       open={Boolean(item)}
       onClose={onClose}
       title={item ? `Editar — ${item.nome}` : "Editar item"}
-      description="A quantidade em stock não muda aqui: use Entrada, Saída, Ajustar ou Perda."
+      description="A quantidade em stock não muda aqui: use Contagem, Entrada, Saída ou Perda."
       cancelLabel="Cancelar"
       confirmLabel={mutation.isPending ? "A guardar…" : "Guardar"}
       onConfirm={() => {

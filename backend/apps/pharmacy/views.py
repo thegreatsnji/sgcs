@@ -22,6 +22,7 @@ from apps.pharmacy.permissions import (
     require_any,
 )
 from apps.pharmacy.serializers import (
+    ContagemStockSerializer,
     DefinirStockInicialSerializer,
     MedicamentoUrgenciaSerializer,
     MedicamentoUrgenciaWriteSerializer,
@@ -72,7 +73,7 @@ class MedicamentoUrgenciaViewSet(viewsets.ModelViewSet):
             return [require_any(*ENTRY_CODES)()]
         if self.action == "saida":
             return [require_any(*EXIT_CODES)()]
-        if self.action in ("ajuste", "perda", "definir_stock_inicial"):
+        if self.action in ("ajuste", "perda", "contagem", "definir_stock_inicial"):
             return [require_any(*ADJUST_CODES)()]
         if self.action == "movimento":
             tipo = (self.request.data or {}).get("tipo")
@@ -245,6 +246,24 @@ class MedicamentoUrgenciaViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"], url_path="perda")
     def perda(self, request, pk=None):
         return self._move(request, tipo=TipoMovimentoStockUrgencia.PERDA_EXPIRACAO)
+
+    @extend_schema(tags=["Stock de urgência"], request=ContagemStockSerializer)
+    @action(detail=True, methods=["post"], url_path="contagem")
+    def contagem(self, request, pk=None):
+        medicamento = self.get_object()
+        payload = ContagemStockSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        try:
+            StockUrgenciaService.registar_contagem(
+                medicamento, operador=request.user, request=request, **payload.validated_data
+            )
+        except StockUrgenciaError as exc:
+            return error_response(message=str(exc), status=status.HTTP_400_BAD_REQUEST)
+        medicamento.refresh_from_db()
+        return success_response(
+            data={"item": MedicamentoUrgenciaSerializer(medicamento).data},
+            message="Contagem guardada com sucesso.",
+        )
 
     @extend_schema(tags=["Stock de urgência"], request=DefinirStockInicialSerializer)
     @action(detail=True, methods=["post"], url_path="definir-stock-inicial")

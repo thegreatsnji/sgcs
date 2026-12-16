@@ -51,7 +51,8 @@ class StockUrgenciaService:
             return False
         if medicamento.quantidade_stock > 0:
             return False
-        return not medicamento.movimentos.filter(tipo=TipoMovimentoStockUrgencia.ENTRADA).exists()
+        # Qualquer movimento conta, incluindo uma contagem que confirmou zero.
+        return not medicamento.movimentos.exists()
 
     @staticmethod
     @transaction.atomic
@@ -166,6 +167,40 @@ class StockUrgenciaService:
 
     @staticmethod
     @transaction.atomic
+    def registar_contagem(
+        medicamento: MedicamentoUrgencia,
+        *,
+        quantidade: int,
+        motivo: str = "",
+        operador=None,
+        request=None,
+        **campos,
+    ) -> MovimentoStockUrgencia | None:
+        """Contagem física: o stock passa a ser o que foi contado (0 incluído).
+
+        Serve para confirmar o stock inicial e para corrigir depois. ``validade`` só muda se for
+        enviada. Sem diferença num item já confirmado, não cria movimento.
+        """
+        locked = MedicamentoUrgencia.objects.select_for_update().get(pk=medicamento.pk)
+        if "validade" in campos and campos["validade"] != locked.validade:
+            locked.validade = campos["validade"]
+            locked.save(update_fields=["validade", "updated_at"])
+        por_confirmar = StockUrgenciaService.stock_inicial_por_confirmar(locked)
+        if quantidade == locked.quantidade_stock and not por_confirmar:
+            return None
+        inicial = por_confirmar and quantidade > 0
+        return StockUrgenciaService.registar_movimento(
+            locked,
+            tipo=TipoMovimentoStockUrgencia.ENTRADA if inicial else TipoMovimentoStockUrgencia.AJUSTE,
+            quantidade=quantidade,
+            motivo=(motivo or "").strip() or ("Stock inicial" if inicial else "Contagem física"),
+            operador=operador,
+            origem=OrigemMovimentoStock.STOCK_INICIAL if por_confirmar else OrigemMovimentoStock.MANUAL,
+            request=request,
+        )
+
+    @staticmethod
+    @transaction.atomic
     def registar_movimento(
         medicamento: MedicamentoUrgencia,
         *,
@@ -205,7 +240,7 @@ class StockUrgenciaService:
             depois = quantidade
             if depois < 0:
                 raise StockUrgenciaError("O ajuste não pode resultar em stock negativo.")
-            delta = abs(depois - antes) or 1
+            delta = abs(depois - antes)
         else:
             raise StockUrgenciaError("Tipo de movimento inválido.")
 

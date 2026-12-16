@@ -114,6 +114,12 @@ class RegistarMovimentoSerializer(serializers.Serializer):
     consulta = serializers.IntegerField(required=False, allow_null=True)
 
 
+class ContagemStockSerializer(serializers.Serializer):
+    quantidade = serializers.IntegerField(min_value=0, max_value=999999)
+    validade = serializers.DateField(required=False, allow_null=True)
+    motivo = serializers.CharField(required=False, allow_blank=True, max_length=255, default="")
+
+
 class DefinirStockInicialSerializer(serializers.Serializer):
     quantidade = serializers.IntegerField(min_value=1)
     stock_minimo = serializers.IntegerField(min_value=0, required=False)

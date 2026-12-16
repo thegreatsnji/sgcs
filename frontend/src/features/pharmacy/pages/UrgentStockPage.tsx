@@ -7,16 +7,18 @@ import { Badge, Button, Card, Input, LoadingState, Modal, useToast } from "@/des
 import { usePermissions } from "@/hooks/usePermissions";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { EditStockItemModal } from "@/features/pharmacy/components/EditStockItemModal";
+import { StockCountModal } from "@/features/pharmacy/components/StockCountModal";
 import {
   pharmacyService,
   type StockStatus,
   type UrgentMedicine,
 } from "@/services/pharmacy/pharmacy.service";
 import { getApiErrorMessage } from "@/utils/api-error";
-import { apiDateToIsoDay, formatDisplayDate } from "@/utils/date";
+import { formatDisplayDate } from "@/utils/date";
 
 const FILTERS = [
   { id: "todos", label: "Todos" },
+  { id: "POR_CONFIRMAR", label: "Por confirmar" },
   { id: "MEDICAMENTO", label: "Medicamentos" },
   { id: "MATERIAL_CLINICO", label: "Materiais" },
   { id: "TESTE_RAPIDO", label: "Testes rápidos" },
@@ -33,7 +35,7 @@ const PERDA_MOTIVOS = [
   { id: "OUTRO", label: "Outro" },
 ];
 
-type ModalKind = "entrada" | "saida" | "ajuste" | "perda" | "novo" | "inicial" | null;
+type ModalKind = "entrada" | "saida" | "perda" | "novo" | null;
 
 function statusBadge(estado: StockStatus): { label: string; variant: "success" | "warning" | "danger" } {
   if (estado === "EXPIRADO") return { label: "Expirado", variant: "danger" };
@@ -52,6 +54,7 @@ export function UrgentStockPage() {
   const canAdjust = hasPermission("stock.adjust") || hasPermission("pharmacy.edit");
   const canCreate = hasPermission("stock.create") || hasPermission("pharmacy.create");
   const canEditItem = hasPermission("stock.edit") || hasPermission("pharmacy.edit");
+  const [countItem, setCountItem] = useState<UrgentMedicine | null>(null);
   const [editItem, setEditItem] = useState<UrgentMedicine | null>(null);
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
@@ -70,7 +73,6 @@ export function UrgentStockPage() {
   const [qty, setQty] = useState("1");
   const [note, setNote] = useState("");
   const [perdaMotivo, setPerdaMotivo] = useState("EXPIRADO");
-  const [initialForm, setInitialForm] = useState({ quantidade: "", stock_minimo: "5", validade: "", unidade: "" });
   const [newItem, setNewItem] = useState({
     nome: "",
     forma_apresentacao: "",
@@ -108,8 +110,7 @@ export function UrgentStockPage() {
     void queryClient.invalidateQueries({ queryKey: ["stock-urgencia-dash-nurse"] });
   };
 
-  const movementKind =
-    modal === "saida" ? "saida" : modal === "ajuste" ? "ajuste" : modal === "perda" ? "perda" : "entrada";
+  const movementKind = modal === "saida" ? "saida" : modal === "perda" ? "perda" : "entrada";
 
   const movement = useMutation({
     mutationFn: () => {
@@ -121,7 +122,6 @@ export function UrgentStockPage() {
     onSuccess: () => {
       const labels: Record<string, string> = {
         saida: "Saída registada com sucesso.",
-        ajuste: "Ajuste registado com sucesso.",
         perda: "Perda / expiração registada.",
         entrada: "Entrada registada com sucesso.",
       };
@@ -167,44 +167,21 @@ export function UrgentStockPage() {
     },
   });
 
-  const defineInitial = useMutation({
-    mutationFn: () =>
-      pharmacyService.defineInitialStock(selected!.id, {
-        quantidade: Number(initialForm.quantidade) || 0,
-        stock_minimo: Number(initialForm.stock_minimo) || 0,
-        validade: initialForm.validade || undefined,
-        unidade: initialForm.unidade || undefined,
-      }),
-    onSuccess: () => {
-      showToast("Stock inicial definido.", "success");
-      setModal(null);
-      invalidate();
-    },
-    onError: (e) => showToast(getApiErrorMessage(e), "error"),
-  });
-
-  const rows = data?.results ?? [];
+  const todos = data?.results ?? [];
+  const rows = filter === "POR_CONFIRMAR" ? todos.filter((r) => r.stock_inicial_por_confirmar) : todos;
+  const porConfirmar = todos.filter((r) => r.stock_inicial_por_confirmar).length;
   const qtyNum = Number(qty) || 0;
   const preview = selected
     ? modal === "saida" || modal === "perda"
       ? Math.max(0, selected.quantidade_stock - qtyNum)
-      : modal === "ajuste"
-        ? qtyNum
-        : selected.quantidade_stock + qtyNum
+      : selected.quantidade_stock + qtyNum
     : 0;
-  const ajusteDiff = selected && modal === "ajuste" ? qtyNum - selected.quantidade_stock : 0;
 
   const openModal = (kind: ModalKind, row: UrgentMedicine) => {
     setSelected(row);
-    setQty(kind === "ajuste" ? String(row.quantidade_stock) : "1");
+    setQty("1");
     setNote("");
     setPerdaMotivo("EXPIRADO");
-    setInitialForm({
-      quantidade: "",
-      stock_minimo: String(row.stock_minimo),
-      validade: apiDateToIsoDay(row.validade),
-      unidade: row.unidade,
-    });
     setModal(kind);
   };
 
@@ -270,23 +247,39 @@ export function UrgentStockPage() {
         ))}
       </div>
 
+      {porConfirmar > 0 && canAdjust ? (
+        <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {porConfirmar === 1 ? "1 item tem" : `${porConfirmar} itens têm`} a quantidade por confirmar. Conte cada
+          item e carregue em «Contagem».
+        </p>
+      ) : null}
+
       {isError ? (
         <p className="text-sm text-red-600">Não foi possível carregar o stock.</p>
       ) : rows.length === 0 ? (
         <Card>
-          <p className="text-sm text-text-muted">Ainda não há itens. Crie o primeiro com «Novo item».</p>
+          <p className="text-sm text-text-muted">
+            {filter === "POR_CONFIRMAR"
+              ? "Todas as quantidades estão confirmadas."
+              : filter !== "todos" || debouncedSearch
+                ? "Nenhum item corresponde à pesquisa."
+                : "Ainda não há itens. Crie o primeiro com «Novo item»."}
+          </p>
         </Card>
       ) : (
-        <Card title={`Itens (${data?.count ?? 0})`}>
+        <Card title={`Itens (${rows.length})`}>
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs text-text-muted uppercase">
                   <th className="py-2 pr-4">Nome</th>
-                  <th className="py-2 pr-4">Quantidade</th>
-                  <th className="py-2 pr-4">Unidade</th>
-                  <th className="py-2 pr-4">Validade</th>
-                  <th className="py-2 pr-4">Estado</th>
+                  <th className="py-2 pr-4">
+                    <span className="md:hidden">Qtd.</span>
+                    <span className="hidden md:inline">Quantidade</span>
+                  </th>
+                  <th className="hidden py-2 pr-4 md:table-cell">Unidade</th>
+                  <th className="hidden py-2 pr-4 md:table-cell">Validade</th>
+                  <th className="hidden py-2 pr-4 md:table-cell">Estado</th>
                   <th className="py-2">Acções</th>
                 </tr>
               </thead>
@@ -300,19 +293,36 @@ export function UrgentStockPage() {
                         {row.nome}
                         {row.stock_inicial_por_confirmar ? (
                           <span className="mt-0.5 block text-xs font-normal text-amber-800">
-                            Stock inicial por confirmar
+                            Quantidade por confirmar
                           </span>
                         ) : null}
+                        {/* No telemóvel, o essencial fica aqui para os botões caberem no ecrã. */}
+                        <span className="mt-1 block text-xs font-normal text-text-muted md:hidden">
+                          <Badge variant={badge.variant}>{badge.label}</Badge>
+                          <span className="mt-1 block">
+                            {row.unidade}
+                            {row.validade ? ` · val. ${formatDisplayDate(row.validade)}` : ""}
+                          </span>
+                        </span>
                       </td>
                       <td className="py-2.5 pr-4 tabular-nums font-semibold">{row.quantidade_stock}</td>
-                      <td className="py-2.5 pr-4">{row.unidade}</td>
-                      <td className="py-2.5 pr-4">{row.validade ? formatDisplayDate(row.validade) : "—"}</td>
-                      <td className="py-2.5 pr-4">
+                      <td className="hidden py-2.5 pr-4 md:table-cell">{row.unidade}</td>
+                      <td className="hidden py-2.5 pr-4 md:table-cell">{row.validade ? formatDisplayDate(row.validade) : "—"}</td>
+                      <td className="hidden py-2.5 pr-4 md:table-cell">
                         <Badge variant={badge.variant}>{badge.label}</Badge>
                       </td>
                       <td className="py-2.5">
                         <div className="flex flex-wrap items-center gap-1">
-                          {canMutate ? (
+                          {canAdjust ? (
+                            <Button
+                              variant={row.stock_inicial_por_confirmar ? "primary" : "outline"}
+                              className="!px-2 !py-1 text-xs"
+                              onClick={() => setCountItem(row)}
+                            >
+                              Contagem
+                            </Button>
+                          ) : null}
+                          {canMutate && !row.stock_inicial_por_confirmar ? (
                             <>
                               <Button
                                 variant="secondary"
@@ -324,7 +334,7 @@ export function UrgentStockPage() {
                                 Saída
                               </Button>
                               <Button
-                                variant="primary"
+                                variant="secondary"
                                 className="!px-2 !py-1 text-xs"
                                 onClick={() => openModal("entrada", row)}
                               >
@@ -332,31 +342,13 @@ export function UrgentStockPage() {
                               </Button>
                             </>
                           ) : null}
-                          {canAdjust ? (
-                            <>
-                              <Button
-                                variant="outline"
-                                className="!px-2 !py-1 text-xs"
-                                onClick={() => openModal("ajuste", row)}
-                              >
-                                Ajustar
-                              </Button>
-                              <Button
-                                variant="outline"
-                                className="!px-2 !py-1 text-xs"
-                                onClick={() => openModal("perda", row)}
-                              >
-                                Perda
-                              </Button>
-                            </>
-                          ) : null}
-                          {row.stock_inicial_por_confirmar && canAdjust ? (
+                          {canAdjust && !row.stock_inicial_por_confirmar ? (
                             <Button
                               variant="outline"
                               className="!px-2 !py-1 text-xs"
-                              onClick={() => openModal("inicial", row)}
+                              onClick={() => openModal("perda", row)}
                             >
-                              Definir stock inicial
+                              Perda
                             </Button>
                           ) : null}
                           {canEditItem ? (
@@ -440,45 +432,6 @@ export function UrgentStockPage() {
         ) : null}
       </Modal>
 
-      <Modal open={modal === "ajuste"} title="Ajustar stock" onClose={() => setModal(null)}>
-        {selected ? (
-          <div className="space-y-3">
-            <p className="font-medium">{selected.nome}</p>
-            <p className="text-sm">
-              Quantidade no sistema: <strong>{selected.quantidade_stock}</strong> {selected.unidade}
-            </p>
-            <Input
-              label="Nova quantidade física *"
-              type="number"
-              min={0}
-              value={qty}
-              onChange={(e) => setQty(e.target.value)}
-              autoFocus
-            />
-            <p className="text-sm">
-              Diferença:{" "}
-              <strong>
-                {ajusteDiff > 0 ? "+" : ""}
-                {ajusteDiff}
-              </strong>
-            </p>
-            <Input
-              label="Motivo *"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Contagem física"
-            />
-            <Button
-              variant="primary"
-              disabled={movement.isPending || qtyNum < 0 || !note.trim()}
-              onClick={() => movement.mutate()}
-            >
-              Confirmar ajuste
-            </Button>
-          </div>
-        ) : null}
-      </Modal>
-
       <Modal open={modal === "perda"} title="Perda / expiração" onClose={() => setModal(null)}>
         {selected ? (
           <div className="space-y-3">
@@ -523,47 +476,6 @@ export function UrgentStockPage() {
               onClick={() => movement.mutate()}
             >
               Confirmar perda
-            </Button>
-          </div>
-        ) : null}
-      </Modal>
-
-      <Modal open={modal === "inicial"} title="Definir stock inicial" onClose={() => setModal(null)}>
-        {selected ? (
-          <div className="space-y-3">
-            <p className="font-medium">{selected.nome}</p>
-            <p className="text-sm text-text-muted">Cria um movimento de entrada. A quantidade não é editada directamente.</p>
-            <Input
-              label="Quantidade actual *"
-              type="number"
-              min={1}
-              value={initialForm.quantidade}
-              onChange={(e) => setInitialForm({ ...initialForm, quantidade: e.target.value })}
-            />
-            <Input
-              label="Unidade"
-              value={initialForm.unidade}
-              onChange={(e) => setInitialForm({ ...initialForm, unidade: e.target.value })}
-            />
-            <Input
-              label="Stock mínimo"
-              type="number"
-              min={0}
-              value={initialForm.stock_minimo}
-              onChange={(e) => setInitialForm({ ...initialForm, stock_minimo: e.target.value })}
-            />
-            <Input
-              label="Validade (opcional)"
-              type="date"
-              value={initialForm.validade}
-              onChange={(e) => setInitialForm({ ...initialForm, validade: e.target.value })}
-            />
-            <Button
-              variant="primary"
-              disabled={defineInitial.isPending || Number(initialForm.quantidade) < 1}
-              onClick={() => defineInitial.mutate()}
-            >
-              Confirmar stock inicial
             </Button>
           </div>
         ) : null}
@@ -644,6 +556,7 @@ export function UrgentStockPage() {
           </Button>
         </div>
       </Modal>
+      <StockCountModal item={countItem} onClose={() => setCountItem(null)} onSaved={invalidate} />
       <EditStockItemModal
         item={editItem}
         onClose={() => setEditItem(null)}

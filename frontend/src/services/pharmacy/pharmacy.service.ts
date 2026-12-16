@@ -98,7 +98,7 @@ export const pharmacyService = {
       motivo?: string;
       paciente?: number;
     },
-    kind: "entrada" | "saida" | "ajuste" | "perda" | "movimento" = "movimento",
+    kind: "entrada" | "saida" | "perda" | "movimento" = "movimento",
   ) => {
     const { data } = await api.post(`/stock/items/${id}/${kind}/`, payload);
     return data.data as { item: UrgentMedicine; medicamento: UrgentMedicine };
@@ -117,11 +117,12 @@ export const pharmacyService = {
     return data.data;
   },
 
-  defineInitialStock: async (
+  /** Contagem física: o stock passa a ser o que foi contado (0 incluído). */
+  registerCount: async (
     id: number,
-    payload: { quantidade: number; stock_minimo?: number; validade?: string; unidade?: string },
+    payload: { quantidade: number; validade: string | null; motivo?: string },
   ) => {
-    const { data } = await api.post(`/stock/items/${id}/definir-stock-inicial/`, payload);
+    const { data } = await api.post(`/stock/items/${id}/contagem/`, payload);
     return data.data as { item: UrgentMedicine };
   },
 };
