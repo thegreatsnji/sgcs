@@ -4,6 +4,8 @@ import type { ClinicalRecord } from "@/types/clinicalRecord";
 import type { AppointmentStatus } from "@/types/appointment";
 import { formatDisplayDateTime } from "@/utils/date";
 
+const LAB_RESULT_LABEL: Record<string, string> = { VALIDADO: "Validado", ENTREGUE: "Entregue" };
+
 interface ConsultationSidebarProps {
   data: ClinicalRecord;
 }
@@ -67,11 +69,11 @@ export function ConsultationSidebar({ data }: ConsultationSidebarProps) {
               <li key={r.id} className="py-2.5 first:pt-0">
                 <p className="text-sm font-medium text-slate-900">{r.numero_pedido}</p>
                 <div className="mt-1 flex items-center gap-2">
-                  <Badge variant={r.estado === "VALIDADO" ? "success" : "warning"}>
-                    {r.estado}
+                  <Badge variant={r.estado === "VALIDADO" || r.estado === "ENTREGUE" ? "success" : "warning"}>
+                    {LAB_RESULT_LABEL[r.estado] ?? r.estado}
                   </Badge>
                   {r.data_resultado && (
-                    <span className="text-[11px] text-slate-500">{r.data_resultado}</span>
+                    <span className="text-[11px] text-slate-500">{formatDisplayDateTime(r.data_resultado)}</span>
                   )}
                 </div>
               </li>

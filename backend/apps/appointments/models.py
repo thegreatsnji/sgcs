@@ -220,7 +220,7 @@ class Diagnostico(TimestampMixin):
         related_name="diagnosticos",
         verbose_name="Consulta",
     )
-    codigo_cid10 = models.CharField("Código CID-10", max_length=20)
+    codigo_cid10 = models.CharField("Código CID-10", max_length=20, blank=True, default="")
     descricao = models.CharField("Descrição", max_length=255)
     tipo = models.CharField(
         "Tipo",
@@ -243,7 +243,7 @@ class Diagnostico(TimestampMixin):
         ordering = ["tipo", "id"]
 
     def __str__(self) -> str:
-        return f"{self.codigo_cid10} — {self.descricao}"
+        return " — ".join(v for v in (self.codigo_cid10, self.descricao) if v)
 
 
 class PedidoLaboratorio(TimestampMixin):

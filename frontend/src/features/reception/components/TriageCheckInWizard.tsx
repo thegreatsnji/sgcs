@@ -137,7 +137,7 @@ export function TriageCheckInWizard({
     defaultValues: {
       full_name: "",
       birth_date: "",
-      gender: "M",
+      gender: "" as "M", // obrigatório escolher: nunca assumir
       phone: "",
       blood_type: "",
       emergency_contact_name: "",
@@ -463,6 +463,7 @@ export function TriageCheckInWizard({
                   Sexo
                 </label>
                 <select id="gender" {...registerForm.register("gender")} className={selectClassName()}>
+                  <option value="">Selecionar</option>
                   {Object.entries(PATIENT_GENDER_LABELS).map(([value, label]) => (
                     <option key={value} value={value}>
                       {label}

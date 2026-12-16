@@ -23,6 +23,9 @@ export function SeguimentoForm({ initial, disabled, onSubmit, isPending }: Segui
           });
         }}
       >
+        <p className="text-sm text-slate-500">
+          A Receção vê o nome do utente e a data no painel dela, para lhe ligar e marcar a consulta.
+        </p>
         <div>
           <label className="mb-1 block text-sm font-medium text-slate-700">Data de retorno</label>
           <input
@@ -56,7 +59,7 @@ export function SeguimentoForm({ initial, disabled, onSubmit, isPending }: Segui
         </div>
         {!disabled && (
           <Button type="submit" disabled={isPending}>
-            Agendar seguimento
+            Guardar retorno
           </Button>
         )}
       </form>

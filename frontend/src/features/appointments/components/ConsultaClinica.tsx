@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { Button, Card, ErrorState, useToast } from "@/design-system";
@@ -24,7 +24,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { appointmentsService } from "@/services/appointments";
 import { doctorsService } from "@/services/doctors";
 import type { MedicamentoPrescrito } from "@/types/doctors";
-import type { ClinicalTab } from "@/types/clinicalRecord";
+import type { ClinicalTab, SOAPNote } from "@/types/clinicalRecord";
 import type { AppointmentStatus } from "@/types/appointment";
 import { getApiErrorMessage } from "@/utils/api-error";
 import { formatDisplayDateTime } from "@/utils/date";
@@ -50,6 +50,12 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
   const { hasPermission } = usePermissions();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<ClinicalTab>("resumo");
+  /** Separadores já abertos ficam montados, para não perder texto ao mudar de separador. */
+  const [abertos, setAbertos] = useState<ClinicalTab[]>(["resumo"]);
+  /** Separadores com alterações ainda não guardadas. */
+  const [porGuardar, setPorGuardar] = useState<ClinicalTab[]>([]);
+  /** Última gravação automática do SOAP: concluir espera por ela. */
+  const soapEmCurso = useRef<Promise<unknown> | null>(null);
   const [prescricaoKey, setPrescricaoKey] = useState(0);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
 
@@ -78,10 +84,14 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
   };
 
   const onSaved = () => setLastSaved(new Date());
+  const guardado = (id: ClinicalTab) => {
+    onSaved();
+    setPorGuardar((prev) => prev.filter((t) => t !== id));
+  };
 
   const vitalsMutation = useMutation({
     mutationFn: (payload: object) => appointmentsService.saveVitalSigns(appointmentId, payload),
-    onSuccess: () => { showToast("Sinais vitais guardados.", "success"); onSaved(); invalidate(); },
+    onSuccess: () => { showToast("Sinais vitais guardados.", "success"); guardado("vitais"); invalidate(); },
     onError: (e) => showToast(getApiErrorMessage(e), "error"),
   });
 
@@ -95,7 +105,7 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
   const diagnosisMutation = useMutation({
     mutationFn: (payload: { codigo_cid10: string; descricao: string; tipo: string }) =>
       appointmentsService.addDiagnosis(appointmentId, payload),
-    onSuccess: () => { showToast("Diagnóstico adicionado.", "success"); onSaved(); invalidate(); },
+    onSuccess: () => { showToast("Diagnóstico adicionado.", "success"); guardado("diagnosticos"); invalidate(); },
     onError: (e) => showToast(getApiErrorMessage(e), "error"),
   });
 
@@ -104,20 +114,20 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
       appointmentId,
       payload as { tipo_exame?: string; servico_id?: number },
     ),
-    onSuccess: () => { showToast("Pedido de laboratório emitido.", "success"); onSaved(); invalidate(); },
+    onSuccess: () => { showToast("Pedido de laboratório emitido.", "success"); guardado("laboratorio"); invalidate(); },
     onError: (e) => showToast(getApiErrorMessage(e), "error"),
   });
 
   const imagingMutation = useMutation({
     mutationFn: (payload: object) => appointmentsService.addImagingOrder(appointmentId, payload as { tipo_exame: string }),
-    onSuccess: () => { showToast("Pedido de imagiologia emitido.", "success"); onSaved(); invalidate(); },
+    onSuccess: () => { showToast("Pedido de imagiologia emitido.", "success"); guardado("imagiologia"); invalidate(); },
     onError: (e) => showToast(getApiErrorMessage(e), "error"),
   });
 
   const followUpMutation = useMutation({
     mutationFn: (payload: { data_retorno: string; motivo: string; observacoes?: string }) =>
       appointmentsService.saveFollowUp(appointmentId, payload),
-    onSuccess: () => { showToast("Recomendação de seguimento registada.", "success"); onSaved(); invalidate(); },
+    onSuccess: () => { showToast("Data de retorno guardada. A Receção também a vê.", "success"); guardado("seguimento"); invalidate(); },
     onError: (e) => showToast(getApiErrorMessage(e), "error"),
   });
 
@@ -130,7 +140,7 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
     onSuccess: () => {
       showToast("Prescrição criada.", "success");
       setPrescricaoKey((k) => k + 1); // formulário limpo, para não repetir a mesma prescrição
-      onSaved();
+      guardado("prescricao");
       void queryClient.invalidateQueries({ queryKey: ["doctor-prescriptions"] });
     },
     onError: (e) => showToast(getApiErrorMessage(e), "error"),
@@ -155,9 +165,13 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
   });
 
   const finishMutation = useMutation({
-    mutationFn: () => appointmentsService.finish(appointmentId),
+    mutationFn: async () => {
+      await soapEmCurso.current; // se as notas não foram guardadas, não concluir
+      return appointmentsService.finish(appointmentId);
+    },
     onSuccess: () => {
       showToast("Consulta concluída.", "success");
+      setPorGuardar([]);
       invalidate();
       void queryClient.invalidateQueries({ queryKey: ["consultation-queue"] });
     },
@@ -181,6 +195,39 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
   const porIniciar = status === "AGENDADA" || status === "CONFIRMADA" || status === "EM_ESPERA";
   const atendida = status === "EM_CONSULTA" || status === "CONCLUIDA";
   const tabs = EHR_TABS.filter((t) => t.id !== "alta" || hasPermission("doctors.discharge"));
+
+  const guardarSoap = (nota: SOAPNote) => {
+    const gravacao = soapMutation.mutateAsync(nota);
+    gravacao.catch(() => undefined); // o erro já é mostrado pela própria gravação
+    soapEmCurso.current = gravacao;
+  };
+
+  const painel = (id: ClinicalTab, conteudo: ReactNode) =>
+    abertos.includes(id) ? (
+      <div
+        // Ao concluir, recomeça dos dados guardados: texto não guardado não pode parecer registado.
+        key={`${id}-${editavel ? "aberta" : "fechada"}`}
+        hidden={tab !== id}
+        onInput={(e) => {
+          // A pesquisa de exames não é uma alteração; o SOAP guarda-se sozinho.
+          if (id === "soap" || (id === "laboratorio" && (e.target as HTMLInputElement).type !== "checkbox")) return;
+          setPorGuardar((prev) => (prev.includes(id) ? prev : [...prev, id]));
+        }}
+      >
+        {conteudo}
+      </div>
+    ) : null;
+
+  const concluir = () => {
+    const nomes = EHR_TABS.filter((t) => porGuardar.includes(t.id)).map((t) => t.label);
+    if (
+      nomes.length > 0 &&
+      !window.confirm(`Há dados por guardar em: ${nomes.join(", ")}.\n\nSe concluir agora, perdem-se. Concluir na mesma?`)
+    ) {
+      return;
+    }
+    finishMutation.mutate();
+  };
 
   return (
     <div className="space-y-6 pb-24">
@@ -236,7 +283,10 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setTab(t.id)}
+                onClick={() => {
+                  setTab(t.id);
+                  setAbertos((prev) => (prev.includes(t.id) ? prev : [...prev, t.id]));
+                }}
                 className={`shrink-0 rounded-xl px-4 py-2.5 text-sm font-medium transition focus-ring ${
                   tab === t.id
                     ? "bg-primary-600 text-white shadow-md shadow-primary-600/20"
@@ -280,36 +330,40 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
               </Card>
             )}
 
-            {tab === "vitais" && (
+            {painel(
+              "vitais",
               <SinaisVitaisForm
                 initial={data.sinais_vitais}
                 triage={data.sinais_vitais_triagem}
                 disabled={!editavel}
                 onSubmit={(v) => vitalsMutation.mutate(v)}
                 isPending={vitalsMutation.isPending}
-              />
+              />,
             )}
 
-            {tab === "soap" && (
+            {painel(
+              "soap",
               <SOAPForm
                 initial={data.anotacao_soap}
                 disabled={!editavel}
-                onSubmit={(v) => soapMutation.mutate(v)}
-                onAutosave={(v: import("@/types/clinicalRecord").SOAPNote) => soapMutation.mutate(v)}
+                onSubmit={guardarSoap}
+                onAutosave={guardarSoap}
                 isPending={soapMutation.isPending}
-              />
+              />,
             )}
 
-            {tab === "diagnosticos" && (
+            {painel(
+              "diagnosticos",
               <DiagnosticosTab
                 diagnosticos={data.diagnosticos}
                 disabled={!editavel}
                 onAdd={(d) => diagnosisMutation.mutate(d)}
                 isPending={diagnosisMutation.isPending}
-              />
+              />,
             )}
 
-            {tab === "laboratorio" && (
+            {painel(
+              "laboratorio",
               <div className="space-y-6">
                 <PedidosLaboratorio
                   pedidos={data.pedidos_laboratorio}
@@ -318,19 +372,21 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
                   isPending={labMutation.isPending}
                 />
                 <ResultadosLaboratorioTab resultados={data.resultados_laboratoriais ?? []} />
-              </div>
+              </div>,
             )}
 
-            {tab === "imagiologia" && (
+            {painel(
+              "imagiologia",
               <PedidosImagiologia
                 pedidos={data.pedidos_imagiologia}
                 disabled={!editavel}
                 onAdd={(d) => imagingMutation.mutate(d)}
                 isPending={imagingMutation.isPending}
-              />
+              />,
             )}
 
-            {tab === "prescricao" && (
+            {painel(
+              "prescricao",
               <div className="space-y-6">
                 {hasPermission("doctors.prescription") ? <PrescricoesDaConsulta consultaId={appointmentId} /> : null}
                 {atendida ? (
@@ -343,26 +399,29 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
                     />
                   </Card>
                 ) : null}
-              </div>
+              </div>,
             )}
 
-            {tab === "seguimento" && (
+            {painel(
+              "seguimento",
               <SeguimentoForm
                 initial={data.seguimento}
                 disabled={!editavel}
                 onSubmit={(d) => followUpMutation.mutate(d)}
                 isPending={followUpMutation.isPending}
-              />
+              />,
             )}
 
-            {tab === "alta" &&
-              (atendida ? (
-                <AltaDaConsulta consultaId={appointmentId} />
+            {painel(
+              "alta",
+              atendida ? (
+                <AltaDaConsulta consultaId={appointmentId} onSaved={() => guardado("alta")} />
               ) : (
                 <Card title="Alta médica">
                   <p className="text-sm text-text-muted">A alta só pode ser dada depois de iniciar a consulta.</p>
                 </Card>
-              ))}
+              ),
+            )}
 
             {!editavel && data.consulta.status === "CONCLUIDA" && (
               <AdendasConsulta
@@ -399,7 +458,7 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
               </Link>
               <Button
                 variant="primary"
-                onClick={() => finishMutation.mutate()}
+                onClick={concluir}
                 disabled={finishMutation.isPending}
                 isLoading={finishMutation.isPending}
               >

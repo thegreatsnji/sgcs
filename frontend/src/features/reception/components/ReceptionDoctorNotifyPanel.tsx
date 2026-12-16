@@ -156,7 +156,7 @@ export function ReceptionDoctorNotifyPanel({
 
   if (assigned && !reassign && !changing) {
     return (
-      <Frame embedded={embedded} title="Médico" description={`${patientName} já foi encaminhado na triagem.`}>
+      <Frame embedded={embedded} title="Médico" description={`${patientName} já foi encaminhado.`}>
         <div className="space-y-4 p-5">
           <div>
             <p className="text-base font-semibold text-text">{assigned.full_name}</p>

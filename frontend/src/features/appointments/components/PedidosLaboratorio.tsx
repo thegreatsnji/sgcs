@@ -34,13 +34,12 @@ export function PedidosLaboratorio({ pedidos, disabled, onAdd, isPending }: Pedi
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return catalog.slice(0, 40);
+    if (!q) return catalog;
     return catalog
       .filter(
         (s) =>
           s.nome.toLowerCase().includes(q) || s.codigo.toLowerCase().includes(q),
-      )
-      .slice(0, 40);
+      );
   }, [catalog, query]);
 
   function toggleService(item: LaboratoryCatalogItem) {

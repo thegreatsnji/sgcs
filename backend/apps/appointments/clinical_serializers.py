@@ -30,7 +30,7 @@ class SOAPSerializer(serializers.Serializer):
 
 
 class DiagnosticoCreateSerializer(serializers.Serializer):
-    codigo_cid10 = serializers.CharField(max_length=20)
+    codigo_cid10 = serializers.CharField(max_length=20, required=False, allow_blank=True, default="")
     descricao = serializers.CharField(max_length=255)
     tipo = serializers.ChoiceField(choices=DiagnosticoTipo.choices, default=DiagnosticoTipo.PRINCIPAL)
 

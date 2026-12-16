@@ -3,10 +3,12 @@
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
-from django.db.models import Count
+from django.db.models import Count, Exists, OuterRef
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
+from apps.appointments.constants import AppointmentStatus
+from apps.appointments.models import Appointment, Seguimento
 from apps.audit_logs.models import AuditAction, AuditLog
 from apps.patients.models import Patient
 from apps.reception.constants import CheckInStatus, QueuePriority, QueueStatus
@@ -163,6 +165,38 @@ class DashboardService:
         }
 
     @staticmethod
+    def _retornos_por_marcar() -> list[dict]:
+        """Retornos pedidos pelo médico (30 dias de atraso até 7 dias à frente) sem consulta marcada depois.
+
+        Só nome, contacto e data: o motivo é clínico e não vai para a Receção.
+        """
+        hoje = timezone.localdate()
+        marcada = Appointment.objects.filter(
+            patient_id=OuterRef("consulta__patient_id"),
+            scheduled_at__gt=OuterRef("consulta__scheduled_at"),
+        ).exclude(status__in=[AppointmentStatus.CANCELADA, AppointmentStatus.FALTA])
+        qs = (
+            Seguimento.objects.filter(
+                data_retorno__gte=hoje - timedelta(days=30),
+                data_retorno__lte=hoje + timedelta(days=7),
+                consulta__patient__is_deleted=False,
+            )
+            .filter(~Exists(marcada))
+            .select_related("consulta__patient", "consulta__doctor")
+            .order_by("data_retorno")[:20]
+        )
+        return [
+            {
+                "patient_id": s.consulta.patient_id,
+                "patient_name": s.consulta.patient.full_name,
+                "patient_phone": s.consulta.patient.phone or "",
+                "data_retorno": s.data_retorno.isoformat(),
+                "doctor": s.consulta.doctor.get_full_name() if s.consulta.doctor_id else "",
+            }
+            for s in qs
+        ]
+
+    @staticmethod
     def get_reception_summary() -> dict:
         now = timezone.now()
         today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -241,6 +275,7 @@ class DashboardService:
                 "attended_today": completed_today,
                 "active_emergencies": emergencies,
             },
+            "retornos": DashboardService._retornos_por_marcar(),
             "queue_preview": recent_queue,
             "recent_reception_activity": [
                 {

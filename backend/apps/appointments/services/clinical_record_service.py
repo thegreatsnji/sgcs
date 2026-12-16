@@ -514,14 +514,14 @@ class ClinicalRecordService:
 
         diagnostico = Diagnostico.objects.create(
             consulta=appointment,
-            codigo_cid10=data["codigo_cid10"],
+            codigo_cid10=data.get("codigo_cid10", ""),
             descricao=data["descricao"],
             tipo=data.get("tipo", "PRINCIPAL"),
             registado_por=user,
         )
 
         if diagnostico.tipo == "PRINCIPAL" and not appointment.diagnosis:
-            appointment.diagnosis = f"{diagnostico.codigo_cid10} — {diagnostico.descricao}"
+            appointment.diagnosis = str(diagnostico)
             appointment.save(update_fields=["diagnosis", "updated_at"])
 
         ClinicalRecordService._log(
@@ -529,7 +529,7 @@ class ClinicalRecordService:
             user,
             request,
             appointment,
-            f"Diagnóstico {diagnostico.codigo_cid10} adicionado.",
+            f"Diagnóstico {diagnostico.codigo_cid10 or 'sem código'} adicionado.",
             metadata={"diagnostico_id": diagnostico.pk},
         )
         return diagnostico

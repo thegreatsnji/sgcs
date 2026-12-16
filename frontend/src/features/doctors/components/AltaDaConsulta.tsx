@@ -7,7 +7,7 @@ import { getApiErrorMessage } from "@/utils/api-error";
 import { formatDisplayDateTime } from "@/utils/date";
 
 /** Alta médica dentro da consulta. Há uma por consulta: guardar de novo actualiza-a. */
-export function AltaDaConsulta({ consultaId }: { consultaId: number }) {
+export function AltaDaConsulta({ consultaId, onSaved }: { consultaId: number; onSaved?: () => void }) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const queryKey = ["doctor-discharge", consultaId];
@@ -19,6 +19,7 @@ export function AltaDaConsulta({ consultaId }: { consultaId: number }) {
     mutationFn: doctorsService.createDischarge,
     onSuccess: () => {
       showToast("Alta médica guardada.", "success");
+      onSaved?.();
       void queryClient.invalidateQueries({ queryKey });
     },
     onError: (e) => showToast(getApiErrorMessage(e), "error"),

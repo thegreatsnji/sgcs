@@ -112,7 +112,7 @@ export function PatientFormPage() {
       document_type: "",
       document_number: "",
       birth_date: "",
-      gender: "M",
+      gender: "" as PatientGender, // obrigatório escolher: nunca assumir
       phone: "",
       address_street: "",
       blood_type: "",
@@ -155,6 +155,11 @@ export function PatientFormPage() {
       showToast(isEdit ? "Paciente atualizado com sucesso." : "Paciente registado com sucesso.", "success");
       void queryClient.invalidateQueries({ queryKey: ["patients"] });
       void queryClient.invalidateQueries({ queryKey: ["patient", String(saved.id)] });
+      if (!isEdit && returnTo?.startsWith("/reception/atendimento")) {
+        // Registo feito durante o atendimento: seguir logo para a triagem deste utente.
+        navigate(`/reception/atendimento?passo=2&paciente=${saved.id}`);
+        return;
+      }
       navigate(returnTo && returnTo.startsWith("/") ? returnTo : `/patients/${saved.id}`);
     },
     onError: (error) => showToast(getApiErrorMessage(error), "error"),
@@ -226,10 +231,13 @@ export function PatientFormPage() {
             </div>
             <SelectField
               label="Género"
-              options={(Object.entries(PATIENT_GENDER_LABELS) as [PatientGender, string][]).map(([value, label]) => ({
-                value,
-                label,
-              }))}
+              options={[
+                { value: "", label: "Selecionar" },
+                ...(Object.entries(PATIENT_GENDER_LABELS) as [PatientGender, string][]).map(([value, label]) => ({
+                  value,
+                  label,
+                })),
+              ]}
               error={errors.gender?.message}
               {...register("gender")}
             />

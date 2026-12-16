@@ -46,6 +46,9 @@ def test_recibo_traz_dados_da_clinica_medico_hora_e_referencia(receptionist_user
     assert ctx["pagamento"]["referencia"] == "TX9"
     assert ctx["recibo"]["data_emissao"]["hora"] == f"{timezone.localtime(recibo.emitido_em):%H:%M}"
 
+    # Pagamento antes da consulta (fatura sem consulta): médico do dia, só se houver um.
     fatura.consulta = None
     fatura.save()
+    assert build_receipt_print_context(recibo)["medico"]["nome"] == doctor_user.get_full_name()
+    Appointment.objects.filter(pk=consulta.pk).update(status="CANCELADA")
     assert build_receipt_print_context(recibo)["medico"]["nome"] == ""

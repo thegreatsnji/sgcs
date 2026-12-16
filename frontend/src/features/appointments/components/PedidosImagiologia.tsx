@@ -14,7 +14,7 @@ export function PedidosImagiologia({ pedidos, disabled, onAdd, isPending }: Pedi
     <div className="space-y-4">
       <Card title="Pedidos de imagiologia">
         <p className="mb-3 text-sm text-slate-500">
-          Pedidos preparados para integração futura com o módulo de imagiologia.
+          O pedido fica registado na consulta. Avise a Receção, que ainda não o recebe automaticamente.
         </p>
         <Table<ExamOrder>
           data={pedidos}
@@ -58,7 +58,7 @@ export function PedidosImagiologia({ pedidos, disabled, onAdd, isPending }: Pedi
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-slate-700">Prioridade</label>
-              <select name="prioridade" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+              <select name="prioridade" defaultValue="NORMAL" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 {Object.entries(PRIORITY_LABELS).map(([v, l]) => (
                   <option key={v} value={v}>{l}</option>
                 ))}

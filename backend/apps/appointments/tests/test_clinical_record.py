@@ -176,6 +176,16 @@ class TestPCEAPI:
         assert response.status_code == 201
         assert AuditLog.objects.filter(action=AuditAction.DIAGNOSTICO_ADICIONADO).exists()
 
+    def test_post_diagnostico_sem_codigo(self, api_client, receptionist_user, doctor_user, patient):
+        appointment = _start_consultation(receptionist_user, doctor_user, patient)
+        self._auth_doctor(api_client, doctor_user)
+        response = api_client.post(
+            f"/api/v1/appointments/{appointment.pk}/diagnoses/", {"descricao": "Cefaleia"}, format="json"
+        )
+        assert response.status_code == 201
+        appointment.refresh_from_db()
+        assert appointment.diagnosis == "Cefaleia"
+
     def test_post_laboratorio(self, api_client, receptionist_user, doctor_user, patient):
         appointment = _start_consultation(receptionist_user, doctor_user, patient)
         self._auth_doctor(api_client, doctor_user)

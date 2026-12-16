@@ -74,7 +74,9 @@ export function ReceiptDetailPage() {
         {retorno ? (
           <Link to={decodeURIComponent(retorno)}>
             <Button type="button" variant="primary">
-              Continuar: notificar médico →
+              {decodeURIComponent(retorno).startsWith("/reception/atendimento")
+                ? "Continuar: escolher médico →"
+                : "Continuar →"}
             </Button>
           </Link>
         ) : (

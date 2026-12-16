@@ -1,21 +1,32 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 
 import {
   ActionLink,
+  ActionNotice,
   DashboardHeader,
   DashboardPage,
   GridSkeleton,
   MetricGrid,
   Panel,
+  TextLink,
 } from "@/components/dashboards/DashboardKit";
 import { UI_COPY } from "@/constants/uiCopy";
 import { ErrorState } from "@/design-system";
 import { ReceptionFinancialSummary } from "@/features/reception/components/ReceptionFinancialSummary";
 import { ReceptionQueueNowCard } from "@/features/reception/components/ReceptionQueueNowCard";
+import { receptionService } from "@/services/reception";
 import { useReceptionDashboard } from "@/features/reception/hooks/useReceptionDashboard";
 
 export function ReceptionRoleDashboardPage() {
   const { data, isError, refetch, dataUpdatedAt } = useReceptionDashboard();
+  const { data: exames } = useQuery({
+    queryKey: ["pending-clinical-lab-orders", "AGUARDA_REGULARIZACAO"],
+    queryFn: () => receptionService.getPendingClinicalLabOrders({ estado_faturacao: "AGUARDA_REGULARIZACAO" }),
+    refetchInterval: 30_000,
+  });
+  const examesPorCobrar = exames?.length ?? 0;
+  const retornos = data?.retornos ?? [];
   const copy = UI_COPY.reception;
   const emergencies = data?.cards.active_emergencies ?? 0;
 
@@ -49,6 +60,14 @@ export function ReceptionRoleDashboardPage() {
         </div>
       )}
 
+      {examesPorCobrar > 0 && (
+        <ActionNotice to="/reception/lab-orders" action="Cobrar exames">
+          {examesPorCobrar === 1
+            ? "1 exame pedido pelo médico espera pagamento."
+            : `${examesPorCobrar} exames pedidos pelo médico esperam pagamento.`}
+        </ActionNotice>
+      )}
+
       {isError && !data ? (
         <ErrorState message={UI_COPY.states.loadErrorReception} onRetry={() => void refetch()} />
       ) : (
@@ -72,6 +91,32 @@ export function ReceptionRoleDashboardPage() {
       )}
 
       {data ? <ReceptionQueueNowCard entries={data.queue_preview} /> : null}
+
+      {retornos.length > 0 && (
+        <Panel
+          title="Retornos pedidos pelo médico"
+          description="Próximos 7 dias e atrasados, ainda sem consulta marcada. Ligue ao utente e marque."
+        >
+          <ul className="divide-y divide-border">
+            {retornos.map((r) => (
+              <li
+                key={`${r.patient_id}-${r.data_retorno}`}
+                className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3"
+              >
+                <div>
+                  <p className="text-sm font-medium text-text">{r.patient_name}</p>
+                  <p className="mt-0.5 text-xs text-text-muted tabular-nums">
+                    {r.data_retorno.split("-").reverse().join("/")}
+                    {r.patient_phone ? ` · ${r.patient_phone}` : ""}
+                    {r.doctor ? ` · ${r.doctor}` : ""}
+                  </p>
+                </div>
+                <TextLink to={`/appointments/new?paciente=${r.patient_id}`}>Marcar consulta</TextLink>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
 
       <ReceptionFinancialSummary />
     </DashboardPage>

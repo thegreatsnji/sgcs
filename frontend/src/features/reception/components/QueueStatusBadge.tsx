@@ -17,7 +17,7 @@ const STATUS_STYLE: Record<
 export const QUEUE_OPERATIONAL_LABELS: Record<string, string> = {
   WAITING: "Aguardando",
   CALLED: "Chamado",
-  IN_SERVICE: "Na consulta",
+  IN_SERVICE: "Encaminhado",
   COMPLETED: "Concluído",
   CANCELLED: "Cancelado",
 };

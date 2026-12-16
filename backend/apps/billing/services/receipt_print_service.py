@@ -6,6 +6,8 @@ from decimal import Decimal
 
 from django.utils import timezone
 
+from apps.appointments.constants import AppointmentStatus
+from apps.appointments.models import Appointment
 from apps.billing.constants import MetodoPagamento, PagamentoEstado
 from apps.billing.models import Pagamento, Recibo
 from apps.settings.models import ConfiguracaoFaturacao
@@ -33,6 +35,20 @@ def _data_emissao_parts(dt) -> dict[str, str]:
 def _extenso_fcfa_simples(valor: Decimal) -> str:
     inteiro = int(valor)
     return f"{inteiro:,} francos CFA".replace(",", " ")
+
+
+def _medico_do_dia(pagamento: Pagamento):
+    """Médico da consulta do utente no dia do pagamento (None se não houver, ou se houver mais de um)."""
+    dia = timezone.localdate(pagamento.data_pagamento or pagamento.created_at)
+    consultas = (
+        Appointment.objects.filter(
+            patient_id=pagamento.fatura.paciente_id, consultation_date=dia, doctor__isnull=False
+        )
+        .exclude(status__in=[AppointmentStatus.CANCELADA, AppointmentStatus.FALTA])
+        .select_related("doctor")
+    )
+    medicos = {c.doctor_id: c.doctor for c in consultas}
+    return next(iter(medicos.values())) if len(medicos) == 1 else None
 
 
 def build_receipt_print_context(recibo: Recibo) -> dict:
@@ -79,7 +95,7 @@ def build_receipt_print_context(recibo: Recibo) -> dict:
     if pagamento.recebido_por:
         exator_nome = pagamento.recebido_por.get_full_name() or pagamento.recebido_por.email
 
-    medico = fatura.consulta.doctor if fatura.consulta_id else None
+    medico = fatura.consulta.doctor if fatura.consulta_id else _medico_do_dia(pagamento)
 
     metodo_label = dict(MetodoPagamento.choices).get(
         pagamento.metodo_pagamento, pagamento.metodo_pagamento

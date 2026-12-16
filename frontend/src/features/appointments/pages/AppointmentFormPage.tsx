@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { Button, Card, useToast } from "@/design-system";
 import { PRIORITY_LABELS } from "@/constants/appointments";
@@ -12,17 +12,26 @@ import {
   type AppointmentFormValues,
 } from "@/features/appointments/schemas/appointmentSchema";
 import { appointmentsService } from "@/services/appointments";
+import { patientsService } from "@/services/patients";
 import { getApiErrorMessage } from "@/utils/api-error";
 import { useState } from "react";
 
 export function AppointmentFormPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const [patientId, setPatientId] = useState<number | null>(null);
+  const [searchParams] = useSearchParams();
+  /** Utente já escolhido noutra página (ex.: retornos no painel da Receção). */
+  const presetId = Number(searchParams.get("paciente")) || null;
+  const [patientId, setPatientId] = useState<number | null>(presetId);
+  const { data: preset } = useQuery({
+    queryKey: ["patient", presetId],
+    queryFn: () => patientsService.get(presetId!),
+    enabled: presetId != null,
+  });
 
   const { register, handleSubmit, setValue, formState: { errors } } = useForm<AppointmentFormValues>({
     resolver: zodResolver(appointmentFormSchema),
-    defaultValues: { duration_minutes: 30, priority: "NORMAL" },
+    defaultValues: { duration_minutes: 30, priority: "NORMAL", ...(presetId ? { patient_id: presetId } : {}) },
   });
 
   const mutation = useMutation({
@@ -58,6 +67,11 @@ export function AppointmentFormPage() {
           >
             <div>
               <label className="mb-1 block text-sm font-medium text-slate-700">Paciente</label>
+              {preset && patientId === preset.id ? (
+                <p className="mb-2 text-sm font-medium text-text">
+                  {preset.full_name} · {preset.patient_number}
+                </p>
+              ) : null}
               <PatientSearchSelect
                 value={patientId}
                 onChange={(id) => {

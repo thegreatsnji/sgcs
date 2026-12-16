@@ -163,6 +163,13 @@ export interface ReceptionDashboardData {
     attended_today: number;
     active_emergencies: number;
   };
+  retornos: Array<{
+    patient_id: number;
+    patient_name: string;
+    patient_phone: string;
+    data_retorno: string;
+    doctor: string;
+  }>;
   queue_preview: Array<{
     id: number;
     position: number;
