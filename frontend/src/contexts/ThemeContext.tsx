@@ -22,6 +22,24 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("sgcs-theme", theme);
   }, [theme]);
 
+  // Papel é sempre claro: imprimir em modo escuro saía com fundo escuro e texto ilegível.
+  useEffect(() => {
+    if (theme !== "dark") return;
+    const root = document.documentElement;
+    const apply = (dark: boolean) => {
+      root.classList.toggle("dark", dark);
+      root.style.colorScheme = dark ? "dark" : "light";
+    };
+    const onBeforePrint = () => apply(false);
+    const onAfterPrint = () => apply(true);
+    window.addEventListener("beforeprint", onBeforePrint);
+    window.addEventListener("afterprint", onAfterPrint);
+    return () => {
+      window.removeEventListener("beforeprint", onBeforePrint);
+      window.removeEventListener("afterprint", onAfterPrint);
+    };
+  }, [theme]);
+
   return (
     <ThemeContext.Provider
       value={{

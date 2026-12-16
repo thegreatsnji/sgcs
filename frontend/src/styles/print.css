@@ -4,6 +4,13 @@
     size: A4;
   }
 
+  /* Sem transições: a mudança para cores claras ao imprimir tem de ser imediata. */
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+
   body {
     background: #fff !important;
     color: #0f172a !important;
