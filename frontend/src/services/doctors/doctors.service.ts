@@ -1,6 +1,14 @@
 import { api } from "@/services/api/client";
 import type { ApiEnvelope, PaginatedResponse } from "@/types/api";
-import type { AltaMedica, EvolucaoClinica, HistoricoTerapeutico, Prescricao, Tratamento } from "@/types/doctors";
+import type {
+  AltaImpressa,
+  AltaMedica,
+  EvolucaoClinica,
+  HistoricoTerapeutico,
+  Prescricao,
+  PrescricaoImpressa,
+  Tratamento,
+} from "@/types/doctors";
 import { unwrapApiData } from "@/utils/api-response";
 
 async function getPaginated<T>(url: string, params?: object) {
@@ -16,6 +24,14 @@ export const doctorsService = {
   },
   approvePrescription: async (id: number) => {
     const { data } = await api.post<ApiEnvelope<Prescricao>>(`/prescriptions/${id}/approve/`);
+    return unwrapApiData(data);
+  },
+  getPrescriptionPrint: async (id: number) => {
+    const { data } = await api.get<ApiEnvelope<PrescricaoImpressa>>(`/prescriptions/${id}/imprimir/`);
+    return unwrapApiData(data);
+  },
+  getDischargePrint: async (id: number) => {
+    const { data } = await api.get<ApiEnvelope<AltaImpressa>>(`/discharges/${id}/imprimir/`);
     return unwrapApiData(data);
   },
   listTreatments: () => getPaginated<Tratamento>("/treatments/"),

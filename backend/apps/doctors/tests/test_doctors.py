@@ -340,3 +340,54 @@ class TestAltaEPrescricoesNaConsulta:
         api_client.force_authenticate(user=doctor_user)
         lista = api_client.get("/api/v1/prescriptions/", {"consulta": outra.pk}).data["data"]
         assert [p["consulta"] for p in lista["results"]] == [outra.pk]
+
+
+@pytest.mark.django_db
+class TestImprimir:
+    def test_receita_so_depois_de_aprovada(
+        self, api_client, doctor_user, receptionist_user, patient_doctor, consulta_doctor, seed_rbac
+    ):
+        patient_doctor.allergies.create(allergen="Penicilina")
+        patient_doctor.allergies.create(allergen="Antiga", is_active=False)
+        prescricao = PrescriptionService.criar_prescricao(
+            consulta_id=consulta_doctor.pk,
+            medico=doctor_user,
+            data={"medicamentos": [
+                {"nome": "Paracetamol", "dosagem": "500 mg", "frequencia": "3x por dia", "duracao": "5 dias"}
+            ]},
+        )
+        url = f"/api/v1/prescriptions/{prescricao.pk}/imprimir/"
+        api_client.force_authenticate(user=doctor_user)
+        assert api_client.get(url).status_code == 400
+
+        PrescriptionService.aprovar_prescricao(prescricao.pk, doctor_user)
+        r = api_client.get(url)
+        assert r.status_code == 200
+        dados = r.data["data"]
+        assert dados["medico"]["nome"] == doctor_user.get_full_name()
+        assert dados["paciente"]["nome"] == patient_doctor.full_name
+        assert dados["alergias"] == ["Penicilina"]
+        assert dados["medicamentos"][0]["nome"] == "Paracetamol"
+
+        api_client.force_authenticate(user=receptionist_user)
+        assert api_client.get(url).status_code == 403
+
+    def test_alta_traz_so_medicamentos_aprovados(self, api_client, doctor_user, consulta_doctor, seed_rbac):
+        med = {"dosagem": "1", "frequencia": "1x", "duracao": "1 dia"}
+        aprovada, _rascunho = (
+            PrescriptionService.criar_prescricao(
+                consulta_id=consulta_doctor.pk, medico=doctor_user, data={"medicamentos": [{"nome": n, **med}]}
+            )
+            for n in ("Aprovado", "Rascunho")
+        )
+        PrescriptionService.aprovar_prescricao(aprovada.pk, doctor_user)
+        api_client.force_authenticate(user=doctor_user)
+        alta = api_client.post(
+            "/api/v1/discharges/",
+            {"consulta_id": consulta_doctor.pk, "motivo": "Melhorou", "condicao": "Estável"},
+            format="json",
+        ).data["data"]
+        dados = api_client.get(f"/api/v1/discharges/{alta['id']}/imprimir/").data["data"]
+        assert dados["condicao"] == "Estável"
+        assert [m["nome"] for m in dados["medicamentos"]] == ["Aprovado"]
+        assert dados["data_retorno"] is None

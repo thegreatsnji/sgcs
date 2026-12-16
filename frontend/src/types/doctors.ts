@@ -16,6 +16,7 @@ export interface MedicamentoPrescrito {
   frequencia: string;
   duracao: string;
   posologia?: string;
+  observacoes?: string;
   estado?: string;
 }
 
@@ -41,6 +42,34 @@ export interface AltaMedica {
   restricoes: string;
   created_at: string;
   updated_at: string;
+}
+
+/** Cabeçalho comum dos documentos impressos para o utente. */
+export interface DocumentoClinicoBase {
+  clinica: { nome: string; nif: string; morada: string; telefone: string; email: string };
+  paciente: { nome: string; numero_processo: string; idade: number | null; sexo: string };
+  medico: { nome: string; especialidade: string; numero_profissional: string };
+  consulta_numero: string;
+  data: string;
+}
+
+export interface PrescricaoImpressa extends DocumentoClinicoBase {
+  alergias: string[];
+  medicamentos: MedicamentoPrescrito[];
+  observacoes: string;
+}
+
+export interface AltaImpressa extends DocumentoClinicoBase {
+  data_consulta: string;
+  diagnosticos: string[];
+  medicamentos: MedicamentoPrescrito[];
+  data_retorno: string | null;
+  condicao: string;
+  motivo: string;
+  recomendacoes: string;
+  medicacao: string;
+  seguimento: string;
+  restricoes: string;
 }
 
 export interface Tratamento {

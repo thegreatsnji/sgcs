@@ -11,6 +11,7 @@ from apps.appointments.models import Appointment
 from apps.billing.constants import MetodoPagamento, PagamentoEstado
 from apps.billing.models import Pagamento, Recibo
 from apps.settings.models import ConfiguracaoFaturacao
+from apps.settings.services.print_identity import identidade_clinica
 from apps.settings.services.settings_service import SettingsService
 
 
@@ -111,13 +112,7 @@ def build_receipt_print_context(recibo: Recibo) -> dict:
             "data_emissao": _data_emissao_parts(recibo.emitido_em),
         },
         "clinica": {
-            "nome": perfil.get("nome") or "Clínica SauVida",
-            "nif": perfil.get("nif") or "",
-            "morada": ", ".join(v for v in (perfil.get("morada"), perfil.get("cidade")) if v),
-            "telefone": " / ".join(
-                dict.fromkeys(v for v in (perfil.get("telefone"), perfil.get("telemovel")) if v)
-            ),
-            "email": perfil.get("email") or "",
+            **identidade_clinica(),
             "mensagem_rodape": perfil.get("mensagem_rodape") or config.texto_rodape_recibo,
             "mostrar_ministerio": config.mostrar_ministerio_saude_recibo,
             "republica": "República da Guiné-Bissau",

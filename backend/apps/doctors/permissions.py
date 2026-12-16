@@ -10,6 +10,7 @@ PRESCRIPTION_MAP = {
     "approve": "doctors.prescription",
     "finish": "doctors.prescription",
     "history": "doctors.prescription",
+    "imprimir": "doctors.prescription",
 }
 
 TREATMENT_MAP = {
@@ -32,6 +33,7 @@ DISCHARGE_MAP = {
     "retrieve": "doctors.discharge",
     "create": "doctors.discharge",
     "partial_update": "doctors.discharge",
+    "imprimir": "doctors.discharge",
 }
 
 FOLLOWUP_MAP = {

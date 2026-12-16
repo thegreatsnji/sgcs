@@ -81,8 +81,10 @@ import {
   MedicoProfilesPage,
   ClinicalEvolutionPage,
   DischargePage,
+  DischargePrintPage,
   DoctorDashboardPage,
   HistoryPage,
+  PrescriptionPrintPage,
   PrescriptionsPage,
   TreatmentsPage,
   EmailHistoryPage,
@@ -316,7 +318,12 @@ export const router = createBrowserRouter([
               { path: "doctor/evolution", element: <ClinicalEvolutionPage /> },
               { path: "doctor/history", element: <HistoryPage /> },
               { path: "doctor/discharge", element: <DischargePage /> },
+              { path: "prescriptions/:id/print", element: <PrescriptionPrintPage /> },
             ],
+          },
+          {
+            element: <PermissionRoute permission="doctors.discharge" fallback="/" />,
+            children: [{ path: "discharges/:id/print", element: <DischargePrintPage /> }],
           },
           {
             element: <PermissionRoute permission="notifications.view" fallback="/" />,

@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { Link } from "react-router-dom";
+
 import { Card, ErrorState, LoadingState, useToast } from "@/design-system";
 import { AltaForm } from "@/features/doctors/components/AltaForm";
 import { doctorsService } from "@/services/doctors";
@@ -40,6 +42,15 @@ export function AltaDaConsulta({ consultaId, onSaved }: { consultaId: number; on
         onSubmit={(v) => mutation.mutate(v)}
         isPending={mutation.isPending}
       />
+      {data ? (
+        <Link
+          to={`/discharges/${data.id}/print`}
+          target="_blank"
+          className="mt-3 inline-block rounded-lg border border-border px-4 py-2 text-sm font-medium text-primary-700 hover:bg-surface-muted focus-ring"
+        >
+          Imprimir alta
+        </Link>
+      ) : null}
     </Card>
   );
 }

@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { Link } from "react-router-dom";
+
 import { Badge, Card, ErrorState, LoadingState, useToast } from "@/design-system";
 import { MedicamentosTable } from "@/features/doctors/components/MedicamentosTable";
 import { doctorsService } from "@/services/doctors";
@@ -50,6 +52,17 @@ export function PrescricoesDaConsulta({ consultaId }: { consultaId: number }) {
                 estadoPrescricao={p.estado}
                 onApprove={approve.isPending ? undefined : (id) => approve.mutate(id)}
               />
+              {p.estado === "RASCUNHO" ? (
+                <p className="mt-2 text-xs text-text-muted">Aprove a prescrição para a poder imprimir.</p>
+              ) : p.estado !== "CANCELADA" && p.medicamentos.length > 0 ? (
+                <Link
+                  to={`/prescriptions/${p.id}/print`}
+                  target="_blank"
+                  className="mt-3 inline-block rounded-lg border border-border px-4 py-2 text-sm font-medium text-primary-700 hover:bg-surface-muted focus-ring"
+                >
+                  Imprimir receita
+                </Link>
+              ) : null}
               {p.observacoes ? <p className="mt-2 text-sm text-text-muted">{p.observacoes}</p> : null}
             </li>
           ))}

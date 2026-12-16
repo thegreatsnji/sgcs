@@ -87,6 +87,8 @@ export const SystemStatusPage = lazyNamed(() => import("@/features/settings/page
 export const WorkingHoursPage = lazyNamed(() => import("@/features/settings/pages/SettingsPages"), "WorkingHoursPage");
 export const MedicoProfilesPage = lazyNamed(() => import("@/features/settings/pages/MedicoProfilesPage"), "MedicoProfilesPage");
 export const ClinicalEvolutionPage = lazyNamed(() => import("@/features/doctors/pages/ClinicalEvolutionPage"), "ClinicalEvolutionPage");
+export const PrescriptionPrintPage = lazyNamed(() => import("@/features/doctors/pages/ClinicalPrintPages"), "PrescriptionPrintPage");
+export const DischargePrintPage = lazyNamed(() => import("@/features/doctors/pages/ClinicalPrintPages"), "DischargePrintPage");
 export const DischargePage = lazyNamed(() => import("@/features/doctors/pages/DoctorPages"), "DischargePage");
 export const DoctorDashboardPage = lazyNamed(() => import("@/features/doctors/pages/DoctorPages"), "DoctorDashboardPage");
 export const HistoryPage = lazyNamed(() => import("@/features/doctors/pages/DoctorPages"), "HistoryPage");

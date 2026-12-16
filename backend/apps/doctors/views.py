@@ -26,6 +26,7 @@ from apps.doctors.services.clinical_evolution_service import ClinicalEvolutionSe
 from apps.doctors.services.discharge_service import DischargeService
 from apps.doctors.services.followup_service import FollowupService
 from apps.doctors.services.prescription_service import PrescriptionService
+from apps.doctors.services.print_service import dados_alta, dados_prescricao
 from apps.doctors.services.treatment_service import TreatmentService
 from core.pagination import StandardPagination
 from core.responses import error_response, success_response
@@ -107,6 +108,13 @@ class PrescricaoViewSet(DoctorsModelViewSet):
         prescricao = PrescriptionService.concluir_prescricao(int(pk), request.user, request=request)
         return success_response(data=PrescricaoSerializer(prescricao).data, message="Prescrição concluída.")
 
+    @action(detail=True, methods=["get"])
+    def imprimir(self, request, pk=None):
+        try:
+            return success_response(data=dados_prescricao(self.get_object()))
+        except ValueError as exc:
+            return error_response(str(exc), status=status.HTTP_400_BAD_REQUEST)
+
     @action(detail=False, methods=["get"])
     def history(self, request):
         paciente_id = request.query_params.get("paciente_id")
@@ -177,6 +185,10 @@ class AltaViewSet(DoctorsModelViewSet):
     serializer_class = AltaMedicaSerializer
     permission_map = DISCHARGE_MAP
     filterset_fields = ["consulta"]
+
+    @action(detail=True, methods=["get"])
+    def imprimir(self, request, pk=None):
+        return success_response(data=dados_alta(self.get_object()))
 
     def create(self, request, *args, **kwargs):
         consulta_id = request.data.get("consulta_id")
