@@ -91,7 +91,7 @@ class Patient(TimestampMixin, SoftDeleteMixin, models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["document_number"],
-                condition=models.Q(document_number__gt=""),
+                condition=models.Q(document_number__gt="", is_deleted=False),
                 name="patients_patient_unique_document",
             ),
         ]

@@ -103,7 +103,7 @@ class PatientService:
         dependencies = PatientDependencyService.get_blocking_dependencies(patient.pk)
         if dependencies:
             raise ValueError(
-                f"Não é possível eliminar o paciente: dependências ativas ({', '.join(dependencies)})."
+                f"Não é possível eliminar este paciente: {', '.join(dependencies)}."
             )
 
         patient.soft_delete()
@@ -126,6 +126,12 @@ class PatientService:
 
     @staticmethod
     def activate(patient: Patient, user, request=None) -> Patient:
+        if (
+            patient.is_deleted
+            and patient.document_number
+            and Patient.objects.filter(document_number=patient.document_number, is_deleted=False).exists()
+        ):
+            raise ValueError("Já existe outro paciente com este número de documento.")
         patient.restore()
         patient.updated_by = user
         patient.save(update_fields=["updated_by", "updated_at"])

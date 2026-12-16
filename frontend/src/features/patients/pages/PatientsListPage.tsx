@@ -37,6 +37,7 @@ export function PatientsListPage() {
   const [isActive, setIsActive] = useState(headerSearch ? "" : "true");
   const [ageGroup, setAgeGroup] = useState<AgeGroup>("");
   const [page, setPage] = useState(1);
+  const [deleteTarget, setDeleteTarget] = useState<PatientListItem | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<PatientListItem | null>(null);
 
   // Nova pesquisa na barra de topo com a lista já aberta: procurar em todos os utentes, sem filtros antigos.
@@ -81,6 +82,16 @@ export function PatientsListPage() {
     onSuccess: () => {
       showToast("Paciente desactivado.", "success");
       setDeactivateTarget(null);
+      refreshPatients();
+    },
+    onError: (error) => showToast(getApiErrorMessage(error), "error"),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => patientsService.remove(id),
+    onSuccess: () => {
+      showToast("Paciente eliminado.", "success");
+      setDeleteTarget(null);
       refreshPatients();
     },
     onError: (error) => showToast(getApiErrorMessage(error), "error"),
@@ -193,7 +204,7 @@ export function PatientsListPage() {
                   <PatientsTable
                     patients={data.results}
                     onDeactivate={setDeactivateTarget}
-                    onActivate={onActivate}
+                    onActivate={onActivate} onDelete={setDeleteTarget}
                   />
                 </div>
                 <ul className="divide-y divide-border md:hidden">
@@ -202,7 +213,7 @@ export function PatientsListPage() {
                       key={patient.id}
                       patient={patient}
                       onDeactivate={setDeactivateTarget}
-                      onActivate={onActivate}
+                      onActivate={onActivate} onDelete={setDeleteTarget}
                     />
                   ))}
                 </ul>
@@ -227,6 +238,16 @@ export function PatientsListPage() {
         confirmDisabled={deactivateMutation.isPending}
         onConfirm={() => deactivateTarget && deactivateMutation.mutate(deactivateTarget.id)}
         onClose={() => setDeactivateTarget(null)}
+      />
+      <Modal
+        open={Boolean(deleteTarget)}
+        title="Eliminar paciente"
+        description={`Eliminar ${deleteTarget?.full_name} (${deleteTarget?.patient_number})? A ficha e todo o histórico deixam de aparecer no sistema. Use só para fichas repetidas ou criadas por engano; nos outros casos, desactive.`}
+        confirmLabel={deleteMutation.isPending ? "A eliminar…" : "Eliminar"}
+        confirmVariant="danger"
+        confirmDisabled={deleteMutation.isPending}
+        onConfirm={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
+        onClose={() => setDeleteTarget(null)}
       />
     </DashboardPage>
   );

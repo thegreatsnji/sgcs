@@ -13,9 +13,10 @@ interface PatientsTableProps {
   patients: PatientListItem[];
   onDeactivate: (patient: PatientListItem) => void;
   onActivate: (id: number) => void;
+  onDelete: (patient: PatientListItem) => void;
 }
 
-function PatientsTableComponent({ patients, onDeactivate, onActivate }: PatientsTableProps) {
+function PatientsTableComponent({ patients, onDeactivate, onActivate, onDelete }: PatientsTableProps) {
   return (
     <Table<PatientListItem>
       flush
@@ -75,7 +76,7 @@ function PatientsTableComponent({ patients, onDeactivate, onActivate }: Patients
           key: "actions",
           header: "Acções",
           render: (patient) => (
-            <PatientRowActions patient={patient} onDeactivate={onDeactivate} onActivate={onActivate} />
+            <PatientRowActions patient={patient} onDeactivate={onDeactivate} onActivate={onActivate} onDelete={onDelete} />
           ),
         },
       ]}

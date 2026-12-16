@@ -11,9 +11,10 @@ interface PatientMobileCardProps {
   patient: PatientListItem;
   onDeactivate: (patient: PatientListItem) => void;
   onActivate: (id: number) => void;
+  onDelete: (patient: PatientListItem) => void;
 }
 
-function PatientMobileCardComponent({ patient, onDeactivate, onActivate }: PatientMobileCardProps) {
+function PatientMobileCardComponent({ patient, onDeactivate, onActivate, onDelete }: PatientMobileCardProps) {
   const age = getPatientAge(patient.birth_date);
   const details = [
     age !== null ? `${age} anos` : null,
@@ -38,7 +39,7 @@ function PatientMobileCardComponent({ patient, onDeactivate, onActivate }: Patie
           <p className="mt-1 text-sm text-text-muted tabular-nums">{details.join(" · ")}</p>
         ) : null}
       </div>
-      <PatientRowActions patient={patient} onDeactivate={onDeactivate} onActivate={onActivate} />
+      <PatientRowActions patient={patient} onDeactivate={onDeactivate} onActivate={onActivate} onDelete={onDelete} />
     </li>
   );
 }

@@ -8,15 +8,16 @@ import type { PatientListItem } from "@/types/patient";
 
 const ITEM = "block w-full px-4 py-2.5 text-left text-sm hover:bg-surface-muted focus-visible:bg-surface-muted";
 /** Altura do menu com todas as opções; serve para decidir se abre para cima. */
-const MENU_HEIGHT = 190;
+const MENU_HEIGHT = 230;
 
 interface PatientRowActionsProps {
   patient: PatientListItem;
   onDeactivate: (patient: PatientListItem) => void;
   onActivate: (id: number) => void;
+  onDelete: (patient: PatientListItem) => void;
 }
 
-function PatientRowActionsComponent({ patient, onDeactivate, onActivate }: PatientRowActionsProps) {
+function PatientRowActionsComponent({ patient, onDeactivate, onActivate, onDelete }: PatientRowActionsProps) {
   const { hasPermission } = usePermissions();
   const { user } = useAuth();
   const [position, setPosition] = useState<CSSProperties | null>(null);
@@ -104,7 +105,7 @@ function PatientRowActionsComponent({ patient, onDeactivate, onActivate }: Patie
                 <button
                   type="button"
                   role="menuitem"
-                  className={`${ITEM} border-t border-border text-red-700 dark:text-red-400`}
+                  className={`${ITEM} border-t border-border`}
                   onClick={() => {
                     close();
                     onDeactivate(patient);
@@ -124,6 +125,19 @@ function PatientRowActionsComponent({ patient, onDeactivate, onActivate }: Patie
                   }}
                 >
                   Activar
+                </button>
+              ) : null}
+              {hasPermission("patients.delete") ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={`${ITEM} text-red-700 dark:text-red-400`}
+                  onClick={() => {
+                    close();
+                    onDelete(patient);
+                  }}
+                >
+                  Eliminar
                 </button>
               ) : null}
             </div>,

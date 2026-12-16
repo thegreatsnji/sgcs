@@ -163,6 +163,7 @@ class PatientViewSet(PatientPermissionMixin, viewsets.ModelViewSet):
 
     @extend_schema(request=None, responses={200: dict}, tags=["Pacientes"])
     @action(detail=True, methods=["post"])
+    @handle_value_error
     def activate(self, request, pk=None):
         instance = self.get_object()
         PatientService.activate(instance, request.user, request)
