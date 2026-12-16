@@ -26,7 +26,7 @@ export function AuthLayout() {
             width={200}
             height={140}
           />
-          <p className="mt-3 text-[10px] font-bold tracking-[0.18em] auth-roomy:mt-4 auth-roomy:tracking-[0.22em] text-slate-400 uppercase">
+          <p className="mt-3 text-[10px] font-bold tracking-[0.18em] auth-roomy:mt-4 auth-roomy:tracking-[0.22em] text-slate-600 uppercase">
             SGCS 2026 • Sistema Clínico
           </p>
           <p className="mx-auto mt-3 hidden max-w-xs text-sm auth-split:block [@media(min-height:45rem)]:block leading-relaxed text-slate-500 italic">
@@ -43,11 +43,11 @@ export function AuthLayout() {
 
         {/* Card footer */}
         <footer className="border-t border-slate-100 bg-slate-50/80 px-5 py-3 text-center auth-roomy:px-10 auth-roomy:py-5">
-          <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
+          <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-600">
             <IconLock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
             Acesso reservado à equipa SauVida
           </p>
-          <p className="mt-2 hidden text-[11px] text-slate-400 auth-roomy:block [@media(min-height:45rem)]:block">
+          <p className="mt-2 hidden text-[11px] text-slate-600 auth-roomy:block [@media(min-height:45rem)]:block">
             © 2026 SauVida. Todos os direitos reservados.
           </p>
         </footer>

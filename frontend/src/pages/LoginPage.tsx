@@ -92,7 +92,7 @@ export function LoginPage() {
         <div>
           <label
             htmlFor="email"
-            className="mb-1.5 block text-[11px] auth-roomy:mb-2 font-bold tracking-[0.12em] text-slate-400 uppercase"
+            className="mb-1.5 block text-[11px] auth-roomy:mb-2 font-bold tracking-[0.12em] text-slate-600 uppercase"
           >
             E-mail
           </label>
@@ -122,7 +122,7 @@ export function LoginPage() {
           <div className="mb-1.5 flex items-center justify-between gap-3 auth-roomy:mb-2">
             <label
               htmlFor="password"
-              className="text-[11px] font-bold tracking-[0.12em] text-slate-400 uppercase"
+              className="text-[11px] font-bold tracking-[0.12em] text-slate-600 uppercase"
             >
               Palavra-passe
             </label>
