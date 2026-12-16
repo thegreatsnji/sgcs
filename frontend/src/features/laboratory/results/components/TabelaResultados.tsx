@@ -41,7 +41,7 @@ function TabelaResultadosComponent({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 bg-white">
+          <tbody className="divide-y divide-slate-100 bg-surface">
             {resultados.map((row) => (
               <tr key={row.id} className="transition hover:bg-slate-50/80">
                 <td className="px-4 py-3.5 pl-6">

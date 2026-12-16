@@ -12,7 +12,7 @@ export function AppointmentSubNav() {
 
   return (
     <nav
-      className="flex flex-wrap items-center gap-1 rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-sm"
+      className="flex flex-wrap items-center gap-1 rounded-2xl border border-slate-200/80 bg-surface p-1.5 shadow-sm"
       aria-label="Navegação de consultas"
     >
       {links.map((link) => {

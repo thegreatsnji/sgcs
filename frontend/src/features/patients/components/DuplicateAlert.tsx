@@ -20,7 +20,7 @@ export function DuplicateAlert({ matches }: DuplicateAlertProps) {
         {matches.map((match) => (
           <li
             key={match.id}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-white/70 px-3 py-2 text-sm"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface/70 px-3 py-2 text-sm"
           >
             <span>
               {match.full_name} · {match.patient_number} · {match.birth_date}

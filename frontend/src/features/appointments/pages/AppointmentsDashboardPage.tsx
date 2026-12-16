@@ -92,7 +92,7 @@ export function AppointmentsDashboardPage() {
       </div>
 
       {data.proxima_consulta && (
-        <Card className="border-primary-200 bg-gradient-to-r from-primary-50/50 to-white">
+        <Card className="border-primary-200 bg-gradient-to-r from-primary-50/50 to-surface">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="text-xs font-semibold tracking-wide text-primary-600 uppercase">Próxima consulta</p>

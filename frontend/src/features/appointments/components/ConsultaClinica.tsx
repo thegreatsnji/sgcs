@@ -181,7 +181,7 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
           <ConsultationPatientHeader paciente={data.paciente} consulta={data.consulta} />
 
           <nav
-            className="flex gap-1 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-sm"
+            className="flex gap-1 overflow-x-auto rounded-2xl border border-slate-200/80 bg-surface p-1.5 shadow-sm"
             aria-label="Secções do prontuário"
           >
             {EHR_TABS.map((t) => (
@@ -321,7 +321,7 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
       </div>
 
       {editavel && (
-        <div className="fixed right-0 bottom-0 left-0 z-40 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-md lg:left-64">
+        <div className="fixed right-0 bottom-0 left-0 z-40 border-t border-slate-200 bg-surface/95 px-4 py-3 backdrop-blur-md lg:left-64">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
             <AutoSaveIndicator isSaving={isSaving} lastSaved={lastSaved} />
             <div className="flex gap-2">

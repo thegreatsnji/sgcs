@@ -2,7 +2,7 @@
 @import "tailwindcss";
 
 /* Class-based dark mode (ThemeContext toggles .dark on <html>) */
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.force-light, .print-document, .receipt-print-surface, .force-light *, .print-document *, .receipt-print-surface *)));
 
 /* Login: duas colunas em ecrãs largos e em telemóveis na horizontal */
 @custom-variant auth-split {
@@ -56,6 +56,17 @@
 
 .dark {
   color-scheme: dark;
+  /* Escala de cinzentos invertida: text-slate-900 passa a claro, bg-slate-50 a escuro, etc. */
+  --color-slate-50: #18233a;
+  --color-slate-100: #1e293b;
+  --color-slate-200: #334155;
+  --color-slate-300: #475569;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #94a3b8;
+  --color-slate-600: #cbd5e1;
+  --color-slate-700: #cbd5e1;
+  --color-slate-800: #e2e8f0;
+  --color-slate-900: #f1f5f9;
   --color-primary-50: #172554;
   --color-primary-100: #1e3a8a;
   --color-primary-200: #1e40af;
@@ -68,6 +79,89 @@
   --color-text-muted: #94a3b8;
   --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.35), 0 8px 24px -4px rgb(0 0 0 / 0.45);
   --shadow-card-hover: 0 4px 6px -1px rgb(0 0 0 / 0.4), 0 16px 32px -8px rgb(37 99 235 / 0.25);
+}
+
+/* Sempre claros, mesmo em modo escuro: ecrã de login e documentos para imprimir. */
+.dark :is(.force-light, .print-document, .receipt-print-surface) {
+  color-scheme: light;
+  color: #0f172a;
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  --color-primary-50: #eff6ff;
+  --color-primary-100: #dbeafe;
+  --color-primary-200: #bfdbfe;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8fafc;
+  --color-surface-elevated: #ffffff;
+  --color-border: #e2e8f0;
+  --color-border-subtle: #f1f5f9;
+  --color-text: #0f172a;
+  --color-text-muted: #64748b;
+}
+
+/* Modo escuro: avisos e etiquetas coloridas. Muda só a variável da cor no próprio elemento,
+   por isso as classes dark:* explícitas continuam a mandar. */
+@layer base {
+  .dark [class*="bg-red-50"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-red-50: color-mix(in oklab, var(--color-red-950) 55%, var(--color-surface)); }
+  .dark [class*="bg-red-100"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-red-100: var(--color-red-950); }
+  .dark [class*="text-red-600"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-red-600: var(--color-red-400); }
+  .dark [class*="text-red-700"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-red-700: var(--color-red-300); }
+  .dark [class*="text-red-800"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-red-800: var(--color-red-300); }
+  .dark [class*="text-red-900"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-red-900: var(--color-red-300); }
+  .dark [class*="bg-amber-50"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-amber-50: color-mix(in oklab, var(--color-amber-950) 55%, var(--color-surface)); }
+  .dark [class*="bg-amber-100"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-amber-100: var(--color-amber-950); }
+  .dark [class*="text-amber-600"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-amber-600: var(--color-amber-400); }
+  .dark [class*="text-amber-700"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-amber-700: var(--color-amber-300); }
+  .dark [class*="text-amber-800"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-amber-800: var(--color-amber-300); }
+  .dark [class*="text-amber-900"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-amber-900: var(--color-amber-300); }
+  .dark [class*="bg-emerald-50"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-emerald-50: color-mix(in oklab, var(--color-emerald-950) 55%, var(--color-surface)); }
+  .dark [class*="bg-emerald-100"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-emerald-100: var(--color-emerald-950); }
+  .dark [class*="text-emerald-600"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-emerald-600: var(--color-emerald-400); }
+  .dark [class*="text-emerald-700"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-emerald-700: var(--color-emerald-300); }
+  .dark [class*="text-emerald-800"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-emerald-800: var(--color-emerald-300); }
+  .dark [class*="text-emerald-900"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-emerald-900: var(--color-emerald-300); }
+  .dark [class*="bg-green-50"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-green-50: color-mix(in oklab, var(--color-green-950) 55%, var(--color-surface)); }
+  .dark [class*="bg-green-100"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-green-100: var(--color-green-950); }
+  .dark [class*="text-green-600"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-green-600: var(--color-green-400); }
+  .dark [class*="text-green-700"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-green-700: var(--color-green-300); }
+  .dark [class*="text-green-800"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-green-800: var(--color-green-300); }
+  .dark [class*="text-green-900"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-green-900: var(--color-green-300); }
+  .dark [class*="bg-sky-50"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-sky-50: color-mix(in oklab, var(--color-sky-950) 55%, var(--color-surface)); }
+  .dark [class*="bg-sky-100"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-sky-100: var(--color-sky-950); }
+  .dark [class*="text-sky-600"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-sky-600: var(--color-sky-400); }
+  .dark [class*="text-sky-700"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-sky-700: var(--color-sky-300); }
+  .dark [class*="text-sky-800"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-sky-800: var(--color-sky-300); }
+  .dark [class*="text-sky-900"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-sky-900: var(--color-sky-300); }
+  .dark [class*="bg-blue-50"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-blue-50: color-mix(in oklab, var(--color-blue-950) 55%, var(--color-surface)); }
+  .dark [class*="bg-blue-100"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-blue-100: var(--color-blue-950); }
+  .dark [class*="text-blue-600"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-blue-600: var(--color-blue-400); }
+  .dark [class*="text-blue-700"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-blue-700: var(--color-blue-300); }
+  .dark [class*="text-blue-800"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-blue-800: var(--color-blue-300); }
+  .dark [class*="text-blue-900"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-blue-900: var(--color-blue-300); }
+  .dark [class*="bg-violet-50"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-violet-50: color-mix(in oklab, var(--color-violet-950) 55%, var(--color-surface)); }
+  .dark [class*="bg-violet-100"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-violet-100: var(--color-violet-950); }
+  .dark [class*="text-violet-600"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-violet-600: var(--color-violet-400); }
+  .dark [class*="text-violet-700"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-violet-700: var(--color-violet-300); }
+  .dark [class*="text-violet-800"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-violet-800: var(--color-violet-300); }
+  .dark [class*="text-violet-900"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-violet-900: var(--color-violet-300); }
+  .dark [class*="bg-teal-50"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-teal-50: color-mix(in oklab, var(--color-teal-950) 55%, var(--color-surface)); }
+  .dark [class*="bg-teal-100"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-teal-100: var(--color-teal-950); }
+  .dark [class*="text-teal-600"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-teal-600: var(--color-teal-400); }
+  .dark [class*="text-teal-700"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-teal-700: var(--color-teal-300); }
+  .dark [class*="text-teal-800"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-teal-800: var(--color-teal-300); }
+  .dark [class*="text-teal-900"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-teal-900: var(--color-teal-300); }
+  .dark [class*="text-primary-600"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-primary-600: var(--color-primary-400); }
+  .dark [class*="text-primary-700"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-primary-700: var(--color-primary-300); }
+  .dark [class*="text-primary-800"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-primary-800: var(--color-primary-300); }
+  .dark [class*="text-primary-900"]:not(:is(.force-light, .print-document, .receipt-print-surface) *) { --color-primary-900: var(--color-primary-300); }
 }
 
 /* Cor de borda por omissão. Na camada base para que as utilities (border-red-400,
@@ -87,20 +181,8 @@ body {
 }
 
 @layer utilities {
-  /* Modo escuro: os contornos cinzentos claros seguem a cor de borda do tema. */
-  .dark .border-slate-50:not(:focus),
-  .dark .border-slate-100:not(:focus),
-  .dark .border-slate-200:not(:focus),
-  .dark .border-slate-200\/80:not(:focus),
-  .dark .border-slate-200\/90:not(:focus),
-  .dark .border-slate-300:not(:focus),
-  .dark .divide-slate-50 > *,
-  .dark .divide-slate-100 > * {
-    border-color: var(--color-border);
-  }
-
   .glass-card {
-    @apply border border-white/60 bg-white/90 backdrop-blur-sm dark:border-slate-700/80 dark:bg-slate-900/90;
+    @apply border border-white/60 bg-white/90 backdrop-blur-sm dark:border-border dark:bg-surface/90;
     box-shadow: var(--shadow-card);
   }
 

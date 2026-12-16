@@ -19,8 +19,8 @@ export function ConsultationPatientHeader({ paciente, consulta }: ConsultationPa
   const severeAllergies = paciente.allergies.filter((a) => SEVERE_ALLERGY_LEVELS.has(a.severity));
 
   return (
-    <header className="rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-      <div className="border-b border-slate-100 bg-gradient-to-r from-primary-50/60 to-white p-5 sm:p-6">
+    <header className="rounded-2xl border border-slate-200/80 bg-surface shadow-sm">
+      <div className="border-b border-slate-100 bg-gradient-to-r from-primary-50/60 to-surface p-5 sm:p-6">
         <div className="flex flex-wrap items-start gap-5">
           <Avatar name={paciente.full_name} src={paciente.photo_url ?? undefined} size="xl" />
           <div className="min-w-0 flex-1">

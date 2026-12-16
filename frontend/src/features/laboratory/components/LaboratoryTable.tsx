@@ -32,7 +32,7 @@ function LaboratoryTableComponent({
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+    <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-surface shadow-sm">
       <div className="overflow-x-auto">
         <table className="min-w-full text-sm">
           <thead className="sticky top-0 border-b border-slate-200 bg-slate-50/95 backdrop-blur-sm">

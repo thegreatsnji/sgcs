@@ -16,8 +16,8 @@ interface CollectionPatientCardProps {
 const PRIORITY_VARIANT: Record<string, string> = {
   EMERGENCY: "border-red-300 bg-red-50/50",
   HIGH: "border-amber-300 bg-amber-50/50",
-  NORMAL: "border-slate-200/80 bg-white",
-  LOW: "border-slate-200/80 bg-white",
+  NORMAL: "border-slate-200/80 bg-surface",
+  LOW: "border-slate-200/80 bg-surface",
 };
 
 function CollectionPatientCardComponent({ order, onCollect }: CollectionPatientCardProps) {

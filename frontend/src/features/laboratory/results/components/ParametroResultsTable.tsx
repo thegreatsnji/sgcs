@@ -15,7 +15,7 @@ export function ParametroResultsTable({ parametros }: ParametroResultsTableProps
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+    <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-surface shadow-sm">
       <div className="border-b border-slate-100 px-5 py-4">
         <h3 className="text-sm font-semibold text-slate-900">Resultados analíticos</h3>
       </div>

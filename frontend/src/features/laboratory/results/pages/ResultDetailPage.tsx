@@ -92,7 +92,7 @@ export function ResultDetailPage() {
   const isLabView = hasPermission("laboratory.results.edit");
 
   const validationStatus = (
-    <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+    <div className="rounded-2xl border border-slate-200/80 bg-surface p-4 shadow-sm">
       <p className="text-[10px] font-semibold tracking-widest text-slate-400 uppercase">
         Estado de validação
       </p>

@@ -9,7 +9,7 @@ const STATUS_STYLE: Record<
   WAITING: { variant: "info", ring: "ring-sky-200 dark:ring-sky-800" },
   CALLED: { variant: "warning", ring: "ring-amber-200 dark:ring-amber-800" },
   IN_SERVICE: { variant: "success", ring: "ring-emerald-200 dark:ring-emerald-800" },
-  COMPLETED: { variant: "default", ring: "ring-slate-200 dark:ring-slate-700" },
+  COMPLETED: { variant: "default", ring: "ring-slate-200" },
   CANCELLED: { variant: "danger", ring: "ring-red-200 dark:ring-red-800" },
 };
 

@@ -20,7 +20,7 @@ interface LabPatientPanelProps {
 
 export function LabPatientPanel({ patient }: LabPatientPanelProps) {
   return (
-    <aside className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm xl:sticky xl:top-20">
+    <aside className="rounded-2xl border border-slate-200/80 bg-surface p-5 shadow-sm xl:sticky xl:top-20">
       <div className="flex flex-col items-center text-center">
         <Avatar name={patient.full_name} size="lg" />
         <h2 className="mt-3 text-lg font-bold text-slate-900">{patient.full_name}</h2>
@@ -80,7 +80,7 @@ export function InterpretationPanel({
     <aside className="space-y-4 xl:sticky xl:top-20 xl:self-start">
       {validationStatus}
 
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+      <div className="rounded-2xl border border-slate-200/80 bg-surface p-5 shadow-sm">
         <h3 className="text-sm font-semibold text-slate-900">Interpretação clínica</h3>
 
         <div className="mt-4 space-y-4">
@@ -90,7 +90,7 @@ export function InterpretationPanel({
             </label>
             {isEditable ? (
               <textarea
-                className="min-h-24 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm transition focus:border-primary-300 focus:bg-white focus:ring-2 focus:ring-primary-100 focus:outline-none"
+                className="min-h-24 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm transition focus:border-primary-300 focus:bg-surface focus:ring-2 focus:ring-primary-100 focus:outline-none"
                 value={observacoes}
                 disabled={disabled}
                 onChange={(e) => onObservacoesChange?.(e.target.value)}
@@ -106,7 +106,7 @@ export function InterpretationPanel({
             </label>
             {isEditable ? (
               <textarea
-                className="min-h-24 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm transition focus:border-primary-300 focus:bg-white focus:ring-2 focus:ring-primary-100 focus:outline-none"
+                className="min-h-24 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm transition focus:border-primary-300 focus:bg-surface focus:ring-2 focus:ring-primary-100 focus:outline-none"
                 value={conclusao}
                 disabled={disabled}
                 onChange={(e) => onConclusaoChange?.(e.target.value)}
@@ -119,7 +119,7 @@ export function InterpretationPanel({
       </div>
 
       {timeline && (
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-slate-200/80 bg-surface p-5 shadow-sm">
           <h3 className="mb-4 text-sm font-semibold text-slate-900">Linha do tempo</h3>
           {timeline}
         </div>

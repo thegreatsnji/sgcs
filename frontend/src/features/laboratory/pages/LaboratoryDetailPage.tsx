@@ -178,7 +178,7 @@ export function LaboratoryDetailPage() {
       )}
 
       {!isFinal && (
-        <div className="sticky bottom-0 z-10 -mx-4 border-t border-slate-200 bg-white/95 px-4 py-4 backdrop-blur-md lg:-mx-0 lg:rounded-2xl lg:border lg:shadow-sm">
+        <div className="sticky bottom-0 z-10 -mx-4 border-t border-slate-200 bg-surface/95 px-4 py-4 backdrop-blur-md lg:-mx-0 lg:rounded-2xl lg:border lg:shadow-sm">
           <div className="flex flex-wrap gap-2">
             {data.estado === "PENDENTE" && (
               <Button onClick={() => actionMutation.mutate("receive")}>Receber pedido</Button>

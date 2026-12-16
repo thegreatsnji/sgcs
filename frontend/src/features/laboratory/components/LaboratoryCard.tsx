@@ -17,7 +17,7 @@ function LaboratoryCardComponent({ order, onReceive }: LaboratoryCardProps) {
   const examName = order.exames[0]?.nome_exame ?? "—";
 
   return (
-    <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:border-primary-200 hover:shadow-md">
+    <article className="rounded-2xl border border-slate-200/80 bg-surface p-5 shadow-sm transition hover:border-primary-200 hover:shadow-md">
       <div className="flex items-start gap-3">
         <Avatar name={order.paciente.full_name} size="sm" />
         <div className="min-w-0 flex-1">

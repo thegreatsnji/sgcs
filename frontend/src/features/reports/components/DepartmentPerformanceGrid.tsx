@@ -44,7 +44,7 @@ function DepartmentCard({
   return (
     <Link
       to={href}
-      className="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:border-primary-200 hover:shadow-md"
+      className="group rounded-2xl border border-slate-200/80 bg-surface p-5 shadow-sm transition hover:border-primary-200 hover:shadow-md"
     >
       <div className="flex items-start justify-between gap-3">
         <div>

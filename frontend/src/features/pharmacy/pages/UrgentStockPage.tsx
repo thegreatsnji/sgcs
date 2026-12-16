@@ -579,7 +579,7 @@ export function UrgentStockPage() {
       >
         <div className="grid gap-3">
           {duplicateHint ? (
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:text-amber-200">
               Já existe um item semelhante ({duplicateHint.codigo}).
               <button
                 type="button"

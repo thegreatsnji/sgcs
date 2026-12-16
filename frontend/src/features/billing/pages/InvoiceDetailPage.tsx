@@ -160,7 +160,7 @@ export function InvoiceDetailPage() {
   return (
     <div className="space-y-6">
       <ReceptionAtendimentoBanner retorno={retorno} />
-      <div className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white to-slate-50 p-6 shadow-sm">
+      <div className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-surface to-slate-50 p-6 shadow-sm">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-2">
             <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Fatura</p>

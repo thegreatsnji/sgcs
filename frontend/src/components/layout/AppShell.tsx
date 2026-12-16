@@ -22,7 +22,7 @@ export function AppShell({ children }: AppShellProps) {
       {mobileOpen && (
         <>
           <div
-            className="app-chrome fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm lg:hidden"
+            className="app-chrome fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-sm lg:hidden"
             onClick={() => setMobileOpen(false)}
             aria-hidden
           />

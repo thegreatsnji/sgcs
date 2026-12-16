@@ -211,10 +211,10 @@ export function ExecutiveReportPage() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-primary-600 via-primary-700 to-slate-900 p-6 text-white shadow-lg shadow-primary-900/20 sm:p-8">
-        <p className="text-xs font-semibold tracking-widest text-primary-100 uppercase">Análise Clínica SauVida</p>
+      <div className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-primary-600 via-primary-700 to-[#0f172a] p-6 text-white shadow-lg shadow-primary-900/20 sm:p-8">
+        <p className="text-xs font-semibold tracking-widest text-[#dbeafe] uppercase">Análise Clínica SauVida</p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Painel Executivo</h1>
-        <p className="mt-2 max-w-2xl text-sm text-primary-100/90">
+        <p className="mt-2 max-w-2xl text-sm text-[#dbeafe]/90">
           Indicadores financeiros, operacionais e alertas em tempo real.
         </p>
       </div>

@@ -38,7 +38,7 @@ function WeeklyAgendaGridComponent({ appointments, startDate, onSelect }: Weekly
         <div
           key={day.iso}
           className={`min-h-[200px] rounded-2xl border p-3 ${
-            day.isToday ? "border-primary-300 bg-primary-50/40" : "border-slate-200/80 bg-white"
+            day.isToday ? "border-primary-300 bg-primary-50/40" : "border-slate-200/80 bg-surface"
           }`}
         >
           <div className="mb-3 border-b border-slate-100 pb-2">
@@ -56,7 +56,7 @@ function WeeklyAgendaGridComponent({ appointments, startDate, onSelect }: Weekly
                   key={a.id}
                   type="button"
                   onClick={() => onSelect?.(a)}
-                  className="w-full rounded-lg border border-slate-100 bg-slate-50/80 p-2 text-left transition hover:border-primary-200 hover:bg-white focus-ring"
+                  className="w-full rounded-lg border border-slate-100 bg-slate-50/80 p-2 text-left transition hover:border-primary-200 hover:bg-surface focus-ring"
                 >
                   <p className="truncate text-[11px] font-semibold text-slate-900">
                     {formatDisplayTime(a.scheduled_at)}

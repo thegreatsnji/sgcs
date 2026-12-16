@@ -10,7 +10,7 @@ export function ResumoPaciente({ paciente }: ResumoPacienteProps) {
   const severeAllergies = paciente.allergies.filter((a) => a.severity === "SEVERE");
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="rounded-xl border border-slate-200 bg-surface p-5 shadow-sm">
       <div className="flex flex-wrap items-start gap-4">
         <Avatar name={paciente.full_name} src={paciente.photo_url ?? undefined} size="lg" />
         <div className="min-w-0 flex-1">

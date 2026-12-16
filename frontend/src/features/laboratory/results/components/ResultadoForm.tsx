@@ -70,7 +70,7 @@ export function ResultadoForm({
       </div>
 
       {!disabled && (
-        <div className="sticky bottom-0 z-10 -mx-4 border-t border-slate-200 bg-white/95 px-4 py-4 backdrop-blur-md lg:-mx-0 lg:rounded-2xl lg:border lg:shadow-sm">
+        <div className="sticky bottom-0 z-10 -mx-4 border-t border-slate-200 bg-surface/95 px-4 py-4 backdrop-blur-md lg:-mx-0 lg:rounded-2xl lg:border lg:shadow-sm">
           <Button type="submit" variant="primary" size="lg" disabled={isPending} isLoading={isPending}>
             Guardar resultado
           </Button>

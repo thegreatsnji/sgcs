@@ -31,7 +31,7 @@ export function PrintDocumentFrame({
   });
 
   return (
-    <div className="mx-auto max-w-[210mm] bg-white p-8 text-slate-900 print:p-6">
+    <div className="force-light mx-auto max-w-[210mm] bg-white p-8 text-slate-900 print:p-6">
       <header className="flex items-start justify-between gap-6 border-b border-slate-200 pb-4">
         <div>
           <p className="text-lg font-bold tracking-tight text-primary-800">Clínica SauVida</p>

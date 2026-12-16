@@ -7,7 +7,7 @@ import { IconLock } from "@/components/icons";
 
 export function AuthLayout() {
   return (
-    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-[#f0f4f8] px-3 py-3 sm:px-6 auth-split:py-2 auth-roomy:py-10">
+    <div className="force-light relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-[#f0f4f8] px-3 py-3 sm:px-6 auth-split:py-2 auth-roomy:py-10">
       {/* Ambient background */}
       <div className="pointer-events-none absolute inset-0" aria-hidden>
         <div className="auth-ambient absolute top-[8%] left-[12%] h-72 w-72 rounded-full bg-[#3b82f6]/20 blur-3xl" />

@@ -55,7 +55,7 @@ export function ParametroEditor({ value, onChange, disabled }: ParametroEditorPr
   const removeRow = (index: number) => onChange(rows.filter((_, i) => i !== index));
 
   return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+    <div className="rounded-2xl border border-slate-200/80 bg-surface shadow-sm">
       <div className="border-b border-slate-100 px-5 py-4">
         <h3 className="text-sm font-semibold text-slate-900">Parâmetros analíticos</h3>
         <p className="mt-0.5 text-xs text-slate-500">Introduza valores e intervalos de referência</p>
@@ -115,7 +115,7 @@ export function ParametroEditor({ value, onChange, disabled }: ParametroEditorPr
                         disabled={disabled}
                         onChange={(e) => update(index, "valor_minimo", e.target.value)}
                       />
-                      <span className="text-slate-300">–</span>
+                      <span className="text-slate-300 dark:text-slate-500">–</span>
                       <input
                         className="w-16 rounded-lg border border-slate-200 px-2 py-2 text-xs focus:border-primary-300 focus:outline-none"
                         placeholder="Máx"

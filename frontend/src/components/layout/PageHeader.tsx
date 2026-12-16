@@ -13,7 +13,7 @@ interface PageHeaderProps {
 const variantClasses = {
   default: "border border-border bg-surface p-6 shadow-sm sm:p-8",
   hero: "border border-border bg-gradient-to-br from-primary-50 via-surface to-surface-muted p-6 shadow-sm sm:p-8 dark:from-primary-900 dark:via-surface dark:to-surface-muted",
-  dark: "border border-primary-800/40 bg-gradient-to-br from-primary-600 via-primary-700 to-slate-900 p-6 text-white shadow-lg shadow-primary-900/20 sm:p-8",
+  dark: "border border-primary-800/40 bg-gradient-to-br from-primary-600 via-primary-700 to-[#0f172a] p-6 text-white shadow-lg shadow-primary-900/20 sm:p-8",
 };
 
 export function PageHeader({ eyebrow, title, description, actions, variant = "default" }: PageHeaderProps) {

@@ -33,7 +33,7 @@ function DailyAgendaComponent({ appointments, onSelect, title = "Agenda do dia" 
               onClick={() => onSelect?.(appointment)}
               className="relative flex w-full gap-4 rounded-xl py-3 pr-3 pl-0 text-left transition hover:bg-slate-50 focus-ring"
             >
-              <div className="relative z-10 mt-1 h-2.5 w-2.5 shrink-0 rounded-full border-2 border-primary-500 bg-white" />
+              <div className="relative z-10 mt-1 h-2.5 w-2.5 shrink-0 rounded-full border-2 border-primary-500 bg-surface" />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <time className="text-xs font-semibold text-primary-600">

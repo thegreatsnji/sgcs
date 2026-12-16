@@ -19,7 +19,7 @@ function AppointmentCardComponent({ appointment, onConfirm, onStart, compact }: 
 
   if (compact) {
     return (
-      <div className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3 transition hover:border-primary-200 hover:bg-white">
+      <div className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3 transition hover:border-primary-200 hover:bg-surface">
         <Avatar name={appointment.patient.full_name} size="sm" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-slate-900">{appointment.patient.full_name}</p>
@@ -31,7 +31,7 @@ function AppointmentCardComponent({ appointment, onConfirm, onStart, compact }: 
   }
 
   return (
-    <article className="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:border-primary-200 hover:shadow-md">
+    <article className="group rounded-2xl border border-slate-200/80 bg-surface p-5 shadow-sm transition hover:border-primary-200 hover:shadow-md">
       <div className="flex items-start gap-4">
         <Avatar name={appointment.patient.full_name} size="md" />
         <div className="min-w-0 flex-1">

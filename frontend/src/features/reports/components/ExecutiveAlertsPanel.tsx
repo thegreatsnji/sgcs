@@ -80,7 +80,7 @@ export function ExecutiveAlertsPanel({
         ) : (
           <ul className="space-y-3">
             {notifications.slice(0, 5).map((item) => (
-              <li key={item.id} className="rounded-lg bg-white p-3 ring-1 ring-slate-100">
+              <li key={item.id} className="rounded-lg bg-surface p-3 ring-1 ring-slate-100">
                 <p className="text-sm font-medium text-slate-900">{item.titulo}</p>
                 <p className="mt-1 line-clamp-2 text-xs text-slate-500">{item.mensagem}</p>
               </li>

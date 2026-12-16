@@ -297,7 +297,7 @@ export function ServiceSearchPicker({
           <ul
             id="service-search-results"
             ref={listRef}
-            className="max-h-64 divide-y overflow-y-auto rounded-lg border border-border bg-white"
+            className="max-h-64 divide-y overflow-y-auto rounded-lg border border-border bg-surface"
             role="listbox"
             aria-label="Resultados de serviços"
           >

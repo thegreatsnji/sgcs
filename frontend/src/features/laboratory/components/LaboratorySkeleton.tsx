@@ -24,7 +24,7 @@ export function LaboratoryDashboardSkeleton() {
 
 export function LaboratoryTableSkeleton({ rows = 6 }: { rows?: number }) {
   return (
-    <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4">
+    <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-surface p-4">
       {Array.from({ length: rows }).map((_, i) => (
         <Skeleton key={i} className="h-14 w-full rounded-xl" />
       ))}

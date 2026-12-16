@@ -6,7 +6,7 @@ interface AutoSaveIndicatorProps {
 export function AutoSaveIndicator({ isSaving, lastSaved }: AutoSaveIndicatorProps) {
   return (
     <div
-      className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm"
+      className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-surface px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm"
       role="status"
       aria-live="polite"
     >
