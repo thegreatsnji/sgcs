@@ -113,7 +113,7 @@ class Command(BaseCommand):
             ("laboratorio_textual", "Laboratório textual"),
             ("ecografias_prontas", "Ecografias"),
             ("cirurgias_prontas", "Cirurgias"),
-            ("financeiro_historico_pronto", "Financeiro histórico"),
+            ("financeiro_historico_pronto", "Linhas com valor na fonte (não gravado)"),
             ("datas_bloqueadas", "Datas bloqueadas"),
             ("eventos_desbloqueaveis_apos_duplicados", "Eventos desbloqueáveis após duplicados"),
             ("pacientes_desbloqueados", "Pacientes desbloqueados"),

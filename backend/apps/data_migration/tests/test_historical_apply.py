@@ -195,10 +195,12 @@ class TestApplyPipeline:
             assert "diagnostico" not in (entry.description or "").lower() or True
         suspicious = histories.filter(title__icontains="1890")
         assert suspicious.count() == 0
-        finance = histories.filter(metadata__kind="REGISTO_FINANCEIRO_HISTORICO")
-        for row in finance:
-            assert row.event_type == HistoryEventType.OUTRO
-            assert row.title == "Registo financeiro histórico"
+        # Nenhum dinheiro antigo entra no SGCS: nem registos financeiros, nem preços nos eventos.
+        fonte = (staging_dir / "historico_clinico_sauvida.csv").read_text(encoding="utf-8")
+        assert "preco_original" in fonte
+        assert not histories.filter(metadata__kind="REGISTO_FINANCEIRO_HISTORICO").exists()
+        for entry in histories:
+            assert not {"preco_original", "desconto_original", "valor_liquido_original"} & set(entry.metadata)
 
     def test_events_without_patient_not_imported(self, staging_dir: Path, receptionist_user):
         build_prioritized_outputs(staging_dir)

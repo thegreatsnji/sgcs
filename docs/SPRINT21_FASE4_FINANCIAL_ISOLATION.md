@@ -29,3 +29,6 @@ Consequência: os valores importados **não** entram na receita do dia, caixa ac
 A cronologia clínica do utente pode mostrar o acto histórico (e o montante no metadata, se a UI o exibir). Isso é histórico, não cobrança.
 
 Testes: `TestFinancialAndStockIsolation` em `apps/data_migration/tests/test_historical_fase4.py`.
+
+> **Actualização 16/12/2026:** por decisão da clínica, estes valores foram apagados dos 182 registos em produção e a
+> importação deixou de os gravar. Ficam só na fonte privada.

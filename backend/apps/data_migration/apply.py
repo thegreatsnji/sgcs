@@ -430,7 +430,6 @@ def build_import_plan(staging_dir: Path, *, skip_blocked: bool = True, reviewed_
         "_blocked_patients": blocked_patient_rows,
         "_ready_events": ready_events_importable,
         "_blocked_events": blocked_events,
-        "_finance_ready": finance_importable,
         "_date_decision": date_decision,
         "_alias_map": aliases,
         "_doctor_decisions": doctor_decisions,
@@ -497,7 +496,6 @@ def apply_import(
     associated = 0
     created_events = 0
     reused_events = 0
-    created_finance = 0
     patient_map: dict[str, Patient] = {}
 
     with transaction.atomic():
@@ -670,9 +668,6 @@ def apply_import(
                         "tipo_evento_fonte": tipo,
                         "medico_original": event.get("medico_original") or "",
                         "medico_sgcs": medico_sgcs,
-                        "preco_original": event.get("preco_original") or "",
-                        "desconto_original": event.get("desconto_original") or "",
-                        "valor_liquido_original": event.get("valor_liquido_original") or "",
                         "mapping_status": mapping_status,
                         "mapped_exam_id": event.get("servico_codigo_sgcs") or "",
                         "original_description": event.get("descricao_original") or "",
@@ -682,40 +677,8 @@ def apply_import(
                 )
                 created_events += 1
 
-            for row in plan["_finance_ready"]:
-                fid = f"FIN-{row.get('folha_origem')}-{row.get('linha_origem')}"
-                if PatientHistory.objects.filter(source_module=FONTE_MIGRACAO, metadata__historico_id=fid).exists():
-                    continue
-                patient = patient_map.get(row.get("migration_patient_id") or "")
-                if not patient:
-                    continue
-                event_date = _aware(row.get("data") or "") or now
-                PatientHistoryService.record(
-                    patient,
-                    event_type=HistoryEventType.OUTRO,
-                    title="Registo financeiro histórico",
-                    description=row.get("descricao") or "",
-                    user=user,
-                    source_module=FONTE_MIGRACAO,
-                    event_date=event_date,
-                    metadata={
-                        "source": FONTE_MIGRACAO,
-                        "import_batch": batch_id,
-                        "historico_id": fid,
-                        "source_sheet": row.get("folha_origem") or "",
-                        "source_row": row.get("linha_origem") or "",
-                        "imported_at": now.isoformat(),
-                        "imported_by": getattr(user, "email", "") or "",
-                        "medico_original": row.get("medico") or "",
-                        "medico_sgcs": None,
-                        "preco_original": row.get("preco") or "",
-                        "desconto_original": row.get("desconto") or "",
-                        "valor_liquido_original": row.get("valor_liquido") or "",
-                        "record_class": RECORD_CLASS_HISTORICO,
-                        "kind": "REGISTO_FINANCEIRO_HISTORICO",
-                    },
-                )
-                created_finance += 1
+            # Decisão da clínica (16/12/2026): preços, descontos e pagamentos antigos não entram no
+            # SGCS. Ficam só na fonte privada; aqui contam-se apenas para a conferência da simulação.
 
     result = {k: v for k, v in plan.items() if not k.startswith("_")}
     result.update(
@@ -728,7 +691,7 @@ def apply_import(
             "pacientes_associados": associated,
             "eventos_criados": created_events,
             "eventos_reutilizados": reused_events,
-            "financeiro_criado": created_finance,
+            "financeiro_criado": 0,
         }
     )
     return result
