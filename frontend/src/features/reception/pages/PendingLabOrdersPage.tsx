@@ -38,6 +38,15 @@ export function PendingLabOrdersPage() {
     onError: (e) => showToast(getApiErrorMessage(e), "error"),
   });
 
+  const cancelMutation = useMutation({
+    mutationFn: receptionService.cancelImagingOrder,
+    onSuccess: () => {
+      showToast("Pedido cancelado.", "success");
+      void queryClient.invalidateQueries({ queryKey: ["pending-clinical-lab-orders"] });
+    },
+    onError: (e) => showToast(getApiErrorMessage(e), "error"),
+  });
+
   const rows = data ?? [];
   const retornoLab = encodeURIComponent("/reception/lab-orders");
 
@@ -49,8 +58,8 @@ export function PendingLabOrdersPage() {
         </h1>
         <p className="mt-1 text-slate-500">
           Retorno só para pagar exames, <strong className="font-semibold text-slate-700">sem triagem</strong>.
-          Cobrar no fluxo de faturação; após o pagamento o pedido fica regularizado e o laboratório
-          pode processar.
+          Após o pagamento o pedido fica regularizado: o laboratório pode processar as análises e o
+          médico vê que a imagiologia está paga.
         </p>
       </div>
 
@@ -82,7 +91,7 @@ export function PendingLabOrdersPage() {
       ) : rows.length === 0 ? (
         <EmptyState
           title="Sem pedidos"
-          description="Não existem pedidos laboratoriais com este filtro."
+          description="Não existem exames com este filtro."
         />
       ) : (
         <Card>
@@ -105,7 +114,7 @@ export function PendingLabOrdersPage() {
                   const invoiceUrl =
                     `/billing/invoices/new?paciente=${row.paciente_id}` +
                     `&pedido_lab=${row.id}` +
-                    (row.origem === "DIRECTO" ? "&origem_lab=DIRECTO" : "") +
+                    (row.origem !== "CONSULTA" ? `&origem_lab=${row.origem}` : "") +
                     `&retorno=${retornoLab}` +
                     (row.servico?.id ? `&servico=${row.servico.id}` : "");
                   return (
@@ -119,6 +128,11 @@ export function PendingLabOrdersPage() {
                         {row.origem === "DIRECTO" ? (
                           <Badge variant="info" className="ml-2">
                             Exame directo
+                          </Badge>
+                        ) : null}
+                        {row.origem === "IMAGIOLOGIA" ? (
+                          <Badge variant="info" className="ml-2">
+                            Imagiologia
                           </Badge>
                         ) : null}
                       </td>
@@ -162,6 +176,24 @@ export function PendingLabOrdersPage() {
                               }}
                             >
                               Já cobrado
+                            </Button>
+                          ) : null}
+                          {row.origem === "IMAGIOLOGIA" && row.estado_faturacao !== "REGULARIZADO" ? (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={cancelMutation.isPending}
+                              onClick={() => {
+                                if (
+                                  window.confirm(
+                                    `Cancelar ${row.tipo_exame} de ${row.paciente_nome}?\n\nUse se o utente desistiu ou o pedido foi engano. O médico vê que foi cancelado.`,
+                                  )
+                                ) {
+                                  cancelMutation.mutate(row.id);
+                                }
+                              }}
+                            >
+                              Cancelar pedido
                             </Button>
                           ) : null}
                         </div>

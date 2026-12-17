@@ -118,7 +118,7 @@ export const receptionService = {
           prioridade: string;
           created_at: string;
           servico: { id: number; codigo: string; nome: string } | null;
-          /** CONSULTA = pedido do médico; DIRECTO = exame directo (sem consulta). */
+          /** CONSULTA = pedido do médico; DIRECTO = exame directo (sem consulta); IMAGIOLOGIA = ecografia pedida na consulta. */
           origem: LabOrderOrigin;
           numero_pedido?: string;
         }>
@@ -131,8 +131,13 @@ export const receptionService = {
     const { data } = await api.post<
       ApiEnvelope<{ id: number; estado_faturacao: string; already_regularized: boolean }>
     >(`/reception/mark-lab-order-billed/${orderId}/`, {}, {
-      params: origem === "DIRECTO" ? { origem } : undefined,
+      params: origem === "CONSULTA" ? undefined : { origem },
     });
+    return unwrapApiData(data);
+  },
+
+  cancelImagingOrder: async (orderId: number) => {
+    const { data } = await api.post<ApiEnvelope<{ id: number }>>(`/reception/imaging-orders/${orderId}/cancel/`);
     return unwrapApiData(data);
   },
 

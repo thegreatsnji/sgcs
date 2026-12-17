@@ -19,6 +19,7 @@ import {
 import { billingService } from "@/services/billing/billing.service";
 import { patientsService } from "@/services/patients";
 import { getApiErrorMessage } from "@/utils/api-error";
+import { parseOrigemExame } from "@/utils/examOrigin";
 
 function buildItensPayload(lines: InvoiceLineDraft[]) {
   return lines.map((l) => ({
@@ -68,8 +69,8 @@ export function InvoiceCreatePage() {
   const prefillServicoIds = parseIdList(searchParams.get("servico"));
   const pedidoLabParam = parseIdList(searchParams.get("pedido_lab")).join(",") || null;
   const pedidoLabId = pedidoLabParam;
-  /** DIRECTO = exame directo (sem consulta); passa à fatura para marcar o pedido certo. */
-  const origemLab = searchParams.get("origem_lab") === "DIRECTO" ? "DIRECTO" : null;
+  /** DIRECTO = exame sem consulta, IMAGIOLOGIA = ecografia; passa à fatura para marcar o pedido certo. */
+  const origemLab = parseOrigemExame(searchParams.get("origem_lab"));
   const retorno =
     searchParams.get("retorno") ||
     (pedidoLabId ? "/reception/lab-orders" : null);

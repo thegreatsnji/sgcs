@@ -127,7 +127,10 @@ export const appointmentsService = {
   getLaboratoryCatalog: async () =>
     getOne<LaboratoryCatalogItem[]>("/appointments/laboratory-catalog/"),
 
-  addImagingOrder: async (id: number, payload: { tipo_exame: string; prioridade?: string; observacoes?: string }) => {
+  getImagingCatalog: async () =>
+    getOne<LaboratoryCatalogItem[]>("/appointments/imaging-catalog/"),
+
+  addImagingOrder: async (id: number, payload: { tipo_exame?: string; servico_id?: number; prioridade?: string; observacoes?: string }) => {
     const { data } = await api.post<ApiEnvelope<ClinicalRecord>>(`/appointments/${id}/imaging/`, payload);
     return unwrapApiData(data);
   },

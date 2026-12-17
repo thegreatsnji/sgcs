@@ -339,6 +339,19 @@ class AppointmentViewSet(AppointmentPermissionMixin, viewsets.ModelViewSet):
             status=status.HTTP_201_CREATED,
         )
 
+    @extend_schema(tags=["Prontuário Clínico"])
+    @action(detail=False, methods=["get"], url_path="imaging-catalog")
+    def imaging_catalog(self, request):
+        """Ecografias que o médico pode pedir — sem preços, que são da receção."""
+        from apps.billing.filters import servicos_operacionais
+        from apps.billing.models import Servico
+
+        servicos = servicos_operacionais(Servico.objects.filter(categoria="ECOGRAFIA"))
+        return success_response(
+            data=list(servicos.order_by("nome").values("id", "codigo", "nome")),
+            message="Catálogo de imagiologia obtido com sucesso.",
+        )
+
     @extend_schema(request=PedidoExameSerializer)
     @action(detail=True, methods=["post"], url_path="imaging")
     def imaging(self, request, pk=None):

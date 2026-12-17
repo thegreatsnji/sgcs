@@ -16,6 +16,7 @@ RECEPTION_PERMISSION_MAP = {
     "create_referral": "reception.edit",
     "mark_lab_order_billed": "reception.edit",
     "lab_walk_in": "reception.edit",
+    "cancel_imaging_order": "reception.edit",
 }
 
 

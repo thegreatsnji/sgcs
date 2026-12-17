@@ -119,7 +119,7 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
   });
 
   const imagingMutation = useMutation({
-    mutationFn: (payload: object) => appointmentsService.addImagingOrder(appointmentId, payload as { tipo_exame: string }),
+    mutationFn: (payload: object) => appointmentsService.addImagingOrder(appointmentId, payload as { tipo_exame?: string; servico_id?: number }),
     onSuccess: () => { showToast("Pedido de imagiologia emitido.", "success"); guardado("imagiologia"); invalidate(); },
     onError: (e) => showToast(getApiErrorMessage(e), "error"),
   });
@@ -380,7 +380,7 @@ export function ConsultaClinica({ appointmentId }: ConsultaClinicaProps) {
               <PedidosImagiologia
                 pedidos={data.pedidos_imagiologia}
                 disabled={!editavel}
-                onAdd={(d) => imagingMutation.mutate(d)}
+                onAdd={(d) => imagingMutation.mutateAsync(d)}
                 isPending={imagingMutation.isPending}
               />,
             )}

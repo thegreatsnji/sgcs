@@ -193,13 +193,21 @@ class ReceptionViewSet(ReceptionPermissionMixin, viewsets.GenericViewSet):
 
     @action(detail=False, methods=["get"], url_path="pending-clinical-lab-orders")
     def pending_clinical_lab_orders(self, request):
-        from apps.appointments.constants import PedidoLaboratorioEstadoFaturacao
-        from apps.appointments.models import PedidoLaboratorio
+        from apps.appointments.models import PedidoImagiologia, PedidoLaboratorio
 
         estado = request.query_params.get("estado_faturacao", "").strip()
-        qs = PedidoLaboratorio.objects.select_related(
-            "consulta__patient", "servico", "solicitado_por"
-        ).order_by("created_at")
+        data = self._consultation_exam_orders(PedidoLaboratorio, estado, "CONSULTA")
+        data.extend(self._consultation_exam_orders(PedidoImagiologia, estado, "IMAGIOLOGIA"))
+        data.extend(self._walk_in_lab_orders(estado))
+        data.sort(key=lambda row: row["created_at"])
+        return success_response(data=data, message="Exames pedidos obtidos com sucesso.")
+
+    @staticmethod
+    def _consultation_exam_orders(model, estado: str, origem: str) -> list[dict]:
+        """Pedidos feitos pelo médico na consulta (laboratório ou imagiologia)."""
+        from apps.appointments.constants import PedidoLaboratorioEstadoFaturacao
+
+        qs = model.objects.select_related("consulta__patient", "servico").order_by("created_at")
         if estado in {"", "AGUARDA_REGULARIZACAO"}:
             qs = qs.filter(
                 estado_faturacao=PedidoLaboratorioEstadoFaturacao.AGUARDA_REGULARIZACAO
@@ -213,7 +221,7 @@ class ReceptionViewSet(ReceptionPermissionMixin, viewsets.GenericViewSet):
             )
         else:
             qs = qs.filter(estado_faturacao=estado)
-        data = [
+        return [
             {
                 "id": pedido.pk,
                 "paciente_id": pedido.consulta.patient_id,
@@ -233,16 +241,10 @@ class ReceptionViewSet(ReceptionPermissionMixin, viewsets.GenericViewSet):
                     if pedido.servico_id
                     else None
                 ),
-                "origem": "CONSULTA",
+                "origem": origem,
             }
             for pedido in qs
         ]
-        data.extend(self._walk_in_lab_orders(estado))
-        data.sort(key=lambda row: row["created_at"])
-        return success_response(
-            data=data,
-            message="Pedidos clínicos laboratoriais obtidos com sucesso.",
-        )
 
     @staticmethod
     def _walk_in_lab_orders(estado: str) -> list[dict]:
@@ -335,7 +337,7 @@ class ReceptionViewSet(ReceptionPermissionMixin, viewsets.GenericViewSet):
     )
     def mark_lab_order_billed(self, request, order_id=None):
         from apps.appointments.constants import PedidoLaboratorioEstadoFaturacao
-        from apps.appointments.models import PedidoLaboratorio
+        from apps.appointments.models import PedidoImagiologia, PedidoLaboratorio
 
         # Corpo JSON «null» chega como None.
         body = request.data or {}
@@ -363,13 +365,16 @@ class ReceptionViewSet(ReceptionPermissionMixin, viewsets.GenericViewSet):
                 ),
             )
 
-        try:
-            pedido = PedidoLaboratorio.objects.get(pk=int(order_id))
-        except (PedidoLaboratorio.DoesNotExist, TypeError, ValueError):
+        imagiologia = origem == "IMAGIOLOGIA"
+        modelo = PedidoImagiologia if imagiologia else PedidoLaboratorio
+        pedido = modelo.objects.filter(pk=int(order_id)).first()
+        if pedido is None:
             return error_response(
-                "Pedido clínico de laboratório não encontrado.",
+                f"Pedido clínico de {'imagiologia' if imagiologia else 'laboratório'} não encontrado.",
                 status=status.HTTP_404_NOT_FOUND,
             )
+        if imagiologia and pedido.estado_faturacao == PedidoLaboratorioEstadoFaturacao.NAO_APLICAVEL:
+            return error_response("Este pedido foi cancelado.", status=status.HTTP_400_BAD_REQUEST)
         already = pedido.estado_faturacao == PedidoLaboratorioEstadoFaturacao.REGULARIZADO
         if not already:
             pedido.estado_faturacao = PedidoLaboratorioEstadoFaturacao.REGULARIZADO
@@ -381,11 +386,52 @@ class ReceptionViewSet(ReceptionPermissionMixin, viewsets.GenericViewSet):
                 "already_regularized": already,
             },
             message=(
-                "Pedido laboratorial já estava regularizado."
+                "Pedido já estava regularizado."
                 if already
-                else "Pedido laboratorial marcado como regularizado."
+                else "Pedido marcado como regularizado."
             ),
         )
+
+    @action(detail=False, methods=["post"], url_path=r"imaging-orders/(?P<order_id>\d+)/cancel")
+    def cancel_imaging_order(self, request, order_id=None):
+        """Utente desistiu ou pedido por engano: sai da lista. Só antes de pago."""
+        from django.db import transaction
+
+        from apps.appointments.constants import PedidoEstado, PedidoLaboratorioEstadoFaturacao
+        from apps.appointments.models import PedidoImagiologia
+        from apps.audit_logs.models import AuditAction
+        from apps.audit_logs.services import AuditService
+
+        with transaction.atomic():
+            pedido = (
+                PedidoImagiologia.objects.select_for_update(of=("self",))
+                .select_related("consulta")
+                .filter(pk=int(order_id))
+                .first()
+            )
+            if pedido is None:
+                return error_response(
+                    "Pedido de imagiologia não encontrado.", status=status.HTTP_404_NOT_FOUND
+                )
+            if pedido.estado_faturacao == PedidoLaboratorioEstadoFaturacao.REGULARIZADO:
+                return error_response(
+                    "Este exame já foi pago e não pode ser cancelado aqui.",
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if pedido.estado != PedidoEstado.CANCELADO:
+                pedido.estado = PedidoEstado.CANCELADO
+                pedido.estado_faturacao = PedidoLaboratorioEstadoFaturacao.NAO_APLICAVEL
+                pedido.save(update_fields=["estado", "estado_faturacao", "updated_at"])
+                AuditService.log(
+                    action=AuditAction.RECEPTION_CANCEL,
+                    user=request.user,
+                    request=request,
+                    description=f"Pedido de imagiologia cancelado: {pedido.tipo_exame}.",
+                    resource_type="pedido_imagiologia",
+                    resource_id=str(pedido.pk),
+                    metadata={"patient_id": pedido.consulta.patient_id},
+                )
+        return success_response(data={"id": pedido.pk}, message="Pedido cancelado.")
 
     @action(detail=False, methods=["get"], url_path="history")
     def history(self, request):

@@ -62,7 +62,7 @@ class ClinicalRecordService:
                 ),
                 "diagnosticos",
                 "pedidos_laboratorio",
-                "pedidos_imagiologia",
+                "pedidos_imagiologia__servico",
             )
             .get(pk=appointment_id)
         )
@@ -392,6 +392,10 @@ class ClinicalRecordService:
             "prioridade": obj.prioridade,
             "observacoes": obj.observacoes,
             "estado": obj.estado,
+            "estado_faturacao": obj.estado_faturacao,
+            "estado_faturacao_label": obj.get_estado_faturacao_display(),
+            "servico_id": obj.servico_id,
+            "servico_nome": obj.servico.nome if obj.servico_id else None,
             "created_at": obj.created_at.isoformat(),
         }
 
@@ -535,6 +539,24 @@ class ClinicalRecordService:
         return diagnostico
 
     @staticmethod
+    def _resolver_exame(data: dict, categoria: str, erro: str):
+        """Serviço do catálogo (se escolhido) e nome do exame pedido."""
+        from apps.billing.models import Servico
+
+        servico = None
+        servico_id = data.get("servico_id")
+        tipo_exame = (data.get("tipo_exame") or "").strip()
+        if servico_id:
+            try:
+                servico = Servico.objects.get(pk=int(servico_id), categoria=categoria, activo=True)
+            except (Servico.DoesNotExist, TypeError, ValueError) as exc:
+                raise ValueError(erro) from exc
+            tipo_exame = tipo_exame or servico.nome
+        if not tipo_exame:
+            raise ValueError("Indique um serviço do catálogo ou o tipo de exame.")
+        return servico, tipo_exame
+
+    @staticmethod
     @transaction.atomic
     def adicionar_pedido_laboratorio(
         appointment_id: int,
@@ -542,31 +564,13 @@ class ClinicalRecordService:
         data: dict,
         request=None,
     ) -> PedidoLaboratorio:
-        from apps.billing.models import Servico
-
         appointment = Appointment.objects.select_for_update().select_related("patient").get(
             pk=appointment_id
         )
         ClinicalRecordService._ensure_editable(appointment, user)
-
-        servico = None
-        servico_id = data.get("servico_id")
-        tipo_exame = (data.get("tipo_exame") or "").strip()
-        if servico_id:
-            try:
-                servico = Servico.objects.get(
-                    pk=int(servico_id),
-                    categoria="LABORATORIO",
-                    activo=True,
-                )
-            except (Servico.DoesNotExist, TypeError, ValueError) as exc:
-                raise ValueError(
-                    "Serviço de laboratório inválido ou inactivo no catálogo."
-                ) from exc
-            if not tipo_exame:
-                tipo_exame = servico.nome
-        if not tipo_exame:
-            raise ValueError("Indique um serviço do catálogo ou o tipo de exame.")
+        servico, tipo_exame = ClinicalRecordService._resolver_exame(
+            data, "LABORATORIO", "Serviço de laboratório inválido ou inactivo no catálogo."
+        )
 
         pedido = PedidoLaboratorio.objects.create(
             consulta=appointment,
@@ -606,9 +610,13 @@ class ClinicalRecordService:
         )
         ClinicalRecordService._ensure_editable(appointment, user)
 
+        servico, tipo_exame = ClinicalRecordService._resolver_exame(
+            data, "ECOGRAFIA", "Serviço de imagiologia inválido ou inactivo no catálogo."
+        )
         pedido = PedidoImagiologia.objects.create(
             consulta=appointment,
-            tipo_exame=data["tipo_exame"],
+            tipo_exame=tipo_exame,
+            servico=servico,
             prioridade=data.get("prioridade", "NORMAL"),
             observacoes=data.get("observacoes", ""),
             solicitado_por=user,
@@ -619,7 +627,7 @@ class ClinicalRecordService:
             request,
             appointment,
             f"Pedido de imagiologia: {pedido.tipo_exame}.",
-            metadata={"pedido_id": pedido.pk},
+            metadata={"pedido_id": pedido.pk, "servico_id": pedido.servico_id},
         )
         return pedido
 

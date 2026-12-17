@@ -25,6 +25,7 @@ APPOINTMENT_PERMISSION_MAP = {
     "diagnoses": "appointments.diagnosis",
     "laboratory": "appointments.request_lab",
     "laboratory_catalog": "appointments.request_lab",
+    "imaging_catalog": "appointments.request_imaging",
     "imaging": "appointments.request_imaging",
     "follow_up": "appointments.followup",
     "addendum": "appointments.clinical",

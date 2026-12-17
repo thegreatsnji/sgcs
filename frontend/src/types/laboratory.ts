@@ -39,7 +39,7 @@ export interface LaboratoryExam {
 }
 
 /** CONSULTA = pedido do médico; DIRECTO = exame directo (walk-in, sem consulta). */
-export type LabOrderOrigin = "CONSULTA" | "DIRECTO";
+export type LabOrderOrigin = "CONSULTA" | "DIRECTO" | "IMAGIOLOGIA";
 
 export interface LaboratoryOrder {
   id: number;

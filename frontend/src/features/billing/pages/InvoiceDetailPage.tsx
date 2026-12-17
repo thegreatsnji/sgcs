@@ -18,6 +18,7 @@ import { billingService } from "@/services/billing/billing.service";
 import { receptionService } from "@/services/reception";
 import { getApiErrorMessage } from "@/utils/api-error";
 import { formatDisplayDateTime } from "@/utils/date";
+import { parseOrigemExame } from "@/utils/examOrigin";
 
 export function InvoiceDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -32,7 +33,7 @@ export function InvoiceDetailPage() {
     .map((part) => Number(part.trim()))
     .filter((n) => Number.isInteger(n) && n > 0);
   const pedidoLabId = pedidoLabIds[0] ?? null;
-  const origemLab = searchParams.get("origem_lab") === "DIRECTO" ? "DIRECTO" : "CONSULTA";
+  const origemLab = parseOrigemExame(searchParams.get("origem_lab")) ?? "CONSULTA";
   /** Fluxo do atendimento / exames a regularizar: um clique regista + confirma + abre recibo. */
   const oneClickPay = Boolean(pagarFocus || retorno || pedidoLabId);
   const paymentSectionRef = useRef<HTMLDivElement>(null);
